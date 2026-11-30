@@ -17,6 +17,8 @@
 
 **本輪實際限制（請務必注意）**：本輪執行環境的網路政策封鎖了 patents.google.com、data.epo.org、image-ppubs.uspto.gov 等全文主機，因此**沒有任何一件專利讀到全文**。所有專利資訊都來自檢索引擎回傳的書目與擷取段落，等級最高只到【摘要】。KIPRIS、TIPO 全球專利檢索系統、J-PlatPat、CNIPA、DEPATISnet 都無法直接查詢。**第 10 節列出必須由人工或付費資料庫補做的項目，請把本報告的專利部分視為「檢索地圖」，不是最終檢索報告。**
 
+**2026-11-30 補讀更新**：第 10.2 節清單中的專利、Ventolà 團隊論文、三部藥典與 EPO 判決已補讀全文，結果與修正見 [`hexadecanol-fulltext-review-10-2.md`](hexadecanol-fulltext-review-10-2.md)。本報告中受影響的條目已同步更新，並標為【全文】。
+
 ---
 
 ## 1. 結論摘要
@@ -35,12 +37,13 @@
 | 「精餾需要極多板數」 | **修正**：去除 C18 很容易（α 約 2.4，最少約 7–8 板即可）。真正的瓶頸是 C17（最少約 14 板，實際約 30–40 板）。這在工業真空填料塔中**做得到**，因此不能寫成「技術偏見」 | 2.4【推估】 |
 | US3328313A 為「尿素包合純化醇」的先前技術 | **推翻**：依引證表，US3328313A 是 Shell Oil 的 “Liquid urea adduction”（1964 申請，1967 公告），主要用於烴類正構烷烴；未見其與 C16/C18 醇同系物分離有關 | 【二手】引證表 |
 | US5672781A 為「上游分餾後加氫取得高純 C16」 | **修正**：Henkel 該案的目標是控制不飽和脂肪醇的碘值與共軛物，不是追求 C16 單一鏈長的高純度 | 【摘要】 |
-| EP0154363A1 為同系物溶劑結晶先前技術 | **修正**：該案是分離「直鏈」與「支鏈」oxo 醇（C11–C16），屬**支鏈**異構物去除的先前技術，與 C17/C18 直鏈同系物無直接關係 | 【摘要】 |
+| EP0154363A1 為同系物溶劑結晶先前技術 | **修正**：該案（Chimica Augusta，同族 US4670606）是分離「直鏈」與「支鏈」oxo 醇（C11–C16），屬**支鏈**異構物去除的先前技術。全文明載兩個餾分的平均分子量與原料相同，也就是**完全沒有分開同系物**，對本案進步性有利 | 【全文】 |
 | EP2522650B1 為 FAME 分餾後加氫 | **修正**：題為 “Process for purifying crude fatty alcohols”，處理的是含烷基酯或蠟酯（最高 70 wt%）的粗醇，並回收游離脂肪酸 | 【摘要】 |
-| DE102005040742B4 為溶劑結晶 | **維持但要補充**：Sasol Germany，「長鏈脂肪醇的純化方法」，屬「部分溶解（<60 wt%）後過濾洗滌」的漿洗法，已因未繳費失效。擷取內容提到「蠟的鹼水解」，可能針對 C20+ 蠟醇；需讀全文確認 | 【摘要】 |
-| CN108516924A | **無法驗證**：本輪檢索查無此號碼。號碼可能有誤，請以 CNIPA 核對 | — |
-| JPS61157304A | **部分驗證**：題為「固溶体系特定物質を相互に分離する方法」，申請 1984-12-28，公開 1986-07-17，實施例似以萘系為例；申請人與請求項未取得 | 【標題】 |
-| EPO T 990/96、T 1085/13、T 43/18 | **維持並更新**：T 1085/13 明確偏離 T 990/96，把「能否以通常知識達到該純度」移到進步性審查；T 43/18 跟隨此見解 | 見第 6 節【摘要】 |
+| DE102005040742B4 為溶劑結晶 | **修正**：全文確認對象是 >95 wt% 為 C18–C60 的 Ziegler 蠟醇，分的是直鏈與支鏈醇或石蠟，不是同系物，屬 A 級。比較例 1 的 Sulzer 三段熔融結晶只把直鏈醇從 76.7% 提高到 88.6%（收率 49%） | 【全文】 |
+| CN108516924A | **已驗證**：號碼正確。江蘇豐益化工（2018），C6–C12 低碳醇的反應精餾酯化、加氫、精餾系統，與 C16 同系物無關，屬 A 級 | 【全文】 |
+| JPS61157304A | **已驗證**：神戶製鋼的「壓力晶析」（≥50 MPa 下固液共存，排液降壓）；以 JPS6161842B2 獲准，已屆期。適用例全為芳香族，沒有脂肪醇，也沒有數值實施例。屬 Y 級；只有本案採用高壓晶析時，才是最接近的先前技術 | 【全文】 |
+| EPO T 990/96、T 1085/13、T 43/18 | **維持並更新**：T 1085/13 明確偏離 T 990/96，把「能否以通常知識達到該純度」移到進步性審查；T 43/18 跟隨此見解，而且它的請求項就是「oxycodone 含 <25 ppm 14-hydroxycodeinone」，是與本案最接近的 ppm 級雜質類比 | 見第 6 節【全文】 |
+| 方向 B 的前提：低溫 γ/β 晶型不相容可排出 C17 | **削弱**：Ventolà 等（PCCP 2002）在 C19/C20 系統測得，293 K 時 γ 相（偶數型）從 90 mol% C20 起即為單相。依此類比，γ 晶格至少能容納約 10 mol% 奇數同系物，0.15% 的 C17 不會因晶型不同被排出。同一系統的固液兩相區寬度 <0.2 K | 【全文】＋【推估，類比】 |
 
 ### 1.3 最有希望的 1–3 個發明方向
 
@@ -53,6 +56,7 @@
    - 依推估，C17/C18 在 C16 熔融體中 k>1，因此先在接近液相線的窄溫度窗析出一小部分「富含 C17/C18 的犧牲晶」並丟棄，再從母液回收產品（「母液即產品」）。
    - 若再配合低溫下 γ 型（偶數碳）與 β 型（奇數碳）晶型不相容，找出 C17 會被排出的溫度、溶劑窗口，可能使有效 k 大幅偏離 1。
    - 這是能以數據證明「質變」的方向，但必須靠實驗證實。風險：中（若 k 只有 1.2–1.5，效果有限）。
+   - **補讀後修正**：C19/C20 的全文相圖顯示，偶數醇 γ 晶格能容納約 10 mol% 奇數同系物，因此「晶型窗口」在平衡條件下大概不會排出 0.15% 的 C17。方向 B 只能依賴動力學（非平衡）效應，風險應上調為**中–高**。
 3. **方向 C：衍生化（硼酸三酯或芳香酯）—分離—再生**
    - 硼酸酯法分離醇已屬公知（US2746984、US2355335）；以晶型差異更大的芳香酯（如 3,5-二硝基苯甲酸酯）結晶也是有機化學常識。
    - 進步性的關鍵，在於能否證明**衍生物體系由固溶體轉為共晶、k 降到 <0.1**。若能證明，可主張「意外效果」；若不能，風險高。
@@ -88,7 +92,9 @@
 | 偶數醇二元系（含 C16） | 部分系統出現 peritectic 反應 | van Miltenburg、Ventolà 等【標題】[ResearchGate](https://www.researchgate.net/publication/262641880) |
 | C12-OH / C16-OH | 固態部分不互溶 | Thermochim. Acta（DOI 10.1016/j.tca.2014.05.022）【摘要】[ThermoML](https://trc.nist.gov/ThermoML/10.1016/j.tca.2014.05.022.html) |
 | C16-OH / C20-OH | 液相線有極大值，判定為連續無序取代型混晶 | Ventolà、Calvet、Cuevas-Diarte 團隊【摘要】[ResearchGate](https://www.researchgate.net/publication/27697292) |
-| n-alkanol 二元混合樣品 | 固態平衡穩定性研究（混合樣品可能隨時間演變） | PCCP 2003【標題】[UU portal](https://research-portal.uu.nl/en/publications/solid-state-equilibrium-in-the-n-alkanols-family-the-stability-of/) |
+| C19-OH / C20-OH（奇偶相鄰） | 固液：簡單同晶型，[R′IV + L] 兩相區 **<0.2 K**。固-固：交叉同二晶型；293 K 時 β 相從純 C19 延伸到 55 mol% C20，γ 相從 90 mol% C20 起存在 | PCCP 2002【全文】[UU 1874/14417](https://dspace.library.uu.nl/handle/1874/14417) |
+| C18-OH / C20-OH（偶偶差兩碳） | 共晶 329.5 K（3–5 mol% C20）、包晶 334.2 K（80–90 mol% C20）；固液兩相區寬度 ≤1 K | PCCP 2004, 6, 3726【全文】[UU 1874/14736](https://dspace.library.uu.nl/handle/1874/14736) |
+| n-alkanol 二元混合樣品 | 熔融-急冷樣品的固-固相在 279 K 存放兩年後仍在演變；溶解-蒸發樣品穩定 | PCCP 2003【全文】[UU 1874/14424](https://dspace.library.uu.nl/handle/1874/14424) |
 | **C16-OH / C17-OH** | **本輪未找到實測相圖**（知識缺口） | — |
 
 **低濃度端 k 值：文獻中未找到實測值（知識缺口）。以下為理想稀溶液模型推估【推估】**
@@ -202,23 +208,23 @@ k_B ≈ exp[ (ΔH_fus,B / R) · (1/T_A − 1/T_B) ]
 
 | 號碼 | 同族（已知） | 申請人 | 優先權／申請日 | 法律狀態 | 揭示要點 | 純度數據 | X/Y/A | 閱讀程度 |
 |---|---|---|---|---|---|---|---|---|
-| DE102005040742B4 | 未查 | Sasol Germany GmbH | 2005（推定） | 失效（未繳費）【摘要】 | 長鏈脂肪醇純化：固體醇顆粒與溶劑在漿槽接觸，使 <60 wt% 溶解，過濾洗滌；提及蠟的鹼水解與最終結晶 | 未取得 | Y | 【摘要】[GP](https://patents.google.com/patent/DE102005040742B4/de) |
-| EP0154363A1/B1 | US4670606（推定，題名相同） | 未查（推定為 Hüls 或同類德商） | 1984 前後 | B1 失效【摘要】 | 以溶劑（可含 ≤20% 水，含丙烷等）在 +25 至 −20 °C 結晶，將 C11–C16 直鏈 oxo 醇與支鏈醇分離；收率最高約 97% | 未取得直鏈純度數據 | Y（支鏈去除）／A（同系物） | 【摘要】[EP B1](https://patents.google.com/patent/EP0154363B1/cs)、[EP A1 PDF](https://data.epo.org/publication-server/rest/v1.2/patents/EP0154363NWA1/document.pdf) |
+| DE102005040742B4 | DE102005040742A1 | Sasol Germany GmbH | 2005-08-26 | 失效（未繳費） | C18–C60 Ziegler 蠟醇（直鏈 50–98%）噴霧造粒後以溶劑漿洗（溶解 <60 wt%），過濾洗滌，提高直鏈醇比例；去除對象為支鏈醇、石蠟 | 直鏈醇 74.8% → 96.2%（收率 54.8%）；比較例 Sulzer 熔融結晶 76.7% → 88.6% | A | 【全文】[GP](https://patents.google.com/patent/DE102005040742B4/de) |
+| EP0154363A1/B1 | US4670606（已確認） | Chimica Augusta S.p.A. | 優先權 IT 1984-02-24 | 已屆期 | C11–C16 洗劑用 oxo 醇溶於 C3–C5 烴或 MTBE，冷到 −20 至 −52 °C，固相為直鏈、液相為支鏈；**兩餾分平均分子量與原料相同（不分鏈長）** | 小試直鏈「最高 99%」；放大 71.5–93.4%；收率最高約 97% | Y（支鏈去除）／A（同系物；對本案有利） | 【全文】US4670606 [GP](https://patents.google.com/patent/US4670606A/en) |
 | US5672781A | EP0724555A1 | Henkel | 1993 前後（推定） | 失效【摘要】 | 植物油脂肪醇：在加氫前或後切除頭餾分，控制碘值 20–110、共軛物 <4.5%；PKO 甲酯切 C12/14 與 C16/18 | 無 C16 單鏈純度 | A | 【摘要】[USPTO](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/5672781)、[EP0724555](https://data.epo.org/gpi/EP0724555A1) |
 | EP2522650B1 | ES2567465T3、PL2522650T3；US9045715（推定） | 未查 | 2011-05-13 申請 | 已授權（2016-03-09）；現況未查 | 處理含 ≤70 wt% 烷基酯或蠟酯的粗脂肪醇，純化醇並回收游離脂肪酸 | 未取得 | A | 【摘要】[EPO](https://data.epo.org/gpi/EP2522650B1) |
 | US3328313A | 未查 | Shell Oil | 1964-11-30 | 已屆期 | Liquid urea adduction（烴類正構烷烴） | — | A | 【二手】引證表 |
-| US5380892A | 未查 | 未查 | 未查 | 已屆期（推定） | 以尿素包合分離「末端官能基直鏈化合物」與其 α-支鏈異構物；列出 n-hexadecanol、n-octadecanol；降低尿素量提高選擇性、降低收率 | 未取得 | Y（支鏈去除；尿素用量與選擇性的教示） | 【摘要】[USPTO](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/5380892) |
-| US5338519A | 未查 | 未查 | 未查 | 已屆期（推定） | 無溶劑結晶分離「難結晶混合物」（含脂肪醇）的方法與設備；批評溶劑法成本高 | 未取得 | Y（熔融結晶的結合動機） | 【摘要】[USPTO](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/5338519) |
-| US3950371A | 未查 | 未查（推定 Henkel） | 未查 | 已屆期 | 牛脂脂肪醇在電解質水溶液中部分結晶（濕潤分離法），分出油醇與硬脂醇餾分 | 未取得 | A | 【摘要】[USPTO](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/3950371) |
+| US5380892A | 優先權 DE 41 23 084 | Hoechst AG | 1991-07-12 | 失效（未繳費） | 尿素包合分離直鏈末端官能基化合物與 α-支鏈異構物；說明書列出 n-hexadecanol、n-octadecanol，**請求項 1 限 8–10 碳**；尿素少則選擇性高、收率低 | C15 酯支鏈 17.71% → 0.07%，但 n-C15 酯一直停在 66–68%（不分鏈長） | Y（支鏈去除）／A（同系物） | 【全文】[GP](https://patents.google.com/patent/US5380892A/en) |
+| US5338519A | 未查 | Gebrüder Sulzer AG | 公告 1994-08-16 | 失效（未繳費） | 旋轉三維載體基材（2,000–10,000 m²/m³）熔融結晶器，可用微波加熱，離心排液與發汗；泛稱適用於脂肪醇，實施態樣為油脂分提 | 無醇類數據 | Y（熔融結晶的結合動機） | 【全文】[GP](https://patents.google.com/patent/US5338519A/en) |
+| US3950371A | 未查 | Henkel | 公告 1976-04-13 | 已屆期 | 濕潤分離法改良：以電解質水溶液真空蒸發冷卻；實施例 3 為牛脂醇分出油醇與硬脂醇；明載只適用於「熔點相差夠遠」的成分（可作為反教示） | 只有碘值 | A | 【全文】[GP](https://patents.google.com/patent/US3950371A/en) |
 | US2746984A | 未查 | 未查 | 1950s | 已屆期 | 以硼酸酯將脂肪醇與烴分離（溶劑萃取硼酸酯後水解）；C10–C15 醇純度 93–95% | 93–95%（基準未明） | A（衍生化路線的公知背景） | 【摘要】[GP](https://patents.google.com/patent/US2746984) |
 | US2355335A | 未查 | 未查 | 1940s | 已屆期 | 醇硼酸酯化後蒸除硫醇，再以熱水或蒸汽水解回收醇 | — | A | 【摘要】[GP](https://patents.google.com/patent/US2355335) |
 | US2594481 | 未查 | Standard Oil（二手） | 1952 公告 | 已屆期 | 以尿素包合分離直鏈與支鏈醇 | — | A | 【二手】 |
-| JPS61157304A | 未查 | 未取得 | 1984-12-28 申請 | 已屆期（推定） | 固溶體系特定物質的相互分離；關鍵詞含晶析、母液、融點、冷卻；實施例似為萘系 | 未取得 | **Y（若其方法為一般性固溶體分離手段，可能是最接近的「方法」先前技術）** | 【標題】[GP](https://patents.google.com/patent/JPS61157304A/enExample) |
+| JPS61157304A | JPS6161842B2 | 神戶製鋼所 | 1984-12-28 申請 | 已獲准，已屆期 | 壓力晶析：高壓（≥50 MPa 為宜）下固溶體固相與少量液相共存，排出液相並降壓，可重複「降壓熔解 → 再加壓」；例示系統全為芳香族（萘／β-甲基萘等），無脂肪醇 | 無數值實施例 | Y（只有本案採用高壓晶析時，才是最接近的先前技術） | 【全文】[GP](https://patents.google.com/patent/JPS61157304A/ja) |
 | CN101260024A | 未查 | 未查 | 未查 | 未查 | 從天然脂肪醇前餾分提取脂肪醇（固體酸、酯化、水解、分餾） | 未取得 | A | 【摘要】[GP](https://patents.google.com/patent/CN101260024A) |
 | DE941906C | 未查 | Henkel | 1948 | 已屆期 | 以液態烴萃取，從 oxo 產物分離高分子醇 | — | A | 【摘要】[GP](https://patents.google.com/patent/DE941906C/de) |
-| US3028435A | — | — | — | — | **本輪未能核實內容** | — | 待定 | 未讀 |
-| DE1202262B | — | — | — | — | **本輪未能核實內容** | — | 待定 | 未讀 |
-| CN108516924A | — | — | — | — | **本輪查無此號，請核對號碼** | — | 待定 | 未讀 |
+| US3028435A | — | Norco Products Co. | 申請 1959-05-08 | 已屆期 | 以 C1–C4 硝基烷烴（約 4 倍量）溫熱溶解，冷到約 12 °C，分出鯨蠟醇（飽和）與油醇（不飽和） | 固相碘值 2.8／液相 82 | A | 【全文】[GP](https://patents.google.com/patent/US3028435A/en) |
+| DE1202262B | — | Deutsche Erdöl AG | 申請 1962-04-19 | Ceased | Ziegler 法 ≥C8 脂肪醇以「C4–C8 石蠟烴＋芳香烴或醚」混合溶劑再結晶，去除石蠟、含 CO 化合物、烯烴 | **例 2：平均 C16 餾分，雜質 8% → 0.2%（收率約 85%）**；雜質非同系物 | Y（C16 醇再結晶的公知例；雜質種類可區分） | 【全文】[GP](https://patents.google.com/patent/DE1202262B/de) |
+| CN108516924A | CN201810292772.5 | 江蘇豐益化工科技 | 公開 2018-09-11 | Pending（Google 顯示，待 CNIPA 核對） | C6–C12 低碳天然醇：脂肪酸與粗醇反應精餾酯化成蠟酯，去除烴、羰基雜質後加氫、精餾 | 單一成分醇 ≥99.5% | A | 【全文】[GP](https://patents.google.com/patent/CN108516924A/en) |
 
 **C6 主要廠商專利組合**：本輪無法存取 Espacenet 或 Lens 的申請人檢索，**未完成**。建議檢索式見第 10 節。就商品面而言：
 - Kao KALCOL 6098：C16 ≥98%（典型 >98%），油脂系【摘要】，見 [Kao](https://chemical.kao.com/en/products/B0002282_en)。
@@ -233,10 +239,11 @@ k_B ≈ exp[ (ΔH_fus,B / R) · (1/T_A − 1/T_B) ]
 | 文獻 | 內容 | 與本案關係 | 閱讀程度 |
 |---|---|---|---|
 | AlMamun, JAOCS 1974（DOI 10.1007/BF02632901） | C16/C18 醇二元相圖、IR 相鑑定；差 ≤2 碳呈固溶體型凝固 | **技術偏見證據**：C16/C18 會共晶化 | 【摘要】[zendy](https://zendy.io/title/10.1007/bf02632901) |
-| Ventolà et al., Chem. Mater.（DOI 10.1021/cm011010h） | C17–C20 醇多晶型；偶數 γ、奇數 β | 方向 B 的理論基礎 | 【摘要】[UU](https://dspace.library.uu.nl/bitstream/handle/1874/14259/10.1021-cm011010h.pdf?sequence=1) |
+| Ventolà et al., Chem. Mater. 2002, 14, 508（DOI 10.1021/cm011010h） | C17–C20 醇多晶型；偶數 γ、奇數 β；C17 的 R′IV→L 為 326.6 K、37.0 kJ/mol，C18 為 330.3 K、40.1 kJ/mol | 2.2 節 k 推估所用的參數得到確認 | 【全文】[UU](https://dspace.library.uu.nl/handle/1874/14259) |
 | Ventolà 團隊：C16–C20 醇系 | 連續無序取代型混晶、液相線極大 | 固溶體普遍性 | 【摘要】[RG](https://www.researchgate.net/publication/27697292) |
-| PCCP 2003, “Solid state equilibrium in the n-alkanols family: the stability of binary mixed samples” | 混合樣品的固態穩定性 | 可能支持「低溫熟化、固態去混合」的新手段 | 【標題】[UU](https://research-portal.uu.nl/en/publications/solid-state-equilibrium-in-the-n-alkanols-family-the-stability-of/) |
-| PCCP 2002, 4, 1953：C19/C20 醇相圖與熱力學模型 | 奇偶相鄰醇二元系 | **C16/C17 的類比參考** | 【摘要】[RG](https://www.researchgate.net/publication/27697228) |
+| PCCP 2003, “Solid state equilibrium in the n-alkanols family: the stability of binary mixed samples” | C18/C20、C19/C20 混合樣品：急冷樣品的固-固相兩年後仍在演變 | 「低溫熟化、固態去混合」有實驗依據，但時間尺度是月到年，工業上不可行 | 【全文】[UU](https://dspace.library.uu.nl/handle/1874/14424) |
+| PCCP 2002, 4, 1953：C19/C20 醇相圖與熱力學模型 | 奇偶相鄰醇二元系；[R′IV + L] 兩相區 <0.2 K；293 K 時 γ 相從 90 mol% C20 起存在 | **C16/C17 的最佳類比**：k 接近 1，晶型不同也不足以排出低濃度奇數同系物 | 【全文】[UU](https://dspace.library.uu.nl/handle/1874/14417) |
+| PCCP 2004, 6, 3726：C18/C20 醇相圖 | 偶偶差兩碳；共晶 329.5 K（3–5 mol% C20）；固液兩相區 ≤1 K | 支持「C18 以精餾去除」的分工 | 【全文】[UU](https://dspace.library.uu.nl/handle/1874/14736) |
 | JCED（10.1021/acs.jced.5b00330） | C14/C16、C16/C18 等六組醇高壓 SLE | 實測相圖 | 【摘要】 |
 | Thermochim. Acta（10.1016/j.tca.2014.05.022） | 偶數醇二元系，C12/C16 固態部分不互溶 | 相行為隨鏈長差改變 | 【摘要】 |
 | Fluid Phase Equilib.（10.1016/j.fluid.2011.01.028） | C12/C18 等醇二元系；相圖左端有固溶區 | 固溶區存在 | 【摘要】 |
@@ -255,9 +262,10 @@ k_B ≈ exp[ (ΔH_fus,B / R) · (1/T_A − 1/T_B) ]
 
 | 藥典 | 含量規格 | 同系物限度 | 來源／可信度 |
 |---|---|---|---|
-| USP-NF Cetyl Alcohol（USP35 版） | NLT 90.0% C16H34O，其餘主要為相關醇 | GC-FID；系統適用性要求 cetyl／stearyl 解析度 R ≥4.0；擷取段落提及以 cetyl/stearyl 面積比計算的限度「NMT 1.5%」，需以完整專論核對 | 【摘要】[USP35](https://www.drugfuture.com/Pharmacopoeia/USP35/data/v35300/usp35nf30s0_m14700.html) |
+| USP-NF Cetyl Alcohol（USP35 版） | NLT 90.0% C16H34O，其餘主要為相關醇 | **無個別同系物限度**。GC-FID；系統適用性要求 cetyl／stearyl 解析度 R ≥4.0。前輪所稱「NMT 1.5%」經全文核對，是 cetyl/stearyl 面積比重複注射的 **RSD 上限**，不是同系物限度 | 【全文】[USP35](https://www.drugfuture.com/Pharmacopoeia/USP35/data/v35300/usp35nf30s0_m14700.html) |
 | USP-NF 修訂提案 SUB-376 | 擴充 related fatty alcohols 限度，納入不飽和醇；擬刪除碘值 | 是否已採納未確認 | 【摘要】 |
-| Ph. Eur. Cetyl alcohol（0540） | 本輪**未能**核實（常見引述為 ≥95.0%）；Sigma Ph. Eur. 級產品的賣方規格為 90.0–102.0% | 待核 | 【二手】 |
+| Ph. Eur. Cetyl alcohol（0540） | C16H34O ≥95.0%（BP 2013 轉載的 Ph. Eur. 文字；現行 Ph. Eur. 11 未核對） | **無個別同系物限度**；GC 歸一化法，cetyl／stearyl 解析度 ≥5.0 | 【全文】[BP2013](https://www.drugfuture.com/Pharmacopoeia/BP2013/data/7983.html) |
+| JP 19 セタノール | **無含量規格** | **無 GC 試驗**；只有熔點 47–53 °C、酸價、酯價、水酸基價 210–232、碘價 ≤2.0、強熱殘分 ≤0.05% | 【全文】[厚生勞動省 JP19 各條](https://www.mhlw.go.jp/content/11120000/001689416.pdf) |
 | Ph. Eur. Cetostearyl alcohol（0702） | C16 + C18 混合物；GC 面積歸一化；cetyl/stearyl 解析度 ≥5.0 | — | 【摘要】[BP2013](https://www.drugfuture.com/Pharmacopoeia/BP2013/data/7989.html) |
 | ChP 2020 十六醇 | ≥95.0%；其他脂肪醇與未知雜質合計 ≤5.0% | — | 【二手】（供應商頁面轉述） |
 | JP セタノール | 本輪未取得專論內容 | 待核 | — |
@@ -291,7 +299,7 @@ k_B ≈ exp[ (ΔH_fus,B / R) · (1/T_A − 1/T_B) ]
 
 | 法域 | 規則 | 風險 |
 |---|---|---|
-| **EPO** | T 990/96：已知低分子化合物原則上被視為「任何純度皆可為公眾所得」，除非習知方法無法達到。T 1085/13（Recordati，2018）明確認為 T 990/96 與 G 2/88、G 2/10 不一致：只有先前技術至少**隱含揭示**該純度時，才喪失新穎性；能否以通常知識達到，移到**進步性**審查。T 43/18 跟隨此見解【摘要】。另依 G 1/92、G 1/23，已上市產品的組成本身就是先前技術 | 新穎性：中（取決於標準品實測）；進步性：高（因精餾可達） |
+| **EPO** | T 990/96：已知低分子化合物原則上被視為「任何純度皆可為公眾所得」，除非習知方法無法達到。T 1085/13（Recordati，2018）明確認為 T 990/96 與 G 2/88、G 2/10 不一致：只有先前技術至少**隱含揭示**該純度時，才喪失新穎性；能否以通常知識達到，移到**進步性**審查。T 43/18 跟隨此見解【全文】；該案請求項為「oxycodone HCl 劑型，含 <25 ppm 14-hydroxycodeinone」，委員會認定其具新穎性（理由之一是異議部承認申請日時市場上沒有符合該純度的製劑），隨後發回審進步性。這是與本案「C17、C18 各 ≤100 ppm」最接近的類比。另依 G 1/92、G 1/23，已上市產品的組成本身就是先前技術 | 新穎性：中（取決於標準品實測）；進步性：高（因精餾可達） |
 | **USPTO** | MPEP 2144.04 VII（Purifying an Old Product）：純物質相對於不純物質具新穎性，問題在於是否非顯而易見【二手】。In re Bergstrom, 427 F.2d 1394（CCPA 1970）：純化的 PGE2、PGE3 相對於含其之天然萃取物具新穎性【摘要】。Purdue v. Epic（Fed. Cir. 2016）：純化產品若無結構或功能差異則不具可專利性【二手，待核】 | 新穎性：低–中；非顯而易見性：高 |
 | **TIPO** | 專利審查基準第二篇第三章：新穎性以「單一先前技術」比對；純度數值限定，若先前技術無揭示即具新穎性 | 新穎性：低–中 |
 | **CNIPA** | 《專利審查指南》第二部分第三章：化學產品的新穎性；數值範圍的揭示判斷 | 新穎性：低–中 |
@@ -343,7 +351,7 @@ TIPO 審查基準把「無法預期之功效」、「解決長期存在的問題
 
 ### 7.4 「簡單」方法的進步性論證（G4）
 
-1. **EPO**：Guidelines G-VII, 5.3 的 could-would approach：問題不在於熟練技術人員**能否**做到，而在於先前技術是否給出教示，使其**會**這麼做。另有 problem invention：**T 2/83（Simethicone tablet）**認為，發現一個未被認識的問題，本身可能使解決方案具進步性，即使解決方案在問題被指出後顯而易見【依記憶引述，請核對判決原文】。這正對應本案「十六醇同系物 → API 類似物雜質」的認識。
+1. **EPO**：Guidelines G-VII, 5.3 的 could-would approach：問題不在於熟練技術人員**能否**做到，而在於先前技術是否給出教示，使其**會**這麼做。另有 problem invention：**T 2/83（Simethicone tablet）**認為，發現一個未被認識的問題，本身可能使解決方案具進步性，即使解決方案在問題被指出後顯而易見（要旨 I：“The discovery of an unrecognised problem may give rise to patentable subject-matter in spite of the fact that the claimed solution is retrospectively trivial and in itself obvious”）【全文，T 2/83，1984-03-15】。這正對應本案「十六醇同系物 → API 類似物雜質」的認識。
 2. **USPTO**：
    - KSR v. Teleflex（2007）允許以常識結合，但 obvious-to-try 需要「有限數量、可預測的解決方案」與合理成功預期（In re Kubin, 2009）。若先前技術顯示固溶體使結晶無效，對「反向結晶」或「晶型窗口」的成功預期就低。
    - **In re Sponnoble, 405 F.2d 578（CCPA 1969）**：發現問題的來源可構成發明的一部分（MPEP 2141.02 III 引述）【依記憶引述，請核對】。
@@ -471,15 +479,18 @@ TIPO 審查基準把「無法預期之功效」、「解決長期存在的問題
 7. ICH Q11 文件中，起始物料同系物轉成 API 類似物雜質的具體案例：本輪只找到一般原則（EMA reflection paper：需記錄足夠純化步驟以理解雜質 fate & purge；[EMA](https://ema.europa.eu/en/documents/scientific-guideline/reflection-paper-requirements-selection-and-justification-starting-materials-manufacture-chemical-active-substances_en.pdf)、[FDA Q11 Q&A](https://www.hhs.gov/guidance/sites/default/files/hhs-guidance-documents/FDA/Q11-Development-and-Manufacture-of-Drug-Substances--Questions-and-Answers-%28Chemical-Entities-and-Biotechnological-Biological-Entities%29.pdf)）。脂肪酸或脂肪醇試劑造成 API 同系物雜質的公開案例未找到。
 
 ### 10.2 待調閱全文清單（優先順序）
-1. JPS61157304A（J-PlatPat）：固溶體分離手段，可能是最接近的方法先前技術。
-2. DE102005040742B4（DEPATISnet）：Sasol，確認適用鏈長與數據。
-3. EP0154363A1/B1、US4670606：溶劑、溫度與純度數據。
-4. US5338519、US5380892、US3950371。
-5. US3028435A、DE1202262B：前輪所列，本輪未核實。
-6. CN108516924A：核對號碼。
-7. AlMamun JAOCS 1974；Ventolà Chem. Mater.；PCCP 2002/2003；JCED 10.1021/acs.jced.5b00330。
-8. Ph. Eur. 0540、JP セタノール、ChP 十六醇的完整專論。
-9. EPO 判決原文：T 990/96、T 1085/13、T 43/18、T 2/83、G 1/92、G 1/23；MPEP 2144.04 VII、2141.02 III；In re Bergstrom、In re Cofer、In re Sponnoble。
+
+2026-11-30 已補讀，詳見 [`hexadecanol-fulltext-review-10-2.md`](hexadecanol-fulltext-review-10-2.md)。✅ 表示已讀全文，⬜ 表示仍待人工處理。
+
+1. ✅ JPS61157304A：神戶製鋼的壓力晶析，例示全為芳香族，屬 Y 級。圖式未取得（需到 J-PlatPat）。
+2. ✅ DE102005040742B4：Sasol，針對 C18–C60 蠟醇的直鏈與支鏈分離，屬 A 級。
+3. ✅ US4670606（EP0154363 同族）：Chimica Augusta；兩餾分平均分子量不變（不分鏈長）。⬜ EP 版原文（優先度低）。
+4. ✅ US5338519、US5380892、US3950371。
+5. ✅ US3028435A、DE1202262B（後者有 C16 雜質 8% → 0.2% 的實施例，但雜質不是同系物）。
+6. ✅ CN108516924A：號碼正確，屬 A 級。
+7. ✅ Ventolà Chem. Mater. 2002、PCCP 2002（C19/C20）、PCCP 2003，以及額外取得的 PCCP 2004（C18/C20）。⬜ AlMamun JAOCS 1974、⬜ JCED 10.1021/acs.jced.5b00330（出版商主機被封鎖）。
+8. ✅ USP35、Ph. Eur. 0540（BP 2013 轉載版）、JP 19 セタノール：三者都沒有個別同系物限度。⬜ 現行 Ph. Eur. 11、⬜ ChP 十六醇。
+9. ✅ T 990/96、T 1085/13、T 43/18、T 2/83、G 1/92、G 1/23。⬜ MPEP 2144.04 VII、2141.02 III；⬜ In re Bergstrom、In re Cofer、In re Sponnoble（美國法源主機被封鎖）。
 
 ### 10.3 付費資料庫補查檢索式
 

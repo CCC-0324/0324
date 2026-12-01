@@ -104,6 +104,7 @@ button.primary {
 .rw:first-of-type { border-top: 0; }
 .rw .st { font-size: 30pt; color: var(--gold); letter-spacing: 1mm; -webkit-text-stroke: 0.5px #8a5a00; }
 .rw .coins { font-size: 16pt; }
+.rw .coin { width: 1.25em; height: 1.25em; margin-right: .8mm; vertical-align: middle; }
 .rw .amt { font-size: 32pt; font-weight: 900; text-align: right; }
 .rw .tm { display: block; font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; margin-top: 1.5mm; font-size: 10pt; color: var(--muted); font-weight: 400; }
 .poster .foot { font-size: 12pt; color: var(--muted); }
@@ -323,45 +324,45 @@ body.zy .step .lbl { font-size: 13.5pt; }
 const TASKS = [
   {"id": "A01", "cat": "A", "name": "襪子配對", "time": "3 分", "how": "把洗好的襪子配成對並捲好", "train": "配對分類", "star": 1, "icon": "🧦"},
   {"id": "A02", "cat": "A", "name": "餐桌小管家", "time": "3 分", "how": "依人數擺好碗、筷、湯匙", "train": "一一對應", "star": 1, "icon": "🍽️"},
-  {"id": "A03", "cat": "A", "name": "澆花員", "time": "2 分", "how": "摸土，乾的盆栽澆一杯水", "train": "照顧生命", "star": 1, "icon": "🪴"},
-  {"id": "A04", "cat": "A", "name": "擦桌子", "time": "3 分", "how": "用清水把餐桌從左擦到右", "train": "動作順序", "star": 1, "icon": "🧽"},
+  {"id": "A03", "cat": "A", "name": "澆花員", "time": "2 分", "how": "摸土，乾的盆栽澆一杯水", "train": "照顧生命", "star": 1, "icon": "🌷"},
+  {"id": "A04", "cat": "A", "name": "擦桌子", "time": "3 分", "how": "用清水把餐桌從左擦到右", "train": "動作順序", "star": 1, "icon": "💦"},
   {"id": "A05", "cat": "A", "name": "收碗筷", "time": "2 分", "how": "飯後把自己的碗筷放進水槽", "train": "責任感", "star": 1, "icon": "🍚"},
   {"id": "A06", "cat": "A", "name": "垃圾小隊長", "time": "2 分", "how": "把各房間小垃圾桶倒進大袋", "train": "責任感", "star": 1, "icon": "🗑️"},
   {"id": "A07", "cat": "A", "name": "門把擦亮", "time": "3 分", "how": "用濕布擦亮家裡 5 個門把", "train": "細心", "star": 1, "icon": "🚪"},
-  {"id": "A08", "cat": "A", "name": "玩具歸位賽", "time": "5 分", "how": "計時器響前依標籤收好玩具", "train": "分類、時間感", "star": 2, "icon": "🧸"},
+  {"id": "A08", "cat": "A", "name": "玩具歸位賽", "time": "5 分", "how": "計時器響前依標籤收好玩具", "train": "分類、時間感", "star": 2, "icon": "🚂"},
   {"id": "A09", "cat": "A", "name": "洗菜小助手", "time": "5 分", "how": "洗小番茄、把菜葉撕成小片", "train": "精細動作", "star": 2, "icon": "🍅"},
-  {"id": "A10", "cat": "A", "name": "摺毛巾", "time": "5 分", "how": "對摺再對摺，摺好 5 條", "train": "對稱概念", "star": 2, "icon": "🧺"},
+  {"id": "A10", "cat": "A", "name": "摺毛巾", "time": "5 分", "how": "對摺再對摺，摺好 5 條", "train": "對稱概念", "star": 2, "icon": "🛁"},
   {"id": "A11", "cat": "A", "name": "回收分類員", "time": "5 分", "how": "紙、塑膠、鐵鋁罐分袋放", "train": "材質分類", "star": 2, "icon": "♻️"},
   {"id": "A12", "cat": "A", "name": "晾衣小幫手", "time": "5 分", "how": "把襪子、毛巾夾上晾衣架", "train": "手指力量", "star": 2, "icon": "👕"},
-  {"id": "A13", "cat": "A", "name": "除塵小兵", "time": "5 分", "how": "用除塵撢清乾淨書架底層", "train": "細心", "star": 2, "icon": "🪶"},
+  {"id": "A13", "cat": "A", "name": "除塵小兵", "time": "5 分", "how": "用除塵撢清乾淨書架底層", "train": "細心", "star": 2, "icon": "🕸️"},
   {"id": "A14", "cat": "A", "name": "剝豆子", "time": "8 分", "how": "剝一碗毛豆或剝好放涼的白煮蛋", "train": "精細、耐心", "star": 3, "icon": "🥚"},
   {"id": "A15", "cat": "A", "name": "超市清單員", "time": "10 分", "how": "照圖卡在超市找到 3–5 樣商品", "train": "專注、規劃", "star": 3, "icon": "🛒"},
-  {"id": "B01", "cat": "B", "name": "刷牙兩分鐘", "time": "2 分", "how": "跟著沙漏刷完上下左右", "train": "衛生習慣", "star": 1, "icon": "🪥"},
-  {"id": "B02", "cat": "B", "name": "洗手大師", "time": "1 分", "how": "搓手 20 秒（唱兩遍生日快樂歌）", "train": "衛生習慣", "star": 1, "icon": "🧼"},
+  {"id": "B01", "cat": "B", "name": "刷牙兩分鐘", "time": "2 分", "how": "跟著沙漏刷完上下左右", "train": "衛生習慣", "star": 1, "icon": "😁"},
+  {"id": "B02", "cat": "B", "name": "洗手大師", "time": "1 分", "how": "搓手 20 秒（唱兩遍生日快樂歌）", "train": "衛生習慣", "star": 1, "icon": "👐"},
   {"id": "B03", "cat": "B", "name": "鞋子排排站", "time": "2 分", "how": "鞋子成對排好、鞋尖朝外", "train": "左右辨別", "star": 1, "icon": "👟"},
   {"id": "B04", "cat": "B", "name": "外套回家", "time": "2 分", "how": "回家把外套掛上掛勾", "train": "生活秩序", "star": 1, "icon": "🧥"},
   {"id": "B05", "cat": "B", "name": "自己倒水", "time": "2 分", "how": "倒到杯上貼紙線，不灑出", "train": "控制力", "star": 1, "icon": "🥛"},
   {"id": "B06", "cat": "B", "name": "鋪床", "time": "3 分", "how": "拉平被子、擺好枕頭", "train": "責任感", "star": 1, "icon": "🛏️"},
-  {"id": "B07", "cat": "B", "name": "洗臉梳頭", "time": "3 分", "how": "洗臉、擦乾、梳好頭髮", "train": "自理", "star": 1, "icon": "🪞"},
+  {"id": "B07", "cat": "B", "name": "洗臉梳頭", "time": "3 分", "how": "洗臉、擦乾、梳好頭髮", "train": "自理", "star": 1, "icon": "💇"},
   {"id": "B08", "cat": "B", "name": "自己穿衣", "time": "5 分", "how": "看天氣卡選衣服並自己穿好", "train": "判斷、自理", "star": 2, "icon": "👖"},
   {"id": "B09", "cat": "B", "name": "書包檢查員", "time": "5 分", "how": "照圖卡清單把東西放進書包", "train": "規劃檢核", "star": 2, "icon": "🎒"},
   {"id": "B10", "cat": "B", "name": "睡前準備", "time": "5 分", "how": "換睡衣，把明天的衣服擺好", "train": "規劃", "star": 2, "icon": "🌙"},
   {"id": "B11", "cat": "B", "name": "自己塗果醬", "time": "5 分", "how": "用奶油刀把果醬塗滿吐司", "train": "手部控制", "star": 2, "icon": "🍞"},
   {"id": "B12", "cat": "B", "name": "摺自己的衣服", "time": "8 分", "how": "摺好 3 件上衣放進抽屜", "train": "獨立", "star": 3, "icon": "👚"},
-  {"id": "C01", "cat": "C", "name": "數樓梯", "time": "2 分", "how": "數出樓梯一共有幾階", "train": "點數", "star": 1, "icon": "🪜"},
+  {"id": "C01", "cat": "C", "name": "數樓梯", "time": "2 分", "how": "數出樓梯一共有幾階", "train": "點數", "star": 1, "icon": "👣"},
   {"id": "C02", "cat": "C", "name": "日曆小幫手", "time": "2 分", "how": "在日曆上找到今天並打勾", "train": "日期概念", "star": 1, "icon": "📅"},
   {"id": "C03", "cat": "C", "name": "排排隊", "time": "3 分", "how": "把 5 本書由高排到矮", "train": "序列比較", "star": 1, "icon": "📚"},
-  {"id": "C04", "cat": "C", "name": "一樣多嗎", "time": "3 分", "how": "比兩堆積木哪邊多、多幾個", "train": "比較多少", "star": 1, "icon": "🧱"},
+  {"id": "C04", "cat": "C", "name": "一樣多嗎", "time": "3 分", "how": "比兩堆積木哪邊多、多幾個", "train": "比較多少", "star": 1, "icon": "🆚"},
   {"id": "C05", "cat": "C", "name": "分點心", "time": "5 分", "how": "把 12 片餅乾平分給 3 人", "train": "等分概念", "star": 2, "icon": "🍪"},
   {"id": "C06", "cat": "C", "name": "家中尋數", "time": "5 分", "how": "在家裡找到 1 到 10 的數字", "train": "數字辨識", "star": 2, "icon": "🔟"},
   {"id": "C07", "cat": "C", "name": "形狀偵探", "time": "5 分", "how": "各找 3 樣圓形、方形、三角形", "train": "幾何圖形", "star": 2, "icon": "🔺"},
-  {"id": "C08", "cat": "C", "name": "規律接龍", "time": "5 分", "how": "用積木接下「紅藍紅藍」規律", "train": "模式辨識", "star": 2, "icon": "🟦"},
+  {"id": "C08", "cat": "C", "name": "規律接龍", "time": "5 分", "how": "用積木接下「紅藍紅藍」規律", "train": "模式辨識", "star": 2, "icon": "🔵"},
   {"id": "C09", "cat": "C", "name": "秤重猜猜看", "time": "5 分", "how": "兩手猜哪個重，再用秤驗證", "train": "估算驗證", "star": 2, "icon": "⚖️"},
   {"id": "C10", "cat": "C", "name": "量量看", "time": "5 分", "how": "用腳步量出客廳有多長", "train": "測量", "star": 2, "icon": "📏"},
   {"id": "C11", "cat": "C", "name": "骰子加加看", "time": "5 分", "how": "擲兩顆骰子說出總數，答對 5 次", "train": "加法", "star": 2, "icon": "🎲"},
   {"id": "C12", "cat": "C", "name": "時鐘小達人", "time": "5 分", "how": "把玩具鐘撥到 3 個指定時間", "train": "認識時間", "star": 2, "icon": "🕒"},
-  {"id": "C13", "cat": "C", "name": "七巧板拼圖", "time": "10 分", "how": "照圖卡拼出一個形狀", "train": "空間推理", "star": 3, "icon": "🧩"},
-  {"id": "C14", "cat": "C", "name": "硬幣商店", "time": "10 分", "how": "用硬幣買下標價的玩具", "train": "錢幣、加法", "star": 3, "icon": "🪙"},
+  {"id": "C13", "cat": "C", "name": "七巧板拼圖", "time": "10 分", "how": "照圖卡拼出一個形狀", "train": "空間推理", "star": 3, "icon": "📐"},
+  {"id": "C14", "cat": "C", "name": "硬幣商店", "time": "10 分", "how": "用硬幣買下標價的玩具", "train": "錢幣、加法", "star": 3, "icon": "🏪"},
   {"id": "D01", "cat": "D", "name": "多步驟指令", "time": "2 分", "how": "聽完三個指令後照順序做", "train": "工作記憶", "star": 1, "icon": "👂"},
   {"id": "D02", "cat": "D", "name": "寶物記憶盤", "time": "3 分", "how": "記住 5 樣東西，說出少了哪樣", "train": "短期記憶", "star": 1, "icon": "🧠"},
   {"id": "D03", "cat": "D", "name": "傳話任務", "time": "3 分", "how": "把一句話正確轉告另一位家人", "train": "聽說轉述", "star": 1, "icon": "🗣️"},
@@ -377,7 +378,7 @@ const TASKS = [
   {"id": "D13", "cat": "D", "name": "繪本小老師", "time": "10 分", "how": "看圖把一本繪本講給家人聽", "train": "表達自信", "star": 3, "icon": "📖"},
   {"id": "E01", "cat": "E", "name": "單腳金雞", "time": "1 分", "how": "單腳站 10 秒，左右各一次", "train": "平衡", "star": 1, "icon": "🐓"},
   {"id": "E02", "cat": "E", "name": "托盤送茶", "time": "2 分", "how": "端半杯水走到客廳不灑出", "train": "平衡控制", "star": 1, "icon": "🍵"},
-  {"id": "E03", "cat": "E", "name": "地板跳格子", "time": "3 分", "how": "依顏色指令跳紙膠帶格子", "train": "聽指令", "star": 1, "icon": "🦘"},
+  {"id": "E03", "cat": "E", "name": "地板跳格子", "time": "3 分", "how": "依顏色指令跳紙膠帶格子", "train": "聽指令", "star": 1, "icon": "🐸"},
   {"id": "E04", "cat": "E", "name": "動物走路", "time": "3 分", "how": "熊爬、螃蟹走、青蛙跳到終點", "train": "大肌肉", "star": 1, "icon": "🐻"},
   {"id": "E05", "cat": "E", "name": "襪球投籃", "time": "3 分", "how": "從線外丟 10 顆襪球進洗衣籃", "train": "手眼協調", "star": 1, "icon": "🏀"},
   {"id": "E06", "cat": "E", "name": "氣球不落地", "time": "3 分", "how": "連續拍氣球 10 下不落地", "train": "反應", "star": 1, "icon": "🎈"},
@@ -393,24 +394,24 @@ const TASKS = [
   {"id": "F03", "cat": "F", "name": "摸摸袋", "time": "3 分", "how": "不看只摸，猜出袋中 3 樣東西", "train": "觸覺", "star": 1, "icon": "🖐️"},
   {"id": "F04", "cat": "F", "name": "吸管吹球", "time": "3 分", "how": "用吸管把乒乓球吹到終點", "train": "空氣力量", "star": 1, "icon": "🏓"},
   {"id": "F05", "cat": "F", "name": "浮沈實驗", "time": "5 分", "how": "先猜會浮還沈，再放進水盆", "train": "預測驗證", "star": 2, "icon": "🦆"},
-  {"id": "F06", "cat": "F", "name": "磁鐵尋寶", "time": "5 分", "how": "測 10 樣東西會不會被吸", "train": "材質分類", "star": 2, "icon": "🧲"},
+  {"id": "F06", "cat": "F", "name": "磁鐵尋寶", "time": "5 分", "how": "測 10 樣東西會不會被吸", "train": "材質分類", "star": 2, "icon": "📎"},
   {"id": "F07", "cat": "F", "name": "影子變身", "time": "5 分", "how": "用手電筒讓影子變大變小", "train": "光與距離", "star": 2, "icon": "🔦"},
   {"id": "F08", "cat": "F", "name": "聲音瓶", "time": "5 分", "how": "搖瓶子猜裡面是米、豆或沙", "train": "聽覺", "star": 2, "icon": "🎵"},
   {"id": "F09", "cat": "F", "name": "顏色混合", "time": "5 分", "how": "用三原色調出綠、橘、紫", "train": "色彩因果", "star": 2, "icon": "🌈"},
   {"id": "F10", "cat": "F", "name": "放大鏡偵探", "time": "5 分", "how": "用放大鏡看葉子、布料、指紋", "train": "細部觀察", "star": 2, "icon": "🔍"},
-  {"id": "F11", "cat": "F", "name": "溶解實驗", "time": "5 分", "how": "糖、鹽、沙放進水，看哪個不見", "train": "比較", "star": 2, "icon": "🧂"},
-  {"id": "F12", "cat": "F", "name": "冰塊融化賽", "time": "10 分", "how": "冰塊放不同地方，比誰先融", "train": "變因", "star": 3, "icon": "🧊"},
+  {"id": "F11", "cat": "F", "name": "溶解實驗", "time": "5 分", "how": "糖、鹽、沙放進水，看哪個不見", "train": "比較", "star": 2, "icon": "🥄"},
+  {"id": "F12", "cat": "F", "name": "冰塊融化賽", "time": "10 分", "how": "冰塊放不同地方，比誰先融", "train": "變因", "star": 3, "icon": "❄️"},
   {"id": "G01", "cat": "G", "name": "讚美任務", "time": "2 分", "how": "對家人說一個具體優點", "train": "正向溝通", "star": 1, "icon": "👍"},
   {"id": "G02", "cat": "G", "name": "貼心服務", "time": "2 分", "how": "幫家人拿拖鞋或倒一杯水", "train": "同理", "star": 1, "icon": "🥤"},
   {"id": "G03", "cat": "G", "name": "情緒臉卡", "time": "3 分", "how": "說出表情卡的情緒並分享經驗", "train": "情緒辨識", "star": 1, "icon": "😊"},
   {"id": "G04", "cat": "G", "name": "冷靜呼吸", "time": "3 分", "how": "「聞花、吹蠟燭」深呼吸 5 次", "train": "情緒調節", "star": 1, "icon": "🌸"},
   {"id": "G05", "cat": "G", "name": "問候任務", "time": "3 分", "how": "主動跟管理員或鄰居打招呼", "train": "禮貌", "star": 1, "icon": "👋"},
   {"id": "G06", "cat": "G", "name": "安靜等待", "time": "3 分", "how": "計時 3 分鐘安靜等待不打斷", "train": "延遲滿足", "star": 1, "icon": "⏳"},
-  {"id": "G07", "cat": "G", "name": "魔法三句話", "time": "一天", "how": "在對的時機說出請、謝謝、對不起", "train": "禮貌", "star": 1, "icon": "🪄"},
+  {"id": "G07", "cat": "G", "name": "魔法三句話", "time": "一天", "how": "在對的時機說出請、謝謝、對不起", "train": "禮貌", "star": 1, "icon": "✨"},
   {"id": "G08", "cat": "G", "name": "感謝小卡", "time": "5 分", "how": "畫卡片送家人並說出原因", "train": "感恩", "star": 2, "icon": "💌"},
   {"id": "G09", "cat": "G", "name": "家庭訪問員", "time": "5 分", "how": "問家人 3 個問題並記住答案", "train": "傾聽", "star": 2, "icon": "🎤"},
   {"id": "G10", "cat": "G", "name": "主動小幫手", "time": "1–5 分", "how": "自己發現一件可以幫忙的事並完成", "train": "主動性", "star": 2, "icon": "🙋"},
-  {"id": "G11", "cat": "G", "name": "輪流桌遊", "time": "10 分", "how": "玩一局桌遊，輸了能說「再來一次」", "train": "挫折容忍", "star": 3, "icon": "♟️"},
+  {"id": "G11", "cat": "G", "name": "輪流桌遊", "time": "10 分", "how": "玩一局桌遊，輸了能說「再來一次」", "train": "挫折容忍", "star": 3, "icon": "🎴"},
   {"id": "H01", "cat": "H", "name": "模仿秀", "time": "3 分", "how": "模仿 3 種動物的動作和叫聲", "train": "表演", "star": 1, "icon": "🐒"},
   {"id": "H02", "cat": "H", "name": "家庭音樂會", "time": "5 分", "how": "用鍋碗跟著歌曲打節拍", "train": "節奏", "star": 2, "icon": "🥁"},
   {"id": "H03", "cat": "H", "name": "塗鴉接龍", "time": "5 分", "how": "輪流畫一筆，完成怪獸並取名", "train": "想像合作", "star": 2, "icon": "👾"},
@@ -654,8 +655,8 @@ const NAME_DICT = (() => { const m = {}; "ㄧ:一伊衣依咿壹揖漪噫醫|ㄧ
 const SURNAME_ZY = {"曾": "ㄗㄥ", "單": "ㄕㄢˋ", "解": "ㄒㄧㄝˋ", "仇": "ㄑㄧㄡˊ", "區": "ㄡ", "查": "ㄓㄚ", "樂": "ㄩㄝˋ", "繆": "ㄇㄧㄠˋ", "朴": "ㄆㄧㄠˊ", "尉": "ㄩˋ", "秘": "ㄅㄧˋ", "覃": "ㄑㄧㄣˊ", "華": "ㄏㄨㄚˋ", "葛": "ㄍㄜˇ", "万": "ㄇㄛˋ", "柏": "ㄅㄛˊ", "盛": "ㄕㄥˋ", "任": "ㄖㄣˊ", "紀": "ㄐㄧˇ", "那": "ㄋㄚ", "宿": "ㄙㄨˋ", "沈": "ㄕㄣˇ", "藺": "ㄌㄧㄣˋ", "便": "ㄆㄧㄢˊ"};
 
 const CATS = {
-  A: { name: "家事", full: "家事任務",        color: "#F4A261", emoji: "🧹" },
-  B: { name: "自理", full: "生活自理",        color: "#2A9D8F", emoji: "🪥" },
+  A: { name: "家事", full: "家事任務",        color: "#F4A261", emoji: "🏠" },
+  B: { name: "自理", full: "生活自理",        color: "#2A9D8F", emoji: "🧒" },
   C: { name: "數學", full: "數學與邏輯",      color: "#4361EE", emoji: "🔢" },
   D: { name: "語言", full: "語言與記憶",      color: "#9B5DE5", emoji: "💬" },
   E: { name: "動作", full: "大小肌肉與感統",  color: "#E76F51", emoji: "🤸" },
@@ -726,6 +727,7 @@ const money = stars => "$" + (stars * (Number(state.perStar) || 0));
 const selected = () => TASKS.filter(t => state.cats[t.cat] && state.stars[t.star] && state.picked[t.id]);
 
 /* ---------- 頁面 ---------- */
+const COIN = `<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#F7C531" stroke="#A86F00" stroke-width="1.8"/><circle cx="12" cy="12" r="6.8" fill="none" stroke="#A86F00" stroke-width="1.2"/><text x="12" y="16.2" text-anchor="middle" font-size="11.5" font-weight="800" font-family="Arial, sans-serif" fill="#A86F00">$</text></svg>`;
 const CLOCK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2.2"/></svg>`;
 
 function page(inner, tag) {
@@ -739,10 +741,10 @@ function posterPage() {
   ];
   const flow = steps.map((s, i) =>
     `<div class="step"><div class="disc" style="background:${s[2]};--c:${s[2]}"><span class="num">${i + 1}</span><span class="emoji">${s[0]}</span></div><div class="lbl">${Z(s[1])}</div></div>`
-  ).join(`<div class="arrow">➜</div>`);
+  ).join(`<div class="arrow"><svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path d="M3 12h15M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`);
   const times = ["1–3 分鐘", "4–6 分鐘", "7–10 分鐘"];
   const rw = [1, 2, 3].map(n =>
-    `<div class="rw"><div class="st">${"★".repeat(n)}</div><div class="coins emoji">${"🪙".repeat(n)}<span class="tm">${times[n - 1]}</span></div><div class="amt">${money(n)}</div></div>`
+    `<div class="rw"><div class="st">${"★".repeat(n)}</div><div class="coins">${COIN.repeat(n)}<span class="tm">${times[n - 1]}</span></div><div class="amt">${money(n)}</div></div>`
   ).join("");
   const who = state.childName ? `${NZ()} ${Z("的任務牆")}` : "";
   return page(`<div class="poster">

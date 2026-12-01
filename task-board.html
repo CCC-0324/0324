@@ -215,6 +215,24 @@ body.eco .day .dh { background: #fff !important; color: #2b2b2b; border-bottom: 
 body.eco .day .tot, body.eco .total-box, body.eco .eq .bx.filled, body.eco .eq .bx.res { background: #fff; }
 body.eco .jar .fill { fill: #fff; }
 
+/* ---------- 注音 ---------- */
+.zc { display: inline-flex; align-items: center; vertical-align: middle; }
+.zh { line-height: 1; }
+.zb { display: inline-flex; align-items: center; font-size: var(--zr, .36em); font-weight: 500; line-height: .98; margin-left: .08em; letter-spacing: 0; }
+.zb i { font-style: normal; display: block; text-align: center; }
+.zcol { display: flex; flex-direction: column; align-items: center; }
+.zn { height: .55em; line-height: .4; }
+.zt { width: .55em; align-self: flex-end; margin-bottom: .35em; }
+.card .name { --zr: .4em; }
+.card .how { --zr: .42em; text-wrap: balance; }
+body.zy.show-train .card .icon { height: 27%; }
+body.zy .card .name { line-height: 1.3; }
+body.zy .card .how { line-height: 1.45; }
+.ws-head { flex-wrap: wrap; gap: 2mm; }
+body.zy .poster h1 { font-size: 50pt; white-space: nowrap; letter-spacing: 0; }
+.step .lbl { white-space: nowrap; }
+body.zy .step .lbl { font-size: 13.5pt; }
+
 .empty-note { text-align: center; color: var(--muted); padding: 40px; font-size: 15px; }
 
 @media (max-width: 900px) {
@@ -275,6 +293,9 @@ body.eco .jar .fill { fill: #fff; }
         <label><input type="radio" name="mode" value="eco">省墨</label>
       </div>
       <label><input type="checkbox" id="showTrain"> 顯示訓練重點</label>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="showZy"> 顯示注音</label>
     </div>
   </fieldset>
 
@@ -398,6 +419,234 @@ const TASKS = [
   {"id": "H09", "cat": "H", "name": "自然拼貼", "time": "10 分", "how": "用樹葉、花瓣貼成一幅畫", "train": "美感", "star": 3, "icon": "🍂"},
   {"id": "H10", "cat": "H", "name": "紙箱改造", "time": "10 分", "how": "把紙箱變成車子或房子", "train": "創造力", "star": 3, "icon": "📦"}
 ];
+const ZY = {
+"襪子配對": "ㄨㄚˋ ㄗ˙ ㄆㄟˋ ㄉㄨㄟˋ",
+"餐桌小管家": "ㄘㄢ ㄓㄨㄛ ㄒㄧㄠˇ ㄍㄨㄢˇ ㄐㄧㄚ",
+"澆花員": "ㄐㄧㄠ ㄏㄨㄚ ㄩㄢˊ",
+"擦桌子": "ㄘㄚ ㄓㄨㄛ ㄗ˙",
+"收碗筷": "ㄕㄡ ㄨㄢˇ ㄎㄨㄞˋ",
+"垃圾小隊長": "ㄌㄜˋ ㄙㄜˋ ㄒㄧㄠˇ ㄉㄨㄟˋ ㄓㄤˇ",
+"門把擦亮": "ㄇㄣˊ ㄅㄚˇ ㄘㄚ ㄌㄧㄤˋ",
+"玩具歸位賽": "ㄨㄢˊ ㄐㄩˋ ㄍㄨㄟ ㄨㄟˋ ㄙㄞˋ",
+"洗菜小助手": "ㄒㄧˇ ㄘㄞˋ ㄒㄧㄠˇ ㄓㄨˋ ㄕㄡˇ",
+"摺毛巾": "ㄓㄜˊ ㄇㄠˊ ㄐㄧㄣ",
+"回收分類員": "ㄏㄨㄟˊ ㄕㄡ ㄈㄣ ㄌㄟˋ ㄩㄢˊ",
+"晾衣小幫手": "ㄌㄧㄤˋ ㄧ ㄒㄧㄠˇ ㄅㄤ ㄕㄡˇ",
+"除塵小兵": "ㄔㄨˊ ㄔㄣˊ ㄒㄧㄠˇ ㄅㄧㄥ",
+"剝豆子": "ㄅㄛ ㄉㄡˋ ㄗ˙",
+"超市清單員": "ㄔㄠ ㄕˋ ㄑㄧㄥ ㄉㄢ ㄩㄢˊ",
+"刷牙兩分鐘": "ㄕㄨㄚ ㄧㄚˊ ㄌㄧㄤˇ ㄈㄣ ㄓㄨㄥ",
+"洗手大師": "ㄒㄧˇ ㄕㄡˇ ㄉㄚˋ ㄕ",
+"鞋子排排站": "ㄒㄧㄝˊ ㄗ˙ ㄆㄞˊ ㄆㄞˊ ㄓㄢˋ",
+"外套回家": "ㄨㄞˋ ㄊㄠˋ ㄏㄨㄟˊ ㄐㄧㄚ",
+"自己倒水": "ㄗˋ ㄐㄧˇ ㄉㄠˋ ㄕㄨㄟˇ",
+"鋪床": "ㄆㄨ ㄔㄨㄤˊ",
+"洗臉梳頭": "ㄒㄧˇ ㄌㄧㄢˇ ㄕㄨ ㄊㄡˊ",
+"自己穿衣": "ㄗˋ ㄐㄧˇ ㄔㄨㄢ ㄧ",
+"書包檢查員": "ㄕㄨ ㄅㄠ ㄐㄧㄢˇ ㄔㄚˊ ㄩㄢˊ",
+"睡前準備": "ㄕㄨㄟˋ ㄑㄧㄢˊ ㄓㄨㄣˇ ㄅㄟˋ",
+"自己塗果醬": "ㄗˋ ㄐㄧˇ ㄊㄨˊ ㄍㄨㄛˇ ㄐㄧㄤˋ",
+"摺自己的衣服": "ㄓㄜˊ ㄗˋ ㄐㄧˇ ㄉㄜ˙ ㄧ ㄈㄨ˙",
+"數樓梯": "ㄕㄨˇ ㄌㄡˊ ㄊㄧ",
+"日曆小幫手": "ㄖˋ ㄌㄧˋ ㄒㄧㄠˇ ㄅㄤ ㄕㄡˇ",
+"排排隊": "ㄆㄞˊ ㄆㄞˊ ㄉㄨㄟˋ",
+"一樣多嗎": "ㄧ ㄧㄤˋ ㄉㄨㄛ ㄇㄚ˙",
+"分點心": "ㄈㄣ ㄉㄧㄢˇ ㄒㄧㄣ",
+"家中尋數": "ㄐㄧㄚ ㄓㄨㄥ ㄒㄩㄣˊ ㄕㄨˋ",
+"形狀偵探": "ㄒㄧㄥˊ ㄓㄨㄤˋ ㄓㄣ ㄊㄢˋ",
+"規律接龍": "ㄍㄨㄟ ㄌㄩˋ ㄐㄧㄝ ㄌㄨㄥˊ",
+"秤重猜猜看": "ㄔㄥˋ ㄓㄨㄥˋ ㄘㄞ ㄘㄞ ㄎㄢˋ",
+"量量看": "ㄌㄧㄤˊ ㄌㄧㄤˊ ㄎㄢˋ",
+"骰子加加看": "ㄊㄡˊ ㄗ˙ ㄐㄧㄚ ㄐㄧㄚ ㄎㄢˋ",
+"時鐘小達人": "ㄕˊ ㄓㄨㄥ ㄒㄧㄠˇ ㄉㄚˊ ㄖㄣˊ",
+"七巧板拼圖": "ㄑㄧ ㄑㄧㄠˇ ㄅㄢˇ ㄆㄧㄣ ㄊㄨˊ",
+"硬幣商店": "ㄧㄥˋ ㄅㄧˋ ㄕㄤ ㄉㄧㄢˋ",
+"多步驟指令": "ㄉㄨㄛ ㄅㄨˋ ㄓㄡˋ ㄓˇ ㄌㄧㄥˋ",
+"寶物記憶盤": "ㄅㄠˇ ㄨˋ ㄐㄧˋ ㄧˋ ㄆㄢˊ",
+"傳話任務": "ㄔㄨㄢˊ ㄏㄨㄚˋ ㄖㄣˋ ㄨˋ",
+"天氣播報員": "ㄊㄧㄢ ㄑㄧˋ ㄅㄛ ㄅㄠˋ ㄩㄢˊ",
+"押韻接龍": "ㄧㄚ ㄩㄣˋ ㄐㄧㄝ ㄌㄨㄥˊ",
+"猜猜我是誰": "ㄘㄞ ㄘㄞ ㄨㄛˇ ㄕˋ ㄕㄟˊ",
+"相反詞": "ㄒㄧㄤ ㄈㄢˇ ㄘˊ",
+"今日新聞": "ㄐㄧㄣ ㄖˋ ㄒㄧㄣ ㄨㄣˊ",
+"字首尋寶": "ㄗˋ ㄕㄡˇ ㄒㄩㄣˊ ㄅㄠˇ",
+"三圖說故事": "ㄙㄢ ㄊㄨˊ ㄕㄨㄛ ㄍㄨˋ ㄕˋ",
+"認名字": "ㄖㄣˋ ㄇㄧㄥˊ ㄗ˙",
+"打給阿公阿嬤": "ㄉㄚˇ ㄍㄟˇ ㄚ ㄍㄨㄥ ㄚ ㄇㄚˊ",
+"繪本小老師": "ㄏㄨㄟˋ ㄅㄣˇ ㄒㄧㄠˇ ㄌㄠˇ ㄕ",
+"單腳金雞": "ㄉㄢ ㄐㄧㄠˇ ㄐㄧㄣ ㄐㄧ",
+"托盤送茶": "ㄊㄨㄛ ㄆㄢˊ ㄙㄨㄥˋ ㄔㄚˊ",
+"地板跳格子": "ㄉㄧˋ ㄅㄢˇ ㄊㄧㄠˋ ㄍㄜˊ ㄗ˙",
+"動物走路": "ㄉㄨㄥˋ ㄨˋ ㄗㄡˇ ㄌㄨˋ",
+"襪球投籃": "ㄨㄚˋ ㄑㄧㄡˊ ㄊㄡˊ ㄌㄢˊ",
+"氣球不落地": "ㄑㄧˋ ㄑㄧㄡˊ ㄅㄨˋ ㄌㄨㄛˋ ㄉㄧˋ",
+"夾豆子": "ㄐㄧㄚˊ ㄉㄡˋ ㄗ˙",
+"剪紙條": "ㄐㄧㄢˇ ㄓˇ ㄊㄧㄠˊ",
+"扣釦子": "ㄎㄡˋ ㄎㄡˋ ㄗ˙",
+"貼紙排排": "ㄊㄧㄝ ㄓˇ ㄆㄞˊ ㄆㄞˊ",
+"枕頭障礙賽": "ㄓㄣˇ ㄊㄡ˙ ㄓㄤˋ ㄞˋ ㄙㄞˋ",
+"木頭人": "ㄇㄨˋ ㄊㄡ˙ ㄖㄣˊ",
+"鞋帶練習": "ㄒㄧㄝˊ ㄉㄞˋ ㄌㄧㄢˋ ㄒㄧˊ",
+"豆芽日記": "ㄉㄡˋ ㄧㄚˊ ㄖˋ ㄐㄧˋ",
+"天氣記錄員": "ㄊㄧㄢ ㄑㄧˋ ㄐㄧˋ ㄌㄨˋ ㄩㄢˊ",
+"摸摸袋": "ㄇㄛ ㄇㄛ ㄉㄞˋ",
+"吸管吹球": "ㄒㄧ ㄍㄨㄢˇ ㄔㄨㄟ ㄑㄧㄡˊ",
+"浮沈實驗": "ㄈㄨˊ ㄔㄣˊ ㄕˊ ㄧㄢˋ",
+"磁鐵尋寶": "ㄘˊ ㄊㄧㄝˇ ㄒㄩㄣˊ ㄅㄠˇ",
+"影子變身": "ㄧㄥˇ ㄗ˙ ㄅㄧㄢˋ ㄕㄣ",
+"聲音瓶": "ㄕㄥ ㄧㄣ ㄆㄧㄥˊ",
+"顏色混合": "ㄧㄢˊ ㄙㄜˋ ㄏㄨㄣˋ ㄏㄜˊ",
+"放大鏡偵探": "ㄈㄤˋ ㄉㄚˋ ㄐㄧㄥˋ ㄓㄣ ㄊㄢˋ",
+"溶解實驗": "ㄖㄨㄥˊ ㄐㄧㄝˇ ㄕˊ ㄧㄢˋ",
+"冰塊融化賽": "ㄅㄧㄥ ㄎㄨㄞˋ ㄖㄨㄥˊ ㄏㄨㄚˋ ㄙㄞˋ",
+"讚美任務": "ㄗㄢˋ ㄇㄟˇ ㄖㄣˋ ㄨˋ",
+"貼心服務": "ㄊㄧㄝ ㄒㄧㄣ ㄈㄨˊ ㄨˋ",
+"情緒臉卡": "ㄑㄧㄥˊ ㄒㄩˋ ㄌㄧㄢˇ ㄎㄚˇ",
+"冷靜呼吸": "ㄌㄥˇ ㄐㄧㄥˋ ㄏㄨ ㄒㄧ",
+"問候任務": "ㄨㄣˋ ㄏㄡˋ ㄖㄣˋ ㄨˋ",
+"安靜等待": "ㄢ ㄐㄧㄥˋ ㄉㄥˇ ㄉㄞˋ",
+"魔法三句話": "ㄇㄛˊ ㄈㄚˇ ㄙㄢ ㄐㄩˋ ㄏㄨㄚˋ",
+"感謝小卡": "ㄍㄢˇ ㄒㄧㄝˋ ㄒㄧㄠˇ ㄎㄚˇ",
+"家庭訪問員": "ㄐㄧㄚ ㄊㄧㄥˊ ㄈㄤˇ ㄨㄣˋ ㄩㄢˊ",
+"主動小幫手": "ㄓㄨˇ ㄉㄨㄥˋ ㄒㄧㄠˇ ㄅㄤ ㄕㄡˇ",
+"輪流桌遊": "ㄌㄨㄣˊ ㄌㄧㄡˊ ㄓㄨㄛ ㄧㄡˊ",
+"模仿秀": "ㄇㄛˊ ㄈㄤˇ ㄒㄧㄡˋ",
+"家庭音樂會": "ㄐㄧㄚ ㄊㄧㄥˊ ㄧㄣ ㄩㄝˋ ㄏㄨㄟˋ",
+"塗鴉接龍": "ㄊㄨˊ ㄧㄚ ㄐㄧㄝ ㄌㄨㄥˊ",
+"自畫像": "ㄗˋ ㄏㄨㄚˋ ㄒㄧㄤˋ",
+"摺紙": "ㄓㄜˊ ㄓˇ",
+"布偶劇場": "ㄅㄨˋ ㄡˇ ㄐㄩˋ ㄔㄤˇ",
+"小小建築師": "ㄒㄧㄠˇ ㄒㄧㄠˇ ㄐㄧㄢˋ ㄓㄨˊ ㄕ",
+"黏土早餐": "ㄋㄧㄢˊ ㄊㄨˇ ㄗㄠˇ ㄘㄢ",
+"自然拼貼": "ㄗˋ ㄖㄢˊ ㄆㄧㄣ ㄊㄧㄝ",
+"紙箱改造": "ㄓˇ ㄒㄧㄤ ㄍㄞˇ ㄗㄠˋ",
+"把洗好的襪子配成對並捲好": "ㄅㄚˇ ㄒㄧˇ ㄏㄠˇ ㄉㄜ˙ ㄨㄚˋ ㄗ˙ ㄆㄟˋ ㄔㄥˊ ㄉㄨㄟˋ ㄅㄧㄥˋ ㄐㄩㄢˇ ㄏㄠˇ",
+"依人數擺好碗、筷、湯匙": "ㄧ ㄖㄣˊ ㄕㄨˋ ㄅㄞˇ ㄏㄠˇ ㄨㄢˇ ㄎㄨㄞˋ ㄊㄤ ㄔˊ",
+"摸土，乾的盆栽澆一杯水": "ㄇㄛ ㄊㄨˇ ㄍㄢ ㄉㄜ˙ ㄆㄣˊ ㄗㄞ ㄐㄧㄠ ㄧ ㄅㄟ ㄕㄨㄟˇ",
+"用清水把餐桌從左擦到右": "ㄩㄥˋ ㄑㄧㄥ ㄕㄨㄟˇ ㄅㄚˇ ㄘㄢ ㄓㄨㄛ ㄘㄨㄥˊ ㄗㄨㄛˇ ㄘㄚ ㄉㄠˋ ㄧㄡˋ",
+"飯後把自己的碗筷放進水槽": "ㄈㄢˋ ㄏㄡˋ ㄅㄚˇ ㄗˋ ㄐㄧˇ ㄉㄜ˙ ㄨㄢˇ ㄎㄨㄞˋ ㄈㄤˋ ㄐㄧㄣˋ ㄕㄨㄟˇ ㄘㄠˊ",
+"把各房間小垃圾桶倒進大袋": "ㄅㄚˇ ㄍㄜˋ ㄈㄤˊ ㄐㄧㄢ ㄒㄧㄠˇ ㄌㄜˋ ㄙㄜˋ ㄊㄨㄥˇ ㄉㄠˋ ㄐㄧㄣˋ ㄉㄚˋ ㄉㄞˋ",
+"用濕布擦亮家裡 5 個門把": "ㄩㄥˋ ㄕ ㄅㄨˋ ㄘㄚ ㄌㄧㄤˋ ㄐㄧㄚ ㄌㄧˇ ㄍㄜˋ ㄇㄣˊ ㄅㄚˇ",
+"計時器響前依標籤收好玩具": "ㄐㄧˋ ㄕˊ ㄑㄧˋ ㄒㄧㄤˇ ㄑㄧㄢˊ ㄧ ㄅㄧㄠ ㄑㄧㄢ ㄕㄡ ㄏㄠˇ ㄨㄢˊ ㄐㄩˋ",
+"洗小番茄、把菜葉撕成小片": "ㄒㄧˇ ㄒㄧㄠˇ ㄈㄢ ㄑㄧㄝˊ ㄅㄚˇ ㄘㄞˋ ㄧㄝˋ ㄙ ㄔㄥˊ ㄒㄧㄠˇ ㄆㄧㄢˋ",
+"對摺再對摺，摺好 5 條": "ㄉㄨㄟˋ ㄓㄜˊ ㄗㄞˋ ㄉㄨㄟˋ ㄓㄜˊ ㄓㄜˊ ㄏㄠˇ ㄊㄧㄠˊ",
+"紙、塑膠、鐵鋁罐分袋放": "ㄓˇ ㄙㄨˋ ㄐㄧㄠ ㄊㄧㄝˇ ㄌㄩˇ ㄍㄨㄢˋ ㄈㄣ ㄉㄞˋ ㄈㄤˋ",
+"把襪子、毛巾夾上晾衣架": "ㄅㄚˇ ㄨㄚˋ ㄗ˙ ㄇㄠˊ ㄐㄧㄣ ㄐㄧㄚˊ ㄕㄤˋ ㄌㄧㄤˋ ㄧ ㄐㄧㄚˋ",
+"用除塵撢清乾淨書架底層": "ㄩㄥˋ ㄔㄨˊ ㄔㄣˊ ㄉㄢˇ ㄑㄧㄥ ㄍㄢ ㄐㄧㄥˋ ㄕㄨ ㄐㄧㄚˋ ㄉㄧˇ ㄘㄥˊ",
+"剝一碗毛豆或剝好放涼的白煮蛋": "ㄅㄛ ㄧ ㄨㄢˇ ㄇㄠˊ ㄉㄡˋ ㄏㄨㄛˋ ㄅㄛ ㄏㄠˇ ㄈㄤˋ ㄌㄧㄤˊ ㄉㄜ˙ ㄅㄞˊ ㄓㄨˇ ㄉㄢˋ",
+"照圖卡在超市找到 3–5 樣商品": "ㄓㄠˋ ㄊㄨˊ ㄎㄚˇ ㄗㄞˋ ㄔㄠ ㄕˋ ㄓㄠˇ ㄉㄠˋ ㄧㄤˋ ㄕㄤ ㄆㄧㄣˇ",
+"跟著沙漏刷完上下左右": "ㄍㄣ ㄓㄜ˙ ㄕㄚ ㄌㄡˋ ㄕㄨㄚ ㄨㄢˊ ㄕㄤˋ ㄒㄧㄚˋ ㄗㄨㄛˇ ㄧㄡˋ",
+"搓手 20 秒（唱兩遍生日快樂歌）": "ㄘㄨㄛ ㄕㄡˇ ㄇㄧㄠˇ ㄔㄤˋ ㄌㄧㄤˇ ㄅㄧㄢˋ ㄕㄥ ㄖˋ ㄎㄨㄞˋ ㄌㄜˋ ㄍㄜ",
+"鞋子成對排好、鞋尖朝外": "ㄒㄧㄝˊ ㄗ˙ ㄔㄥˊ ㄉㄨㄟˋ ㄆㄞˊ ㄏㄠˇ ㄒㄧㄝˊ ㄐㄧㄢ ㄔㄠˊ ㄨㄞˋ",
+"回家把外套掛上掛勾": "ㄏㄨㄟˊ ㄐㄧㄚ ㄅㄚˇ ㄨㄞˋ ㄊㄠˋ ㄍㄨㄚˋ ㄕㄤˋ ㄍㄨㄚˋ ㄍㄡ",
+"倒到杯上貼紙線，不灑出": "ㄉㄠˋ ㄉㄠˋ ㄅㄟ ㄕㄤˋ ㄊㄧㄝ ㄓˇ ㄒㄧㄢˋ ㄅㄨˋ ㄙㄚˇ ㄔㄨ",
+"拉平被子、擺好枕頭": "ㄌㄚ ㄆㄧㄥˊ ㄅㄟˋ ㄗ˙ ㄅㄞˇ ㄏㄠˇ ㄓㄣˇ ㄊㄡ˙",
+"洗臉、擦乾、梳好頭髮": "ㄒㄧˇ ㄌㄧㄢˇ ㄘㄚ ㄍㄢ ㄕㄨ ㄏㄠˇ ㄊㄡˊ ㄈㄚˇ",
+"看天氣卡選衣服並自己穿好": "ㄎㄢˋ ㄊㄧㄢ ㄑㄧˋ ㄎㄚˇ ㄒㄩㄢˇ ㄧ ㄈㄨ˙ ㄅㄧㄥˋ ㄗˋ ㄐㄧˇ ㄔㄨㄢ ㄏㄠˇ",
+"照圖卡清單把東西放進書包": "ㄓㄠˋ ㄊㄨˊ ㄎㄚˇ ㄑㄧㄥ ㄉㄢ ㄅㄚˇ ㄉㄨㄥ ㄒㄧ˙ ㄈㄤˋ ㄐㄧㄣˋ ㄕㄨ ㄅㄠ",
+"換睡衣，把明天的衣服擺好": "ㄏㄨㄢˋ ㄕㄨㄟˋ ㄧ ㄅㄚˇ ㄇㄧㄥˊ ㄊㄧㄢ ㄉㄜ˙ ㄧ ㄈㄨ˙ ㄅㄞˇ ㄏㄠˇ",
+"用奶油刀把果醬塗滿吐司": "ㄩㄥˋ ㄋㄞˇ ㄧㄡˊ ㄉㄠ ㄅㄚˇ ㄍㄨㄛˇ ㄐㄧㄤˋ ㄊㄨˊ ㄇㄢˇ ㄊㄨˇ ㄙ",
+"摺好 3 件上衣放進抽屜": "ㄓㄜˊ ㄏㄠˇ ㄐㄧㄢˋ ㄕㄤˋ ㄧ ㄈㄤˋ ㄐㄧㄣˋ ㄔㄡ ㄊㄧ˙",
+"數出樓梯一共有幾階": "ㄕㄨˇ ㄔㄨ ㄌㄡˊ ㄊㄧ ㄧ ㄍㄨㄥˋ ㄧㄡˇ ㄐㄧˇ ㄐㄧㄝ",
+"在日曆上找到今天並打勾": "ㄗㄞˋ ㄖˋ ㄌㄧˋ ㄕㄤˋ ㄓㄠˇ ㄉㄠˋ ㄐㄧㄣ ㄊㄧㄢ ㄅㄧㄥˋ ㄉㄚˇ ㄍㄡ",
+"把 5 本書由高排到矮": "ㄅㄚˇ ㄅㄣˇ ㄕㄨ ㄧㄡˊ ㄍㄠ ㄆㄞˊ ㄉㄠˋ ㄞˇ",
+"比兩堆積木哪邊多、多幾個": "ㄅㄧˇ ㄌㄧㄤˇ ㄉㄨㄟ ㄐㄧ ㄇㄨˋ ㄋㄚˇ ㄅㄧㄢ ㄉㄨㄛ ㄉㄨㄛ ㄐㄧˇ ㄍㄜˋ",
+"把 12 片餅乾平分給 3 人": "ㄅㄚˇ ㄆㄧㄢˋ ㄅㄧㄥˇ ㄍㄢ ㄆㄧㄥˊ ㄈㄣ ㄍㄟˇ ㄖㄣˊ",
+"在家裡找到 1 到 10 的數字": "ㄗㄞˋ ㄐㄧㄚ ㄌㄧˇ ㄓㄠˇ ㄉㄠˋ ㄉㄠˋ ㄉㄜ˙ ㄕㄨˋ ㄗˋ",
+"各找 3 樣圓形、方形、三角形": "ㄍㄜˋ ㄓㄠˇ ㄧㄤˋ ㄩㄢˊ ㄒㄧㄥˊ ㄈㄤ ㄒㄧㄥˊ ㄙㄢ ㄐㄧㄠˇ ㄒㄧㄥˊ",
+"用積木接下「紅藍紅藍」規律": "ㄩㄥˋ ㄐㄧ ㄇㄨˋ ㄐㄧㄝ ㄒㄧㄚˋ ㄏㄨㄥˊ ㄌㄢˊ ㄏㄨㄥˊ ㄌㄢˊ ㄍㄨㄟ ㄌㄩˋ",
+"兩手猜哪個重，再用秤驗證": "ㄌㄧㄤˇ ㄕㄡˇ ㄘㄞ ㄋㄚˇ ㄍㄜˋ ㄓㄨㄥˋ ㄗㄞˋ ㄩㄥˋ ㄔㄥˋ ㄧㄢˋ ㄓㄥˋ",
+"用腳步量出客廳有多長": "ㄩㄥˋ ㄐㄧㄠˇ ㄅㄨˋ ㄌㄧㄤˊ ㄔㄨ ㄎㄜˋ ㄊㄧㄥ ㄧㄡˇ ㄉㄨㄛ ㄔㄤˊ",
+"擲兩顆骰子說出總數，答對 5 次": "ㄓˋ ㄌㄧㄤˇ ㄎㄜ ㄊㄡˊ ㄗ˙ ㄕㄨㄛ ㄔㄨ ㄗㄨㄥˇ ㄕㄨˋ ㄉㄚˊ ㄉㄨㄟˋ ㄘˋ",
+"把玩具鐘撥到 3 個指定時間": "ㄅㄚˇ ㄨㄢˊ ㄐㄩˋ ㄓㄨㄥ ㄅㄛ ㄉㄠˋ ㄍㄜˋ ㄓˇ ㄉㄧㄥˋ ㄕˊ ㄐㄧㄢ",
+"照圖卡拼出一個形狀": "ㄓㄠˋ ㄊㄨˊ ㄎㄚˇ ㄆㄧㄣ ㄔㄨ ㄧ ㄍㄜˋ ㄒㄧㄥˊ ㄓㄨㄤˋ",
+"用硬幣買下標價的玩具": "ㄩㄥˋ ㄧㄥˋ ㄅㄧˋ ㄇㄞˇ ㄒㄧㄚˋ ㄅㄧㄠ ㄐㄧㄚˋ ㄉㄜ˙ ㄨㄢˊ ㄐㄩˋ",
+"聽完三個指令後照順序做": "ㄊㄧㄥ ㄨㄢˊ ㄙㄢ ㄍㄜˋ ㄓˇ ㄌㄧㄥˋ ㄏㄡˋ ㄓㄠˋ ㄕㄨㄣˋ ㄒㄩˋ ㄗㄨㄛˋ",
+"記住 5 樣東西，說出少了哪樣": "ㄐㄧˋ ㄓㄨˋ ㄧㄤˋ ㄉㄨㄥ ㄒㄧ˙ ㄕㄨㄛ ㄔㄨ ㄕㄠˇ ㄌㄜ˙ ㄋㄚˇ ㄧㄤˋ",
+"把一句話正確轉告另一位家人": "ㄅㄚˇ ㄧ ㄐㄩˋ ㄏㄨㄚˋ ㄓㄥˋ ㄑㄩㄝˋ ㄓㄨㄢˇ ㄍㄠˋ ㄌㄧㄥˋ ㄧ ㄨㄟˋ ㄐㄧㄚ ㄖㄣˊ",
+"說出今天天氣和穿衣建議": "ㄕㄨㄛ ㄔㄨ ㄐㄧㄣ ㄊㄧㄢ ㄊㄧㄢ ㄑㄧˋ ㄏㄢˋ ㄔㄨㄢ ㄧ ㄐㄧㄢˋ ㄧˋ",
+"說出 3 個跟「貓」押韻的字": "ㄕㄨㄛ ㄔㄨ ㄍㄜˋ ㄍㄣ ㄇㄠ ㄧㄚ ㄩㄣˋ ㄉㄜ˙ ㄗˋ",
+"聽 3 個提示猜出一種動物": "ㄊㄧㄥ ㄍㄜˋ ㄊㄧˊ ㄕˋ ㄘㄞ ㄔㄨ ㄧ ㄓㄨㄥˇ ㄉㄨㄥˋ ㄨˋ",
+"說出「大、熱、快」的相反詞": "ㄕㄨㄛ ㄔㄨ ㄉㄚˋ ㄖㄜˋ ㄎㄨㄞˋ ㄉㄜ˙ ㄒㄧㄤ ㄈㄢˇ ㄘˊ",
+"晚餐時說出今天發生的一件事": "ㄨㄢˇ ㄘㄢ ㄕˊ ㄕㄨㄛ ㄔㄨ ㄐㄧㄣ ㄊㄧㄢ ㄈㄚ ㄕㄥ ㄉㄜ˙ ㄧ ㄐㄧㄢˋ ㄕˋ",
+"找 3 樣「ㄅ」開頭的東西": "ㄓㄠˇ ㄧㄤˋ ㄎㄞ ㄊㄡˊ ㄉㄜ˙ ㄉㄨㄥ ㄒㄧ˙",
+"把 3 張圖排順序並說出故事": "ㄅㄚˇ ㄓㄤ ㄊㄨˊ ㄆㄞˊ ㄕㄨㄣˋ ㄒㄩˋ ㄅㄧㄥˋ ㄕㄨㄛ ㄔㄨ ㄍㄨˋ ㄕˋ",
+"把家人名字卡配到照片": "ㄅㄚˇ ㄐㄧㄚ ㄖㄣˊ ㄇㄧㄥˊ ㄗ˙ ㄎㄚˇ ㄆㄟˋ ㄉㄠˋ ㄓㄠˋ ㄆㄧㄢˋ",
+"打電話問候，說一件今天的事": "ㄉㄚˇ ㄉㄧㄢˋ ㄏㄨㄚˋ ㄨㄣˋ ㄏㄡˋ ㄕㄨㄛ ㄧ ㄐㄧㄢˋ ㄐㄧㄣ ㄊㄧㄢ ㄉㄜ˙ ㄕˋ",
+"看圖把一本繪本講給家人聽": "ㄎㄢˋ ㄊㄨˊ ㄅㄚˇ ㄧ ㄅㄣˇ ㄏㄨㄟˋ ㄅㄣˇ ㄐㄧㄤˇ ㄍㄟˇ ㄐㄧㄚ ㄖㄣˊ ㄊㄧㄥ",
+"單腳站 10 秒，左右各一次": "ㄉㄢ ㄐㄧㄠˇ ㄓㄢˋ ㄇㄧㄠˇ ㄗㄨㄛˇ ㄧㄡˋ ㄍㄜˋ ㄧ ㄘˋ",
+"端半杯水走到客廳不灑出": "ㄉㄨㄢ ㄅㄢˋ ㄅㄟ ㄕㄨㄟˇ ㄗㄡˇ ㄉㄠˋ ㄎㄜˋ ㄊㄧㄥ ㄅㄨˋ ㄙㄚˇ ㄔㄨ",
+"依顏色指令跳紙膠帶格子": "ㄧ ㄧㄢˊ ㄙㄜˋ ㄓˇ ㄌㄧㄥˋ ㄊㄧㄠˋ ㄓˇ ㄐㄧㄠ ㄉㄞˋ ㄍㄜˊ ㄗ˙",
+"熊爬、螃蟹走、青蛙跳到終點": "ㄒㄩㄥˊ ㄆㄚˊ ㄆㄤˊ ㄒㄧㄝˋ ㄗㄡˇ ㄑㄧㄥ ㄨㄚ ㄊㄧㄠˋ ㄉㄠˋ ㄓㄨㄥ ㄉㄧㄢˇ",
+"從線外丟 10 顆襪球進洗衣籃": "ㄘㄨㄥˊ ㄒㄧㄢˋ ㄨㄞˋ ㄉㄧㄡ ㄎㄜ ㄨㄚˋ ㄑㄧㄡˊ ㄐㄧㄣˋ ㄒㄧˇ ㄧ ㄌㄢˊ",
+"連續拍氣球 10 下不落地": "ㄌㄧㄢˊ ㄒㄩˋ ㄆㄞ ㄑㄧˋ ㄑㄧㄡˊ ㄒㄧㄚˋ ㄅㄨˋ ㄌㄨㄛˋ ㄉㄧˋ",
+"用夾子夾 20 顆豆子到另一碗": "ㄩㄥˋ ㄐㄧㄚˊ ㄗ˙ ㄐㄧㄚˊ ㄎㄜ ㄉㄡˋ ㄗ˙ ㄉㄠˋ ㄌㄧㄥˋ ㄧ ㄨㄢˇ",
+"沿直線、曲線各剪 3 條": "ㄧㄢˊ ㄓˊ ㄒㄧㄢˋ ㄑㄩ ㄒㄧㄢˋ ㄍㄜˋ ㄐㄧㄢˇ ㄊㄧㄠˊ",
+"扣好再解開 5 顆釦子": "ㄎㄡˋ ㄏㄠˇ ㄗㄞˋ ㄐㄧㄝˇ ㄎㄞ ㄎㄜ ㄎㄡˋ ㄗ˙",
+"撕下貼紙貼在格線裡": "ㄙ ㄒㄧㄚˋ ㄊㄧㄝ ㄓˇ ㄊㄧㄝ ㄗㄞˋ ㄍㄜˊ ㄒㄧㄢˋ ㄌㄧˇ",
+"鑽、跨、繞完一圈障礙路線": "ㄗㄨㄢ ㄎㄨㄚˋ ㄖㄠˋ ㄨㄢˊ ㄧ ㄑㄩㄢ ㄓㄤˋ ㄞˋ ㄌㄨˋ ㄒㄧㄢˋ",
+"聽口令動或停，玩 3 輪": "ㄊㄧㄥ ㄎㄡˇ ㄌㄧㄥˋ ㄉㄨㄥˋ ㄏㄨㄛˋ ㄊㄧㄥˊ ㄨㄢˊ ㄌㄨㄣˊ",
+"穿鞋帶孔或打一個蝴蝶結": "ㄔㄨㄢ ㄒㄧㄝˊ ㄉㄞˋ ㄎㄨㄥˇ ㄏㄨㄛˋ ㄉㄚˇ ㄧ ㄍㄜˋ ㄏㄨˊ ㄉㄧㄝˊ ㄐㄧㄝˊ",
+"澆水並畫下豆芽高度，連續一週": "ㄐㄧㄠ ㄕㄨㄟˇ ㄅㄧㄥˋ ㄏㄨㄚˋ ㄒㄧㄚˋ ㄉㄡˋ ㄧㄚˊ ㄍㄠ ㄉㄨˋ ㄌㄧㄢˊ ㄒㄩˋ ㄧ ㄓㄡ",
+"在天氣表畫下晴、陰、雨": "ㄗㄞˋ ㄊㄧㄢ ㄑㄧˋ ㄅㄧㄠˇ ㄏㄨㄚˋ ㄒㄧㄚˋ ㄑㄧㄥˊ ㄧㄣ ㄩˇ",
+"不看只摸，猜出袋中 3 樣東西": "ㄅㄨˋ ㄎㄢˋ ㄓˇ ㄇㄛ ㄘㄞ ㄔㄨ ㄉㄞˋ ㄓㄨㄥ ㄧㄤˋ ㄉㄨㄥ ㄒㄧ˙",
+"用吸管把乒乓球吹到終點": "ㄩㄥˋ ㄒㄧ ㄍㄨㄢˇ ㄅㄚˇ ㄆㄧㄥ ㄆㄤ ㄑㄧㄡˊ ㄔㄨㄟ ㄉㄠˋ ㄓㄨㄥ ㄉㄧㄢˇ",
+"先猜會浮還沈，再放進水盆": "ㄒㄧㄢ ㄘㄞ ㄏㄨㄟˋ ㄈㄨˊ ㄏㄞˊ ㄔㄣˊ ㄗㄞˋ ㄈㄤˋ ㄐㄧㄣˋ ㄕㄨㄟˇ ㄆㄣˊ",
+"測 10 樣東西會不會被吸": "ㄘㄜˋ ㄧㄤˋ ㄉㄨㄥ ㄒㄧ˙ ㄏㄨㄟˋ ㄅㄨˋ ㄏㄨㄟˋ ㄅㄟˋ ㄒㄧ",
+"用手電筒讓影子變大變小": "ㄩㄥˋ ㄕㄡˇ ㄉㄧㄢˋ ㄊㄨㄥˇ ㄖㄤˋ ㄧㄥˇ ㄗ˙ ㄅㄧㄢˋ ㄉㄚˋ ㄅㄧㄢˋ ㄒㄧㄠˇ",
+"搖瓶子猜裡面是米、豆或沙": "ㄧㄠˊ ㄆㄧㄥˊ ㄗ˙ ㄘㄞ ㄌㄧˇ ㄇㄧㄢˋ ㄕˋ ㄇㄧˇ ㄉㄡˋ ㄏㄨㄛˋ ㄕㄚ",
+"用三原色調出綠、橘、紫": "ㄩㄥˋ ㄙㄢ ㄩㄢˊ ㄙㄜˋ ㄊㄧㄠˊ ㄔㄨ ㄌㄩˋ ㄐㄩˊ ㄗˇ",
+"用放大鏡看葉子、布料、指紋": "ㄩㄥˋ ㄈㄤˋ ㄉㄚˋ ㄐㄧㄥˋ ㄎㄢˋ ㄧㄝˋ ㄗ˙ ㄅㄨˋ ㄌㄧㄠˋ ㄓˇ ㄨㄣˊ",
+"糖、鹽、沙放進水，看哪個不見": "ㄊㄤˊ ㄧㄢˊ ㄕㄚ ㄈㄤˋ ㄐㄧㄣˋ ㄕㄨㄟˇ ㄎㄢˋ ㄋㄚˇ ㄍㄜˋ ㄅㄨˋ ㄐㄧㄢˋ",
+"冰塊放不同地方，比誰先融": "ㄅㄧㄥ ㄎㄨㄞˋ ㄈㄤˋ ㄅㄨˋ ㄊㄨㄥˊ ㄉㄧˋ ㄈㄤ ㄅㄧˇ ㄕㄟˊ ㄒㄧㄢ ㄖㄨㄥˊ",
+"對家人說一個具體優點": "ㄉㄨㄟˋ ㄐㄧㄚ ㄖㄣˊ ㄕㄨㄛ ㄧ ㄍㄜˋ ㄐㄩˋ ㄊㄧˇ ㄧㄡ ㄉㄧㄢˇ",
+"幫家人拿拖鞋或倒一杯水": "ㄅㄤ ㄐㄧㄚ ㄖㄣˊ ㄋㄚˊ ㄊㄨㄛ ㄒㄧㄝˊ ㄏㄨㄛˋ ㄉㄠˋ ㄧ ㄅㄟ ㄕㄨㄟˇ",
+"說出表情卡的情緒並分享經驗": "ㄕㄨㄛ ㄔㄨ ㄅㄧㄠˇ ㄑㄧㄥˊ ㄎㄚˇ ㄉㄜ˙ ㄑㄧㄥˊ ㄒㄩˋ ㄅㄧㄥˋ ㄈㄣ ㄒㄧㄤˇ ㄐㄧㄥ ㄧㄢˋ",
+"「聞花、吹蠟燭」深呼吸 5 次": "ㄨㄣˊ ㄏㄨㄚ ㄔㄨㄟ ㄌㄚˋ ㄓㄨˊ ㄕㄣ ㄏㄨ ㄒㄧ ㄘˋ",
+"主動跟管理員或鄰居打招呼": "ㄓㄨˇ ㄉㄨㄥˋ ㄍㄣ ㄍㄨㄢˇ ㄌㄧˇ ㄩㄢˊ ㄏㄨㄛˋ ㄌㄧㄣˊ ㄐㄩ ㄉㄚˇ ㄓㄠ ㄏㄨ",
+"計時 3 分鐘安靜等待不打斷": "ㄐㄧˋ ㄕˊ ㄈㄣ ㄓㄨㄥ ㄢ ㄐㄧㄥˋ ㄉㄥˇ ㄉㄞˋ ㄅㄨˋ ㄉㄚˇ ㄉㄨㄢˋ",
+"在對的時機說出請、謝謝、對不起": "ㄗㄞˋ ㄉㄨㄟˋ ㄉㄜ˙ ㄕˊ ㄐㄧ ㄕㄨㄛ ㄔㄨ ㄑㄧㄥˇ ㄒㄧㄝˋ ㄒㄧㄝ˙ ㄉㄨㄟˋ ㄅㄨˋ ㄑㄧˇ",
+"畫卡片送家人並說出原因": "ㄏㄨㄚˋ ㄎㄚˇ ㄆㄧㄢˋ ㄙㄨㄥˋ ㄐㄧㄚ ㄖㄣˊ ㄅㄧㄥˋ ㄕㄨㄛ ㄔㄨ ㄩㄢˊ ㄧㄣ",
+"問家人 3 個問題並記住答案": "ㄨㄣˋ ㄐㄧㄚ ㄖㄣˊ ㄍㄜˋ ㄨㄣˋ ㄊㄧˊ ㄅㄧㄥˋ ㄐㄧˋ ㄓㄨˋ ㄉㄚˊ ㄢˋ",
+"自己發現一件可以幫忙的事並完成": "ㄗˋ ㄐㄧˇ ㄈㄚ ㄒㄧㄢˋ ㄧ ㄐㄧㄢˋ ㄎㄜˇ ㄧˇ ㄅㄤ ㄇㄤˊ ㄉㄜ˙ ㄕˋ ㄅㄧㄥˋ ㄨㄢˊ ㄔㄥˊ",
+"玩一局桌遊，輸了能說「再來一次」": "ㄨㄢˊ ㄧ ㄐㄩˊ ㄓㄨㄛ ㄧㄡˊ ㄕㄨ ㄌㄜ˙ ㄋㄥˊ ㄕㄨㄛ ㄗㄞˋ ㄌㄞˊ ㄧ ㄘˋ",
+"模仿 3 種動物的動作和叫聲": "ㄇㄛˊ ㄈㄤˇ ㄓㄨㄥˇ ㄉㄨㄥˋ ㄨˋ ㄉㄜ˙ ㄉㄨㄥˋ ㄗㄨㄛˋ ㄏㄢˋ ㄐㄧㄠˋ ㄕㄥ",
+"用鍋碗跟著歌曲打節拍": "ㄩㄥˋ ㄍㄨㄛ ㄨㄢˇ ㄍㄣ ㄓㄜ˙ ㄍㄜ ㄑㄩˇ ㄉㄚˇ ㄐㄧㄝˊ ㄆㄞ",
+"輪流畫一筆，完成怪獸並取名": "ㄌㄨㄣˊ ㄌㄧㄡˊ ㄏㄨㄚˋ ㄧ ㄅㄧˇ ㄨㄢˊ ㄔㄥˊ ㄍㄨㄞˋ ㄕㄡˋ ㄅㄧㄥˋ ㄑㄩˇ ㄇㄧㄥˊ",
+"照鏡子畫一張自己": "ㄓㄠˋ ㄐㄧㄥˋ ㄗ˙ ㄏㄨㄚˋ ㄧ ㄓㄤ ㄗˋ ㄐㄧˇ",
+"照步驟摺出一隻狗或一個杯子": "ㄓㄠˋ ㄅㄨˋ ㄓㄡˋ ㄓㄜˊ ㄔㄨ ㄧ ㄓ ㄍㄡˇ ㄏㄨㄛˋ ㄧ ㄍㄜˋ ㄅㄟ ㄗ˙",
+"用布偶演一段 1 分鐘小故事": "ㄩㄥˋ ㄅㄨˋ ㄡˇ ㄧㄢˇ ㄧ ㄉㄨㄢˋ ㄈㄣ ㄓㄨㄥ ㄒㄧㄠˇ ㄍㄨˋ ㄕˋ",
+"用積木蓋出照片上的造型": "ㄩㄥˋ ㄐㄧ ㄇㄨˋ ㄍㄞˋ ㄔㄨ ㄓㄠˋ ㄆㄧㄢˋ ㄕㄤˋ ㄉㄜ˙ ㄗㄠˋ ㄒㄧㄥˊ",
+"捏出三樣早餐並介紹": "ㄋㄧㄝ ㄔㄨ ㄙㄢ ㄧㄤˋ ㄗㄠˇ ㄘㄢ ㄅㄧㄥˋ ㄐㄧㄝˋ ㄕㄠˋ",
+"用樹葉、花瓣貼成一幅畫": "ㄩㄥˋ ㄕㄨˋ ㄧㄝˋ ㄏㄨㄚ ㄅㄢˋ ㄊㄧㄝ ㄔㄥˊ ㄧ ㄈㄨˊ ㄏㄨㄚˋ",
+"把紙箱變成車子或房子": "ㄅㄚˇ ㄓˇ ㄒㄧㄤ ㄅㄧㄢˋ ㄔㄥˊ ㄔㄜ ㄗ˙ ㄏㄨㄛˋ ㄈㄤˊ ㄗ˙",
+"任務招募中": "ㄖㄣˋ ㄨˋ ㄓㄠ ㄇㄨˋ ㄓㄨㄥ",
+"選任務": "ㄒㄩㄢˇ ㄖㄣˋ ㄨˋ",
+"完成": "ㄨㄢˊ ㄔㄥˊ",
+"蓋章": "ㄍㄞˋ ㄓㄤ",
+"集星": "ㄐㄧˊ ㄒㄧㄥ",
+"週日換錢": "ㄓㄡ ㄖˋ ㄏㄨㄢˋ ㄑㄧㄢˊ",
+"星星換零用錢": "ㄒㄧㄥ ㄒㄧㄥ ㄏㄨㄢˋ ㄌㄧㄥˊ ㄩㄥˋ ㄑㄧㄢˊ",
+"任務顏色圖例": "ㄖㄣˋ ㄨˋ ㄧㄢˊ ㄙㄜˋ ㄊㄨˊ ㄌㄧˋ",
+"的任務牆": "ㄉㄜ˙ ㄖㄣˋ ㄨˋ ㄑㄧㄤˊ",
+"家事": "ㄐㄧㄚ ㄕˋ",
+"自理": "ㄗˋ ㄌㄧˇ",
+"數學": "ㄕㄨˋ ㄒㄩㄝˊ",
+"語言": "ㄩˇ ㄧㄢˊ",
+"動作": "ㄉㄨㄥˋ ㄗㄨㄛˋ",
+"科學": "ㄎㄜ ㄒㄩㄝˊ",
+"社交": "ㄕㄜˋ ㄐㄧㄠ",
+"創意": "ㄔㄨㄤˋ ㄧˋ",
+"每週集星表": "ㄇㄟˇ ㄓㄡ ㄐㄧˊ ㄒㄧㄥ ㄅㄧㄠˇ",
+"本週總星數": "ㄅㄣˇ ㄓㄡ ㄗㄨㄥˇ ㄒㄧㄥ ㄕㄨˋ",
+"每週結算單": "ㄇㄟˇ ㄓㄡ ㄐㄧㄝˊ ㄙㄨㄢˋ ㄉㄢ",
+"總星數": "ㄗㄨㄥˇ ㄒㄧㄥ ㄕㄨˋ",
+"每顆星": "ㄇㄟˇ ㄎㄜ ㄒㄧㄥ",
+"本週零用錢": "ㄅㄣˇ ㄓㄡ ㄌㄧㄥˊ ㄩㄥˋ ㄑㄧㄢˊ",
+"花用": "ㄏㄨㄚ ㄩㄥˋ",
+"存起來": "ㄘㄨㄣˊ ㄑㄧˇ ㄌㄞˊ",
+"分享": "ㄈㄣ ㄒㄧㄤˇ"
+};
 
 const CATS = {
   A: { name: "家事", full: "家事任務",        color: "#F4A261", emoji: "🧹" },
@@ -425,7 +674,7 @@ const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;"
 
 /* ---------- 狀態 ---------- */
 const state = {
-  perStar: 5, childName: "", perPage: 6, mode: "color", showTrain: false,
+  perStar: 5, childName: "", perPage: 6, mode: "color", showTrain: false, zhuyin: true,
   pages: { poster: true, legend: true, cards: true, weekly: true, settle: true },
   cats: Object.fromEntries(Object.keys(CATS).map(k => [k, true])),
   stars: { 1: true, 2: true, 3: true },
@@ -440,6 +689,21 @@ try {
 } catch (e) {}
 function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
 
+const HAN = /[\u4e00-\u9fff]/;
+const TONES = "ˊˇˋ˙";
+function zchar(ch, tok) {
+  let tone = "", syms = tok;
+  if (TONES.includes(tok.slice(-1))) { tone = tok.slice(-1); syms = tok.slice(0, -1); }
+  const neutral = tone === "˙";
+  const col = (neutral ? `<i class="zn">˙</i>` : "") + Array.from(syms).map(x => `<i>${x}</i>`).join("");
+  return `<span class="zc"><span class="zh">${ch}</span><span class="zb"><span class="zcol">${col}</span><i class="zt">${neutral ? "" : tone}</i></span></span>`;
+}
+function Z(text) {
+  const s = String(text), tk = state.zhuyin && ZY[s];
+  if (!tk) return esc(s);
+  const toks = tk.split(" "); let i = 0;
+  return Array.from(s).map(ch => HAN.test(ch) ? zchar(ch, toks[i++] || "") : esc(ch)).join("");
+}
 const money = stars => "$" + (stars * (Number(state.perStar) || 0));
 const selected = () => TASKS.filter(t => state.cats[t.cat] && state.stars[t.star] && state.picked[t.id]);
 
@@ -456,17 +720,17 @@ function posterPage() {
     ["⭐", "集星", "#FFE58A"], ["💰", "週日換錢", "#FFD3A8"]
   ];
   const flow = steps.map((s, i) =>
-    `<div class="step"><div class="disc" style="background:${s[2]};--c:${s[2]}"><span class="num">${i + 1}</span><span class="emoji">${s[0]}</span></div><div class="lbl">${s[1]}</div></div>`
+    `<div class="step"><div class="disc" style="background:${s[2]};--c:${s[2]}"><span class="num">${i + 1}</span><span class="emoji">${s[0]}</span></div><div class="lbl">${Z(s[1])}</div></div>`
   ).join(`<div class="arrow">➜</div>`);
   const times = ["1–3 分鐘", "4–6 分鐘", "7–10 分鐘"];
   const rw = [1, 2, 3].map(n =>
     `<div class="rw"><div class="st">${"★".repeat(n)}</div><div class="coins emoji">${"🪙".repeat(n)}<span class="tm">${times[n - 1]}</span></div><div class="amt">${money(n)}</div></div>`
   ).join("");
-  const who = state.childName ? `${esc(state.childName)} 的任務牆` : "";
+  const who = state.childName ? `${esc(state.childName)} ${Z("的任務牆")}` : "";
   return page(`<div class="poster">
-    <div class="banner"><div class="mega emoji">📢</div><h1>任務招募中！</h1><div class="who">${who}</div></div>
+    <div class="banner"><div class="mega emoji">📢</div><h1>${Z("任務招募中")}！</h1><div class="who">${who}</div></div>
     <div class="flow">${flow}</div>
-    <div class="rewards"><h2>星星換零用錢</h2>${rw}</div>
+    <div class="rewards"><h2>${Z("星星換零用錢")}</h2>${rw}</div>
     <div class="foot">一顆 ★ = ${money(1)}　·　每週日一起數星星</div>
   </div>`, "招募牆海報");
 }
@@ -476,10 +740,10 @@ function legendPage() {
     const n = TASKS.filter(t => t.cat === k).length;
     return `<div class="lg" style="${catVars(k)}">
       <div class="sw emoji">${c.emoji}</div>
-      <div><div class="letter">${k} 類</div><div class="nm">${c.name}</div><div class="full">${c.full}</div><div class="cnt">${n} 個任務</div></div>
+      <div><div class="letter">${k} 類</div><div class="nm">${Z(c.name)}</div><div class="full">${c.full}</div><div class="cnt">${n} 個任務</div></div>
     </div>`;
   }).join("");
-  return page(`<div class="legend-page"><h1>任務顏色圖例</h1><div class="legend-grid">${items}</div></div>`, "類別圖例");
+  return page(`<div class="legend-page"><h1>${Z("任務顏色圖例")}</h1><div class="legend-grid">${items}</div></div>`, "類別圖例");
 }
 
 function cardHTML(t, idx, cols) {
@@ -491,8 +755,8 @@ function cardHTML(t, idx, cols) {
     <div class="band"><span><span class="emoji">${c.emoji}</span> ${c.name}</span><span class="id">${t.id}</span></div>
     <div class="icon emoji">${t.icon}</div>
     <div class="body">
-      <div class="name">${esc(t.name)}</div>
-      <div class="how">${esc(t.how)}</div>
+      <div class="name">${Z(t.name)}</div>
+      <div class="how">${Z(t.how)}</div>
       <div class="train">🎯 ${esc(t.train)}</div>
       <div class="foot">
         <div class="meta">
@@ -528,13 +792,13 @@ function weeklyPage() {
   </div>`).join("");
   const nm = state.childName ? esc(state.childName) : "";
   return page(`<div class="ws-head">
-      <h1>⭐ 每週集星表</h1>
+      <h1>⭐ ${Z("每週集星表")}</h1>
       <div class="nameline">名字 <span class="blank">${nm}</span>　<span class="blank sm"></span>月<span class="blank sm"></span>日 起</div>
     </div>
     <div class="week">${cols}</div>
     <div class="ws-foot">
       <div class="ws-key">寫上任務編號<br>完成後貼星星</div>
-      <div class="total-box"><span class="lbl">⭐ 本週總星數</span><span class="big"></span></div>
+      <div class="total-box"><span class="lbl">⭐ ${Z("本週總星數")}</span><span class="big"></span></div>
     </div>`, "每週集星表");
 }
 
@@ -555,16 +819,16 @@ function settlePage() {
     ["#F15BB5", "🍭", "花用", "買想要的小東西"],
     ["#4361EE", "🐷", "存起來", "存給更大的願望"],
     ["#2A9D8F", "💝", "分享", "送禮物或捐出去"]
-  ].map(j => `<div class="jar">${jarSVG(j[0], j[1])}<div class="jl">${j[2]}</div><div class="jd">${j[3]}</div></div>`).join("");
+  ].map(j => `<div class="jar">${jarSVG(j[0], j[1])}<div class="jl">${Z(j[2])}</div><div class="jd">${j[3]}</div></div>`).join("");
   return page(`<div class="settle">
-    <h1>💰 每週結算單</h1>
+    <h1>💰 ${Z("每週結算單")}</h1>
     <div class="meta-line">名字 <span class="blank">${nm}</span>　<span class="blank sm"></span>月<span class="blank sm"></span>日 ～ <span class="blank sm"></span>月<span class="blank sm"></span>日</div>
     <div class="eq">
-      <div class="cell"><span class="cap">總星數</span><div class="bx filled">⭐</div></div>
+      <div class="cell"><span class="cap">${Z("總星數")}</span><div class="bx filled">⭐</div></div>
       <div class="op">×</div>
-      <div class="cell"><span class="cap">每顆星</span><div class="bx">${money(1)}</div></div>
+      <div class="cell"><span class="cap">${Z("每顆星")}</span><div class="bx">${money(1)}</div></div>
       <div class="op">=</div>
-      <div class="cell"><span class="cap">本週零用錢</span><div class="bx res">$</div></div>
+      <div class="cell"><span class="cap">${Z("本週零用錢")}</span><div class="bx res">$</div></div>
     </div>
     <div class="jars">${jars}</div>
     <div class="sign"><span>孩子簽名 <span class="blank"></span></span><span>家長簽名 <span class="blank"></span></span></div>
@@ -578,6 +842,7 @@ const preview = $("#preview");
 function render() {
   document.body.classList.toggle("eco", state.mode === "eco");
   document.body.classList.toggle("show-train", !!state.showTrain);
+  document.body.classList.toggle("zy", !!state.zhuyin);
   const list = selected();
   const per = Number(state.perPage);
   $("#cardCount").textContent = list.length;
@@ -614,6 +879,7 @@ function syncInputs() {
   $("#perStar").value = state.perStar;
   $("#childName").value = state.childName;
   $("#showTrain").checked = !!state.showTrain;
+  $("#showZy").checked = !!state.zhuyin;
   document.querySelectorAll("[name=pp]").forEach(r => r.checked = r.value === String(state.perPage));
   document.querySelectorAll("[name=mode]").forEach(r => r.checked = r.value === state.mode);
   document.querySelectorAll("[data-page]").forEach(c => c.checked = !!state.pages[c.dataset.page]);
@@ -634,6 +900,7 @@ document.addEventListener("change", e => {
   if (el.name === "pp") state.perPage = Number(el.value);
   else if (el.name === "mode") state.mode = el.value;
   else if (el.id === "showTrain") state.showTrain = el.checked;
+  else if (el.id === "showZy") state.zhuyin = el.checked;
   else if (d.page) state.pages[d.page] = el.checked;
   else if (d.cat) state.cats[d.cat] = el.checked;
   else if (d.star) state.stars[d.star] = el.checked;

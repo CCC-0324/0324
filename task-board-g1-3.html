@@ -1,0 +1,973 @@
+<!doctype html>
+<meta charset="UTF-8">
+<title>小學任務招募牆</title>
+<style>
+@page { size: A4; margin: 10mm; }
+* { box-sizing: border-box; }
+:root {
+  --ink: #2b2b2b;
+  --muted: #6b6b6b;
+  --line: #9a9a9a;
+  --paper: #ffffff;
+  --desk: #e7e3da;
+  --gold: #F5A800;
+  --panel: #fffdf8;
+  --panel-ink: #2b2b2b;
+  --panel-line: #d8d2c4;
+  --field: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --desk: #24221e; --panel: #1b1a17; --panel-ink: #eee8dc; --panel-line: #3a372f; --field: #2a2823; --muted: #a8a294; }
+}
+:root[data-theme="dark"] { --desk: #24221e; --panel: #1b1a17; --panel-ink: #eee8dc; --panel-line: #3a372f; --field: #2a2823; --muted: #a8a294; }
+html, body { margin: 0; }
+body {
+  font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  color: var(--ink);
+  background: var(--desk);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.emoji { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "PingFang TC", "Noto Sans TC", sans-serif; line-height: 1; }
+
+/* ---------- 控制列 ---------- */
+.controls {
+  position: fixed; top: 0; left: 0; bottom: 0; width: 330px;
+  overflow-y: auto; background: var(--panel); color: var(--panel-ink); border-right: 1px solid var(--panel-line);
+  padding: 16px 16px 40px; font-size: 14px; z-index: 10;
+}
+.controls h1 { font-size: 18px; margin: 0 0 4px; }
+.controls .sub { color: var(--muted); font-size: 12px; margin: 0 0 12px; }
+.controls fieldset { border: 1px solid #e3dccb; border-radius: 10px; margin: 0 0 12px; padding: 10px 12px; }
+.controls legend { font-weight: 700; padding: 0 4px; font-size: 13px; }
+.controls label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.row + .row { margin-top: 8px; }
+.controls input[type=number], .controls input[type=text] {
+  font: inherit; padding: 6px 8px; border: 1px solid #cfc7b5; border-radius: 8px; width: 100%; background: var(--field); color: var(--panel-ink);
+}
+.field { display: grid; gap: 4px; margin-bottom: 8px; }
+.field span { font-size: 12px; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid #cfc7b5; border-radius: 8px; overflow: hidden; }
+.seg label { padding: 5px 12px; gap: 0; }
+.seg input { display: none; }
+.seg label:has(input:checked) { background: var(--panel-ink); color: var(--panel); }
+.chip { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+.catgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+.catgrid .n, .pick .n { color: var(--muted); font-size: 11px; }
+.btns { display: flex; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+button {
+  font: inherit; font-size: 12px; padding: 5px 10px; border-radius: 8px; border: 1px solid #cfc7b5;
+  background: var(--field); color: var(--panel-ink); cursor: pointer;
+}
+button.primary {
+  width: 100%; font-size: 16px; font-weight: 700; padding: 12px; background: var(--panel-ink); color: var(--panel); border: 0; margin-top: 4px;
+}
+.zy-hint { font-size: 12px; color: #b4442a; margin: -4px 0 8px; }
+.picklist { max-height: 260px; overflow-y: auto; border: 1px solid var(--panel-line); border-radius: 8px; padding: 4px; background: var(--field); }
+.print-note { font-size: 13px; line-height: 1.5; padding: 10px 12px; border-radius: 8px; background: var(--field); border: 1px solid var(--panel-line); }
+.pick { display: flex; gap: 6px; align-items: center; padding: 2px 4px; font-size: 12px; border-radius: 6px; }
+.pick.off { opacity: .35; }
+.pick .id { font-variant-numeric: tabular-nums; font-weight: 700; width: 28px; }
+.count { font-size: 13px; margin: 6px 0 0; }
+.count b { font-size: 16px; }
+
+/* ---------- 紙張預覽 ---------- */
+.preview { margin-left: 330px; padding: 24px 16px 60px; }
+.page {
+  width: 210mm; height: 297mm; padding: 10mm; margin: 0 auto 24px; background: var(--paper);
+  box-shadow: 0 2px 12px rgba(0,0,0,.15); position: relative; overflow: hidden;
+}
+.page-inner { width: 190mm; height: 277mm; position: relative; overflow: hidden; }
+.page-tag {
+  position: absolute; top: 3mm; right: 10mm; font-size: 9pt; color: #b5ad9c;
+}
+
+/* ---------- 海報 ---------- */
+.poster { display: flex; flex-direction: column; justify-content: space-between; height: 100%; text-align: center; }
+.poster .banner {
+  background: #FFB703; border-radius: 8mm; padding: 9mm 6mm 7mm; position: relative;
+  border: 1.2mm solid #2b2b2b;
+}
+.poster .banner .mega { font-size: 36mm; }
+.poster h1 { font-size: 58pt; margin: 2mm 0 0; letter-spacing: 2pt; line-height: 1.1; font-weight: 900; }
+.poster .who { font-size: 18pt; margin-top: 2mm; font-weight: 700; min-height: 1em; }
+.flow { display: flex; align-items: flex-start; justify-content: space-between; }
+.step { width: 31mm; display: flex; flex-direction: column; align-items: center; gap: 2mm; }
+.step .disc {
+  width: 29mm; height: 29mm; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 15mm; border: 0.9mm solid #2b2b2b; position: relative;
+}
+.step .num {
+  position: absolute; top: -1.5mm; left: -1.5mm; width: 8mm; height: 8mm; border-radius: 50%;
+  background: #2b2b2b; color: #fff; font-size: 13pt; font-weight: 800; display: flex; align-items: center; justify-content: center;
+}
+.step .lbl { font-size: 17pt; font-weight: 800; }
+.arrow { font-size: 16pt; font-weight: 900; margin-top: 10mm; color: #2b2b2b; }
+.rewards { border: 0.9mm solid #2b2b2b; border-radius: 6mm; padding: 5mm 8mm; text-align: left; }
+.rewards h2 { margin: 0 0 3mm; font-size: 20pt; text-align: center; }
+.rw { display: grid; grid-template-columns: 52mm 1fr 40mm; align-items: center; padding: 6mm 0; border-top: 0.4mm dashed #bbb; }
+.rw:first-of-type { border-top: 0; }
+.rw .st { font-size: 30pt; color: var(--gold); letter-spacing: 1mm; -webkit-text-stroke: 0.5px #8a5a00; }
+.rw .coins { font-size: 16pt; }
+.rw .coin { width: 1.25em; height: 1.25em; margin-right: .8mm; vertical-align: middle; }
+.rw .amt { font-size: 32pt; font-weight: 900; text-align: right; }
+.rw .tm { display: block; font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; margin-top: 1.5mm; font-size: 10pt; color: var(--muted); font-weight: 400; }
+.poster .foot { font-size: 12pt; color: var(--muted); }
+
+/* ---------- 圖例 ---------- */
+.legend-page h1 { text-align: center; font-size: 34pt; margin: 2mm 0 7mm; }
+.legend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+.lg {
+  display: grid; grid-template-columns: 26mm 1fr; align-items: center; gap: 4mm;
+  border-radius: 5mm; border: 0.8mm solid var(--c); background: var(--t); height: 56mm; padding: 4mm;
+}
+.lg .sw {
+  width: 26mm; height: 26mm; border-radius: 50%; background: var(--c); display: flex; align-items: center; justify-content: center; font-size: 14mm;
+}
+.lg .letter { font-size: 13pt; font-weight: 800; color: var(--c); filter: brightness(.75); }
+.lg .nm { font-size: 30pt; font-weight: 900; line-height: 1.1; }
+.lg .full { font-size: 11pt; color: var(--muted); margin-top: 1mm; }
+.lg .cnt { font-size: 11pt; margin-top: 2mm; }
+
+/* ---------- 任務卡 ---------- */
+.sheet { display: grid; width: 100%; height: 100%; }
+.l4 { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr);
+  --band: 11mm; --bandfs: 14pt; --icon: 32mm; --name: 28pt; --how: 15pt; --meta: 14pt; --stamp: 25mm; --pad: 4mm; --train: 11pt; }
+.l6 { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, 1fr);
+  --band: 8.5mm; --bandfs: 12pt; --icon: 21mm; --name: 22pt; --how: 12pt; --meta: 11pt; --stamp: 18mm; --pad: 3mm; --train: 9pt; }
+.l9 { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+  --band: 7.5mm; --bandfs: 10pt; --icon: 19mm; --name: 16pt; --how: 10pt; --meta: 9.5pt; --stamp: 15mm; --pad: 2.5mm; --train: 8pt; }
+.card {
+  break-inside: avoid; page-break-inside: avoid; padding: var(--pad);
+  border-right: 0.3mm dashed var(--line); border-bottom: 0.3mm dashed var(--line);
+  min-width: 0; min-height: 0; position: relative;
+}
+.card.first-col { border-left: 0.3mm dashed var(--line); }
+.card.first-row { border-top: 0.3mm dashed var(--line); }
+.card .inner {
+  height: 100%; border-radius: 4mm; background: var(--t); border: 0.6mm solid var(--c);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.band {
+  height: var(--band); flex: none; background: var(--c); color: var(--bi);
+  display: flex; align-items: center; justify-content: space-between; padding: 0 3mm;
+  font-size: var(--bandfs); font-weight: 800;
+}
+.band .id { font-variant-numeric: tabular-nums; letter-spacing: .5pt; background: rgba(255,255,255,.9); color: #2b2b2b; border-radius: 2mm; padding: 0 1.8mm; }
+.card .icon { height: 33%; flex: none; display: flex; align-items: center; justify-content: center; font-size: var(--icon); }
+.card .body { padding: 0 3mm; text-align: center; flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.card .name { font-size: var(--name); font-weight: 900; line-height: 1.15; }
+.card .how { font-size: var(--how); line-height: 1.3; margin-top: 1mm; color: #333; }
+.card .train { font-size: var(--train); color: var(--muted); margin-top: 1mm; display: none; }
+body.show-train .card .train { display: block; }
+.card .foot { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; padding: 1mm 0 2.5mm; text-align: left; }
+.meta { display: grid; gap: .6mm; font-size: var(--meta); font-weight: 700; }
+.meta .time { display: flex; align-items: center; gap: 1.2mm; }
+.meta .time svg { width: 1.15em; height: 1.15em; flex: none; }
+.meta .stars { color: var(--gold); font-size: 1.35em; letter-spacing: .3mm; line-height: 1; -webkit-text-stroke: 0.4px #8a5a00; }
+.meta .money { font-size: 1.25em; font-weight: 900; }
+.stamp {
+  width: var(--stamp); height: var(--stamp); border-radius: 50%; flex: none;
+  border: 0.6mm dashed var(--c); background: #fff; color: #9a9a9a;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  font-size: calc(var(--stamp) * .2); line-height: 1.15; font-weight: 700;
+}
+
+/* ---------- 集星表 ---------- */
+.ws-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 4mm; }
+.ws-head h1 { font-size: 28pt; margin: 0; line-height: 1.1; }
+.ws-head .nameline { font-size: 14pt; }
+.blank { display: inline-block; border-bottom: 0.4mm solid #2b2b2b; min-width: 32mm; text-align: center; font-weight: 800; padding: 0 2mm; }
+.blank.sm { min-width: 12mm; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); border: 0.6mm solid #2b2b2b; border-radius: 3mm; overflow: hidden; }
+.day { border-left: 0.4mm solid #2b2b2b; display: grid; grid-template-rows: 14mm repeat(3, 62mm) 18mm; }
+.day:first-child { border-left: 0; }
+.day .dh { display: flex; align-items: center; justify-content: center; font-size: 17pt; font-weight: 900; color: #fff; }
+.slot { border-top: 0.4mm dashed #9a9a9a; padding: 1.5mm; display: flex; flex-direction: column; align-items: center; gap: 2mm; }
+.slot .no { width: 100%; height: 10mm; border: 0.4mm solid #bbb; border-radius: 1.5mm; font-size: 7pt; font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: #aaa; padding: .5mm 1mm; }
+.slot .stk { flex: 1; width: 100%; border: 0.4mm dashed #cfcfcf; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #e0e0e0; font-size: 18pt; }
+.day .tot { border-top: 0.4mm solid #2b2b2b; display: flex; align-items: center; justify-content: center; gap: 1mm; font-size: 11pt; font-weight: 700; background: #fff8e6; }
+.day .tot .box { width: 10mm; height: 9mm; border: 0.4mm solid #2b2b2b; border-radius: 1.5mm; background: #fff; }
+.ws-foot { margin-top: 5mm; display: flex; align-items: center; justify-content: space-between; gap: 6mm; }
+.total-box { flex: 1; border: 0.8mm solid #2b2b2b; border-radius: 4mm; padding: 4mm 6mm; display: flex; align-items: center; justify-content: space-between; background: #fff3cc; }
+.total-box .lbl { font-size: 20pt; font-weight: 900; }
+.total-box .big { width: 40mm; height: 18mm; border: 0.6mm solid #2b2b2b; border-radius: 3mm; background: #fff; }
+.ws-key { font-size: 10pt; color: var(--muted); line-height: 1.6; }
+
+/* ---------- 結算單 ---------- */
+.settle h1 { text-align: center; font-size: 34pt; margin: 2mm 0 3mm; }
+.settle .meta-line { text-align: center; font-size: 14pt; margin-bottom: 8mm; }
+.eq { display: flex; align-items: center; justify-content: center; gap: 4mm; margin-bottom: 14mm; }
+.eq .cell { display: flex; flex-direction: column; align-items: center; gap: 2mm; }
+.eq .cap { font-size: 12pt; font-weight: 700; color: var(--muted); }
+.eq .bx { width: 44mm; height: 30mm; border: 0.8mm solid #2b2b2b; border-radius: 4mm; display: flex; align-items: center; justify-content: center; font-size: 26pt; font-weight: 900; background: #fff; }
+.eq .bx.filled { background: #fff3cc; }
+.eq .bx.res { width: 52mm; background: #eaf7ef; justify-content: flex-start; padding-left: 4mm; }
+.eq .op { font-size: 30pt; font-weight: 900; margin-top: 8mm; }
+.jars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; }
+.jar { text-align: center; }
+.jar svg { width: 100%; height: 118mm; display: block; }
+.jar .jl { font-size: 22pt; font-weight: 900; margin-top: 2mm; }
+.jar .jd { font-size: 10pt; color: var(--muted); }
+.sign { margin-top: 14mm; display: flex; justify-content: space-around; font-size: 13pt; }
+
+/* ---------- 省墨模式 ---------- */
+body.eco .card .inner { background: #fff; border-width: 0.4mm; }
+body.eco .band { background: #fff; color: #2b2b2b; border-bottom: 1.6mm solid var(--c); }
+body.eco .band .id { background: #fff; border: 0.3mm solid var(--c); }
+body.eco .lg { background: #fff; }
+body.eco .poster .banner { background: #fff; border-color: #FFB703; }
+body.eco .step .disc { background: #fff !important; border-color: var(--c); }
+body.eco .day .dh { background: #fff !important; color: #2b2b2b; border-bottom: 1.6mm solid var(--c); }
+body.eco .day .tot, body.eco .total-box, body.eco .eq .bx.filled, body.eco .eq .bx.res { background: #fff; }
+body.eco .jar .fill { fill: #fff; }
+
+/* ---------- 注音 ---------- */
+.nb { white-space: nowrap; display: inline-flex; align-items: center; }
+.zc { display: inline-flex; align-items: center; vertical-align: middle; }
+.zh { line-height: 1; }
+.zb { display: inline-flex; align-items: center; font-size: var(--zr, .36em); font-weight: 500; line-height: .98; margin-left: .08em; letter-spacing: 0; }
+.zb i { font-style: normal; display: block; text-align: center; }
+.zcol { display: flex; flex-direction: column; align-items: center; }
+.zn { height: .55em; line-height: .4; }
+.zt { width: .55em; align-self: flex-end; margin-bottom: .35em; }
+.card .name { --zr: .4em; }
+.card .how { --zr: .42em; text-wrap: balance; }
+body.zy.show-train .card .icon { height: 27%; }
+body.zy .card .name { line-height: 1.3; }
+body.zy .card .how { line-height: 1.45; }
+.ws-head { flex-wrap: wrap; gap: 2mm; }
+body.zy .poster h1 { font-size: 50pt; white-space: nowrap; letter-spacing: 0; }
+.step .lbl { white-space: nowrap; }
+body.zy .step .lbl { font-size: 13.5pt; }
+
+.empty-note { text-align: center; color: var(--muted); padding: 40px; font-size: 15px; }
+
+@media (max-width: 900px) {
+  .controls { position: static; width: auto; border-right: 0; border-bottom: 1px solid #d8d2c4; }
+  .preview { margin-left: 0; overflow-x: auto; }
+}
+
+@media print {
+  body { background: #fff; }
+  .controls, .page-tag, .empty-note { display: none !important; }
+  .preview { margin: 0; padding: 0; }
+  .page {
+    width: 190mm; height: 277mm; padding: 0; margin: 0; box-shadow: none;
+    break-after: page; page-break-after: always;
+  }
+  .page:last-child { break-after: auto; page-break-after: auto; }
+}
+</style>
+<aside class="controls" aria-label="列印設定">
+  <h1>🏫 小學任務招募牆</h1>
+  <p class="sub">國小 1–3 年級版・100 項任務。預覽並調整任務卡；列印時紙張選 A4、縮放 100%，勾選「背景圖形」。</p>
+
+  <fieldset>
+    <legend>基本設定</legend>
+    <label class="field"><span>每顆星金額（元）</span><input type="number" id="perStar" min="0" step="1" value="5"></label>
+    <label class="field"><span>孩子名字</span><input type="text" id="childName" placeholder="例如：小寶" maxlength="12"></label>
+    <label class="field"><span>名字注音（自動產生，讀錯可直接改，用空白分隔）</span><input type="text" id="nameZy" placeholder="例如：ㄒㄧㄠˇ ㄅㄠˇ"></label>
+    <p class="zy-hint" id="nameZyHint" hidden></p>
+  </fieldset>
+
+  <fieldset>
+    <legend>要印哪些頁</legend>
+    <div class="row">
+      <label><input type="checkbox" data-page="poster" checked> 海報</label>
+      <label><input type="checkbox" data-page="legend" checked> 圖例</label>
+      <label><input type="checkbox" data-page="cards" checked> 任務卡</label>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" data-page="weekly" checked> 集星表</label>
+      <label><input type="checkbox" data-page="settle" checked> 結算單</label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>版面</legend>
+    <div class="row">
+      <span>每頁張數</span>
+      <div class="seg" id="perPage">
+        <label><input type="radio" name="pp" value="4">4</label>
+        <label><input type="radio" name="pp" value="6" checked>6</label>
+        <label><input type="radio" name="pp" value="9">9</label>
+      </div>
+    </div>
+    <div class="row">
+      <div class="seg" id="mode">
+        <label><input type="radio" name="mode" value="color" checked>彩色</label>
+        <label><input type="radio" name="mode" value="eco">省墨</label>
+      </div>
+      <label><input type="checkbox" id="showTrain"> 顯示訓練重點</label>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="showZy"> 顯示注音</label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>選擇任務</legend>
+    <div class="catgrid" id="catBoxes"></div>
+    <div class="row" style="margin-top:8px" id="starBoxes"></div>
+    <div class="btns">
+      <button type="button" id="allOn">全部勾選</button>
+      <button type="button" id="allOff">全部取消</button>
+    </div>
+    <div class="picklist" id="pickList"></div>
+    <p class="count">將印 <b id="cardCount">100</b> 張任務卡，共 <b id="cardPages">17</b> 頁</p>
+  </fieldset>
+
+  <p class="print-note">這是線上預覽版，無法直接列印。要列印請下載 <b>task-board-g1-3.html</b>，用 Chrome 開啟後按「列印」。</p>
+</aside>
+
+<main class="preview" id="preview"></main>
+
+<script>
+const TASKS = [
+  {"id": "A01", "cat": "A", "name": "擺碗盛飯", "time": "5 分", "how": "飯前擺好碗筷，幫全家盛飯", "train": "服務、一一對應", "star": 1, "icon": "🥢"},
+  {"id": "A02", "cat": "A", "name": "倒垃圾", "time": "3 分", "how": "綁好垃圾袋拿去丟，再套新袋", "train": "責任感", "star": 1, "icon": "🗑️"},
+  {"id": "A03", "cat": "A", "name": "收衣服", "time": "5 分", "how": "收回晾乾的衣服並分給家人", "train": "分類", "star": 1, "icon": "👕"},
+  {"id": "A04", "cat": "A", "name": "照顧盆栽", "time": "3 分", "how": "摸土澆水，剪掉枯黃葉子", "train": "照顧生命", "star": 1, "icon": "🪴"},
+  {"id": "A05", "cat": "A", "name": "洗自己的碗", "time": "5 分", "how": "飯後洗好自己的碗筷並擦乾", "train": "自理", "star": 1, "icon": "🧽"},
+  {"id": "A06", "cat": "A", "name": "擦鞋子", "time": "5 分", "how": "用濕布把自己的鞋擦乾淨", "train": "細心", "star": 1, "icon": "👟"},
+  {"id": "A07", "cat": "A", "name": "掃地", "time": "10 分", "how": "掃乾淨客廳，用畚箕收好", "train": "動作計畫", "star": 2, "icon": "🧹"},
+  {"id": "A08", "cat": "A", "name": "拖地", "time": "10 分", "how": "擰乾拖把，拖完一個房間", "train": "力量控制", "star": 2, "icon": "🪣"},
+  {"id": "A09", "cat": "A", "name": "摺衣服", "time": "10 分", "how": "摺好全家的衣服並分類放好", "train": "分類、耐心", "star": 2, "icon": "👚"},
+  {"id": "A10", "cat": "A", "name": "晾衣服", "time": "10 分", "how": "把洗好的衣服抖平掛上衣架", "train": "精細動作", "star": 2, "icon": "👔"},
+  {"id": "A11", "cat": "A", "name": "洗米煮飯", "time": "10 分", "how": "量米、洗米，按下電鍋開關", "train": "測量、步驟", "star": 2, "icon": "🍚"},
+  {"id": "A12", "cat": "A", "name": "回收小達人", "time": "10 分", "how": "洗淨回收物，分類後拿去回收", "train": "環保", "star": 2, "icon": "♻️"},
+  {"id": "A13", "cat": "A", "name": "整理冰箱", "time": "10 分", "how": "清出過期食物，同類放一起", "train": "判斷、分類", "star": 2, "icon": "🥫"},
+  {"id": "A14", "cat": "A", "name": "洗碗", "time": "20 分", "how": "洗完全家碗盤並放上碗架", "train": "責任感", "star": 3, "icon": "🍽️"},
+  {"id": "A15", "cat": "A", "name": "做早餐", "time": "20 分", "how": "大人陪同下煎蛋、做吐司", "train": "規劃、安全", "star": 3, "icon": "🍳"},
+  {"id": "B01", "cat": "B", "name": "自己起床", "time": "早上", "how": "鬧鐘響就起床，不用大人叫", "train": "自律", "star": 1, "icon": "⏰"},
+  {"id": "B02", "cat": "B", "name": "整理書包", "time": "5 分", "how": "照課表放好明天要帶的東西", "train": "規劃檢核", "star": 1, "icon": "🎒"},
+  {"id": "B03", "cat": "B", "name": "聯絡簿", "time": "3 分", "how": "主動拿聯絡簿給家長看並簽名", "train": "負責", "star": 1, "icon": "📒"},
+  {"id": "B04", "cat": "B", "name": "整理書桌", "time": "5 分", "how": "書桌上的東西歸位並擦乾淨", "train": "整理習慣", "star": 1, "icon": "🗂️"},
+  {"id": "B05", "cat": "B", "name": "自己帶水壺", "time": "3 分", "how": "洗好水壺、裝水帶去學校", "train": "自理", "star": 1, "icon": "🥤"},
+  {"id": "B06", "cat": "B", "name": "今日計畫表", "time": "5 分", "how": "寫下今天要做的三件事並打勾", "train": "規劃", "star": 1, "icon": "📋"},
+  {"id": "B07", "cat": "B", "name": "準時上床", "time": "睡前", "how": "九點前刷好牙、上床睡覺", "train": "作息", "star": 1, "icon": "🛌"},
+  {"id": "B08", "cat": "B", "name": "先寫功課", "time": "放學後", "how": "回家先完成功課再去玩", "train": "時間管理", "star": 2, "icon": "✏️"},
+  {"id": "B09", "cat": "B", "name": "訂正作業", "time": "10 分", "how": "自己找出錯誤並訂正好", "train": "檢查反思", "star": 2, "icon": "✅"},
+  {"id": "B10", "cat": "B", "name": "自己洗澡", "time": "15 分", "how": "自己洗頭洗澡，擦乾穿好衣服", "train": "獨立", "star": 2, "icon": "🛁"},
+  {"id": "B11", "cat": "B", "name": "剪指甲", "time": "10 分", "how": "用指甲剪剪好手指甲", "train": "精細、自理", "star": 2, "icon": "🖐️"},
+  {"id": "B12", "cat": "B", "name": "整理衣櫃", "time": "10 分", "how": "把衣服依種類放回抽屜", "train": "分類", "star": 2, "icon": "🧺"},
+  {"id": "B13", "cat": "B", "name": "打掃房間", "time": "20 分", "how": "把房間地板、床、桌子整理好", "train": "責任感", "star": 3, "icon": "🏠"},
+  {"id": "C01", "cat": "C", "name": "九九乘法", "time": "5 分", "how": "背一段乘法表給家人聽", "train": "乘法", "star": 1, "icon": "✖️"},
+  {"id": "C02", "cat": "C", "name": "心算挑戰", "time": "3 分", "how": "三分鐘內完成十題加減心算", "train": "計算", "star": 1, "icon": "🧮"},
+  {"id": "C03", "cat": "C", "name": "看時鐘", "time": "2 分", "how": "說出現在是幾點幾分", "train": "時間", "star": 1, "icon": "🕒"},
+  {"id": "C04", "cat": "C", "name": "日曆倒數", "time": "5 分", "how": "算出離生日或放假還有幾天", "train": "日期計算", "star": 1, "icon": "📅"},
+  {"id": "C05", "cat": "C", "name": "立體偵探", "time": "5 分", "how": "找出家裡的正方體、圓柱和球", "train": "幾何形體", "star": 1, "icon": "🔍"},
+  {"id": "C06", "cat": "C", "name": "找零錢", "time": "5 分", "how": "算出買東西應該找多少錢", "train": "錢幣、減法", "star": 2, "icon": "🪙"},
+  {"id": "C07", "cat": "C", "name": "量量家具", "time": "10 分", "how": "用尺量出三樣家具的長度", "train": "測量", "star": 2, "icon": "📏"},
+  {"id": "C08", "cat": "C", "name": "估算大師", "time": "10 分", "how": "先猜一把豆子有幾顆再數數看", "train": "估算", "star": 2, "icon": "🥜"},
+  {"id": "C09", "cat": "C", "name": "數獨挑戰", "time": "10 分", "how": "完成一題四宮格或六宮格數獨", "train": "邏輯推理", "star": 2, "icon": "🔢"},
+  {"id": "C10", "cat": "C", "name": "量杯小廚師", "time": "10 分", "how": "照食譜用量杯量好材料", "train": "容量", "star": 2, "icon": "🥣"},
+  {"id": "C11", "cat": "C", "name": "家庭調查", "time": "15 分", "how": "調查家人最愛的水果並畫長條圖", "train": "統計圖表", "star": 3, "icon": "📊"},
+  {"id": "C12", "cat": "C", "name": "購物預算", "time": "15 分", "how": "用一百元計畫要買的點心", "train": "預算、加法", "star": 3, "icon": "🛒"},
+  {"id": "C13", "cat": "C", "name": "策略桌遊", "time": "20 分", "how": "玩一局需要動腦的策略桌遊", "train": "邏輯思考", "star": 3, "icon": "♟️"},
+  {"id": "D01", "cat": "D", "name": "朗讀高手", "time": "5 分", "how": "大聲朗讀一篇課文給家人聽", "train": "流暢朗讀", "star": 1, "icon": "🗣️"},
+  {"id": "D02", "cat": "D", "name": "故事重點", "time": "5 分", "how": "說出故事的主角和結局", "train": "理解摘要", "star": 1, "icon": "💬"},
+  {"id": "D03", "cat": "D", "name": "成語小學堂", "time": "5 分", "how": "學一個成語並造一個句子", "train": "詞彙", "star": 1, "icon": "📜"},
+  {"id": "D04", "cat": "D", "name": "故事接龍", "time": "5 分", "how": "和家人輪流說一句，接成故事", "train": "想像表達", "star": 1, "icon": "🔗"},
+  {"id": "D05", "cat": "D", "name": "購物清單", "time": "5 分", "how": "幫家裡寫好要買的東西清單", "train": "書寫應用", "star": 1, "icon": "🧾"},
+  {"id": "D06", "cat": "D", "name": "英文單字", "time": "5 分", "how": "學會三個英文單字說給家人聽", "train": "英語", "star": 1, "icon": "🔤"},
+  {"id": "D07", "cat": "D", "name": "查字典", "time": "10 分", "how": "查出三個生字的意思", "train": "查字典", "star": 2, "icon": "📕"},
+  {"id": "D08", "cat": "D", "name": "寫日記", "time": "10 分", "how": "寫三句話記下今天的事", "train": "寫作", "star": 2, "icon": "📝"},
+  {"id": "D09", "cat": "D", "name": "生字賓果", "time": "10 分", "how": "用今天的生字和家人玩賓果", "train": "識字", "star": 2, "icon": "🔠"},
+  {"id": "D10", "cat": "D", "name": "小主播", "time": "10 分", "how": "看兒童新聞，說出一則重點", "train": "聽說摘要", "star": 2, "icon": "📺"},
+  {"id": "D11", "cat": "D", "name": "圖書館尋寶", "time": "30 分", "how": "去圖書館借兩本想看的書", "train": "閱讀興趣", "star": 2, "icon": "🏛️"},
+  {"id": "D12", "cat": "D", "name": "每日閱讀", "time": "20 分", "how": "自己安靜讀書二十分鐘", "train": "閱讀習慣", "star": 3, "icon": "📖"},
+  {"id": "D13", "cat": "D", "name": "閱讀小書卡", "time": "20 分", "how": "讀完一本書，做一張心得卡", "train": "閱讀理解", "star": 3, "icon": "🔖"},
+  {"id": "E01", "cat": "E", "name": "跳繩", "time": "3 分", "how": "連續跳繩五十下", "train": "協調、耐力", "star": 1, "icon": "🪢"},
+  {"id": "E02", "cat": "E", "name": "拍球", "time": "3 分", "how": "原地連續拍球三十下", "train": "手眼協調", "star": 1, "icon": "🏀"},
+  {"id": "E03", "cat": "E", "name": "伸展操", "time": "5 分", "how": "做五個伸展動作，各十秒", "train": "柔軟度", "star": 1, "icon": "🤸"},
+  {"id": "E04", "cat": "E", "name": "跳房子", "time": "5 分", "how": "地上畫格子，跳完三回合", "train": "平衡", "star": 1, "icon": "🦘"},
+  {"id": "E05", "cat": "E", "name": "仰臥起坐", "time": "3 分", "how": "完成二十下仰臥起坐", "train": "核心肌力", "star": 1, "icon": "💪"},
+  {"id": "E06", "cat": "E", "name": "呼拉圈", "time": "3 分", "how": "轉呼拉圈三十秒不掉", "train": "節奏", "star": 1, "icon": "⭕"},
+  {"id": "E07", "cat": "E", "name": "接球練習", "time": "10 分", "how": "和家人丟接球二十次不掉", "train": "反應", "star": 2, "icon": "⚾"},
+  {"id": "E08", "cat": "E", "name": "家庭體能", "time": "10 分", "how": "開合跳、深蹲、平板撐各一分鐘", "train": "體能", "star": 2, "icon": "🏋️"},
+  {"id": "E09", "cat": "E", "name": "健走散步", "time": "15 分", "how": "和家人一起快走十五分鐘", "train": "心肺", "star": 2, "icon": "🚶"},
+  {"id": "E10", "cat": "E", "name": "騎腳踏車", "time": "20 分", "how": "在公園騎腳踏車二十分鐘", "train": "平衡、耐力", "star": 3, "icon": "🚲"},
+  {"id": "E11", "cat": "E", "name": "戶外放電", "time": "30 分", "how": "到公園或操場玩三十分鐘", "train": "大肌肉", "star": 3, "icon": "🌳"},
+  {"id": "F01", "cat": "F", "name": "磁鐵探險", "time": "5 分", "how": "找出家中會被磁鐵吸的東西", "train": "材質", "star": 1, "icon": "🧲"},
+  {"id": "F02", "cat": "F", "name": "種菜觀察", "time": "每天 3 分", "how": "種一盆豆苗，每天記錄高度", "train": "觀察紀錄", "star": 1, "icon": "🌱"},
+  {"id": "F03", "cat": "F", "name": "月亮日記", "time": "每天 2 分", "how": "連續一週畫下月亮的形狀", "train": "觀察紀錄", "star": 1, "icon": "🌙"},
+  {"id": "F04", "cat": "F", "name": "自製彩虹", "time": "10 分", "how": "用水和陽光做出一道彩虹", "train": "光的折射", "star": 2, "icon": "🌈"},
+  {"id": "F05", "cat": "F", "name": "紙飛機實驗", "time": "15 分", "how": "摺兩種紙飛機，比誰飛得遠", "train": "比較實驗", "star": 2, "icon": "✈️"},
+  {"id": "F06", "cat": "F", "name": "昆蟲觀察", "time": "10 分", "how": "用放大鏡觀察並畫下一隻小蟲", "train": "細部觀察", "star": 2, "icon": "🐞"},
+  {"id": "F07", "cat": "F", "name": "浮沉預測", "time": "10 分", "how": "先猜十樣東西會浮或沉再實驗", "train": "預測驗證", "star": 2, "icon": "🦆"},
+  {"id": "F08", "cat": "F", "name": "冰塊融化", "time": "15 分", "how": "比較冰塊放在哪裡融得最快", "train": "變因", "star": 2, "icon": "🧊"},
+  {"id": "F09", "cat": "F", "name": "樹葉收集", "time": "15 分", "how": "到公園找五種不同形狀的葉子", "train": "分類比較", "star": 2, "icon": "🍃"},
+  {"id": "F10", "cat": "F", "name": "溫度紀錄", "time": "每天 2 分", "how": "記錄一週氣溫並畫成折線", "train": "數據紀錄", "star": 2, "icon": "🌡️"},
+  {"id": "F11", "cat": "F", "name": "火山爆發", "time": "20 分", "how": "大人陪同用小蘇打加醋做實驗", "train": "化學反應", "star": 3, "icon": "🌋"},
+  {"id": "F12", "cat": "F", "name": "動物小報告", "time": "20 分", "how": "選一種動物，查出三個知識", "train": "查資料", "star": 3, "icon": "🦒"},
+  {"id": "G01", "cat": "G", "name": "說謝謝", "time": "一天", "how": "對幫助你的人說謝謝和原因", "train": "感恩", "star": 1, "icon": "🙏"},
+  {"id": "G02", "cat": "G", "name": "讚美家人", "time": "2 分", "how": "說出家人的一個具體優點", "train": "正向溝通", "star": 1, "icon": "👍"},
+  {"id": "G03", "cat": "G", "name": "心情報告", "time": "3 分", "how": "說出今天的心情和原因", "train": "情緒覺察", "star": 1, "icon": "😊"},
+  {"id": "G04", "cat": "G", "name": "冷靜一下", "time": "3 分", "how": "生氣時先深呼吸五次再說話", "train": "情緒調節", "star": 1, "icon": "🌬️"},
+  {"id": "G05", "cat": "G", "name": "幫助同學", "time": "一天", "how": "在學校幫助一位同學", "train": "助人", "star": 1, "icon": "🙋"},
+  {"id": "G06", "cat": "G", "name": "說到做到", "time": "一天", "how": "答應的事情準時做到", "train": "守信", "star": 1, "icon": "🤙"},
+  {"id": "G07", "cat": "G", "name": "問候長輩", "time": "5 分", "how": "打電話問候長輩，聊今天的事", "train": "禮貌表達", "star": 1, "icon": "📞"},
+  {"id": "G08", "cat": "G", "name": "主動道歉", "time": "5 分", "how": "做錯事主動說對不起並彌補", "train": "負責", "star": 2, "icon": "🤝"},
+  {"id": "G09", "cat": "G", "name": "感謝卡片", "time": "10 分", "how": "寫卡片向老師或家人說謝謝", "train": "感恩表達", "star": 2, "icon": "💌"},
+  {"id": "G10", "cat": "G", "name": "陪伴家人", "time": "15 分", "how": "陪弟妹或長輩玩十五分鐘", "train": "同理照顧", "star": 2, "icon": "🧸"},
+  {"id": "G11", "cat": "G", "name": "家庭會議", "time": "15 分", "how": "在家庭會議說出一個想法", "train": "表達、傾聽", "star": 2, "icon": "🗨️"},
+  {"id": "G12", "cat": "G", "name": "愛心分享", "time": "20 分", "how": "整理不用的玩具或書送給別人", "train": "分享", "star": 3, "icon": "🎁"},
+  {"id": "H01", "cat": "H", "name": "唱給你聽", "time": "5 分", "how": "學會一首歌唱給家人聽", "train": "音樂表現", "star": 1, "icon": "🎤"},
+  {"id": "H02", "cat": "H", "name": "故事插畫", "time": "10 分", "how": "為今天讀的故事畫一張圖", "train": "圖像表達", "star": 2, "icon": "🖍️"},
+  {"id": "H03", "cat": "H", "name": "摺紙作品", "time": "10 分", "how": "照教學摺出一個立體作品", "train": "空間、步驟", "star": 2, "icon": "🦢"},
+  {"id": "H04", "cat": "H", "name": "樂器練習", "time": "15 分", "how": "練習一首曲子十五分鐘", "train": "專注、節奏", "star": 2, "icon": "🎹"},
+  {"id": "H05", "cat": "H", "name": "黏土角色", "time": "10 分", "how": "用黏土捏出一個故事角色", "train": "造型創作", "star": 2, "icon": "🦖"},
+  {"id": "H06", "cat": "H", "name": "積木工程師", "time": "15 分", "how": "用積木蓋一座有特色的建築", "train": "空間設計", "star": 2, "icon": "🏰"},
+  {"id": "H07", "cat": "H", "name": "舞蹈創作", "time": "10 分", "how": "編一段三十秒的舞蹈表演", "train": "肢體創意", "star": 2, "icon": "💃"},
+  {"id": "H08", "cat": "H", "name": "水果擺盤", "time": "15 分", "how": "大人陪同切水果，排成造型", "train": "美感、安全", "star": 2, "icon": "🍉"},
+  {"id": "H09", "cat": "H", "name": "回收創作", "time": "20 分", "how": "用紙盒、瓶罐做一個作品", "train": "創造力", "star": 3, "icon": "📦"},
+  {"id": "H10", "cat": "H", "name": "四格漫畫", "time": "20 分", "how": "畫一則有開頭和結尾的漫畫", "train": "敘事創作", "star": 3, "icon": "💭"},
+  {"id": "H11", "cat": "H", "name": "自創桌遊", "time": "30 分", "how": "設計規則並和家人玩一次", "train": "規則設計", "star": 3, "icon": "🎲"}
+];
+const ZY = {
+"任務招募中": "ㄖㄣˋ ㄨˋ ㄓㄠ ㄇㄨˋ ㄓㄨㄥ",
+"選任務": "ㄒㄩㄢˇ ㄖㄣˋ ㄨˋ",
+"完成": "ㄨㄢˊ ㄔㄥˊ",
+"蓋章": "ㄍㄞˋ ㄓㄤ",
+"集星": "ㄐㄧˊ ㄒㄧㄥ",
+"週日換錢": "ㄓㄡ ㄖˋ ㄏㄨㄢˋ ㄑㄧㄢˊ",
+"星星換零用錢": "ㄒㄧㄥ ㄒㄧㄥ ㄏㄨㄢˋ ㄌㄧㄥˊ ㄩㄥˋ ㄑㄧㄢˊ",
+"任務顏色圖例": "ㄖㄣˋ ㄨˋ ㄧㄢˊ ㄙㄜˋ ㄊㄨˊ ㄌㄧˋ",
+"的任務牆": "ㄉㄜ˙ ㄖㄣˋ ㄨˋ ㄑㄧㄤˊ",
+"家事": "ㄐㄧㄚ ㄕˋ",
+"自理": "ㄗˋ ㄌㄧˇ",
+"數學": "ㄕㄨˋ ㄒㄩㄝˊ",
+"語言": "ㄩˇ ㄧㄢˊ",
+"動作": "ㄉㄨㄥˋ ㄗㄨㄛˋ",
+"科學": "ㄎㄜ ㄒㄩㄝˊ",
+"社交": "ㄕㄜˋ ㄐㄧㄠ",
+"創意": "ㄔㄨㄤˋ ㄧˋ",
+"每週集星表": "ㄇㄟˇ ㄓㄡ ㄐㄧˊ ㄒㄧㄥ ㄅㄧㄠˇ",
+"本週總星數": "ㄅㄣˇ ㄓㄡ ㄗㄨㄥˇ ㄒㄧㄥ ㄕㄨˋ",
+"每週結算單": "ㄇㄟˇ ㄓㄡ ㄐㄧㄝˊ ㄙㄨㄢˋ ㄉㄢ",
+"總星數": "ㄗㄨㄥˇ ㄒㄧㄥ ㄕㄨˋ",
+"每顆星": "ㄇㄟˇ ㄎㄜ ㄒㄧㄥ",
+"本週零用錢": "ㄅㄣˇ ㄓㄡ ㄌㄧㄥˊ ㄩㄥˋ ㄑㄧㄢˊ",
+"花用": "ㄏㄨㄚ ㄩㄥˋ",
+"存起來": "ㄘㄨㄣˊ ㄑㄧˇ ㄌㄞˊ",
+"分享": "ㄈㄣ ㄒㄧㄤˇ",
+"擺碗盛飯": "ㄅㄞˇ ㄨㄢˇ ㄔㄥˊ ㄈㄢˋ",
+"飯前擺好碗筷，幫全家盛飯": "ㄈㄢˋ ㄑㄧㄢˊ ㄅㄞˇ ㄏㄠˇ ㄨㄢˇ ㄎㄨㄞˋ ㄅㄤ ㄑㄩㄢˊ ㄐㄧㄚ ㄔㄥˊ ㄈㄢˋ",
+"倒垃圾": "ㄉㄠˋ ㄌㄜˋ ㄙㄜˋ",
+"綁好垃圾袋拿去丟，再套新袋": "ㄅㄤˇ ㄏㄠˇ ㄌㄜˋ ㄙㄜˋ ㄉㄞˋ ㄋㄚˊ ㄑㄩˋ ㄉㄧㄡ ㄗㄞˋ ㄊㄠˋ ㄒㄧㄣ ㄉㄞˋ",
+"收衣服": "ㄕㄡ ㄧ ㄈㄨ˙",
+"收回晾乾的衣服並分給家人": "ㄕㄡ ㄏㄨㄟˊ ㄌㄧㄤˋ ㄍㄢ ㄉㄜ˙ ㄧ ㄈㄨ˙ ㄅㄧㄥˋ ㄈㄣ ㄍㄟˇ ㄐㄧㄚ ㄖㄣˊ",
+"照顧盆栽": "ㄓㄠˋ ㄍㄨˋ ㄆㄣˊ ㄗㄞ",
+"摸土澆水，剪掉枯黃葉子": "ㄇㄛ ㄊㄨˇ ㄐㄧㄠ ㄕㄨㄟˇ ㄐㄧㄢˇ ㄉㄧㄠˋ ㄎㄨ ㄏㄨㄤˊ ㄧㄝˋ ㄗ˙",
+"洗自己的碗": "ㄒㄧˇ ㄗˋ ㄐㄧˇ ㄉㄜ˙ ㄨㄢˇ",
+"飯後洗好自己的碗筷並擦乾": "ㄈㄢˋ ㄏㄡˋ ㄒㄧˇ ㄏㄠˇ ㄗˋ ㄐㄧˇ ㄉㄜ˙ ㄨㄢˇ ㄎㄨㄞˋ ㄅㄧㄥˋ ㄘㄚ ㄍㄢ",
+"擦鞋子": "ㄘㄚ ㄒㄧㄝˊ ㄗ˙",
+"用濕布把自己的鞋擦乾淨": "ㄩㄥˋ ㄕ ㄅㄨˋ ㄅㄚˇ ㄗˋ ㄐㄧˇ ㄉㄜ˙ ㄒㄧㄝˊ ㄘㄚ ㄍㄢ ㄐㄧㄥˋ",
+"掃地": "ㄙㄠˇ ㄉㄧˋ",
+"掃乾淨客廳，用畚箕收好": "ㄙㄠˇ ㄍㄢ ㄐㄧㄥˋ ㄎㄜˋ ㄊㄧㄥ ㄩㄥˋ ㄅㄣˇ ㄐㄧ ㄕㄡ ㄏㄠˇ",
+"拖地": "ㄊㄨㄛ ㄉㄧˋ",
+"擰乾拖把，拖完一個房間": "ㄋㄧㄥˊ ㄍㄢ ㄊㄨㄛ ㄅㄚˇ ㄊㄨㄛ ㄨㄢˊ ㄧ ㄍㄜˋ ㄈㄤˊ ㄐㄧㄢ",
+"摺衣服": "ㄓㄜˊ ㄧ ㄈㄨ˙",
+"摺好全家的衣服並分類放好": "ㄓㄜˊ ㄏㄠˇ ㄑㄩㄢˊ ㄐㄧㄚ ㄉㄜ˙ ㄧ ㄈㄨ˙ ㄅㄧㄥˋ ㄈㄣ ㄌㄟˋ ㄈㄤˋ ㄏㄠˇ",
+"晾衣服": "ㄌㄧㄤˋ ㄧ ㄈㄨ˙",
+"把洗好的衣服抖平掛上衣架": "ㄅㄚˇ ㄒㄧˇ ㄏㄠˇ ㄉㄜ˙ ㄧ ㄈㄨ˙ ㄉㄡˇ ㄆㄧㄥˊ ㄍㄨㄚˋ ㄕㄤˋ ㄧ ㄐㄧㄚˋ",
+"洗米煮飯": "ㄒㄧˇ ㄇㄧˇ ㄓㄨˇ ㄈㄢˋ",
+"量米、洗米，按下電鍋開關": "ㄌㄧㄤˊ ㄇㄧˇ ㄒㄧˇ ㄇㄧˇ ㄢˋ ㄒㄧㄚˋ ㄉㄧㄢˋ ㄍㄨㄛ ㄎㄞ ㄍㄨㄢ",
+"回收小達人": "ㄏㄨㄟˊ ㄕㄡ ㄒㄧㄠˇ ㄉㄚˊ ㄖㄣˊ",
+"洗淨回收物，分類後拿去回收": "ㄒㄧˇ ㄐㄧㄥˋ ㄏㄨㄟˊ ㄕㄡ ㄨˋ ㄈㄣ ㄌㄟˋ ㄏㄡˋ ㄋㄚˊ ㄑㄩˋ ㄏㄨㄟˊ ㄕㄡ",
+"整理冰箱": "ㄓㄥˇ ㄌㄧˇ ㄅㄧㄥ ㄒㄧㄤ",
+"清出過期食物，同類放一起": "ㄑㄧㄥ ㄔㄨ ㄍㄨㄛˋ ㄑㄧ ㄕˊ ㄨˋ ㄊㄨㄥˊ ㄌㄟˋ ㄈㄤˋ ㄧ ㄑㄧˇ",
+"洗碗": "ㄒㄧˇ ㄨㄢˇ",
+"洗完全家碗盤並放上碗架": "ㄒㄧˇ ㄨㄢˊ ㄑㄩㄢˊ ㄐㄧㄚ ㄨㄢˇ ㄆㄢˊ ㄅㄧㄥˋ ㄈㄤˋ ㄕㄤˋ ㄨㄢˇ ㄐㄧㄚˋ",
+"做早餐": "ㄗㄨㄛˋ ㄗㄠˇ ㄘㄢ",
+"大人陪同下煎蛋、做吐司": "ㄉㄚˋ ㄖㄣˊ ㄆㄟˊ ㄊㄨㄥˊ ㄒㄧㄚˋ ㄐㄧㄢ ㄉㄢˋ ㄗㄨㄛˋ ㄊㄨˇ ㄙ",
+"自己起床": "ㄗˋ ㄐㄧˇ ㄑㄧˇ ㄔㄨㄤˊ",
+"鬧鐘響就起床，不用大人叫": "ㄋㄠˋ ㄓㄨㄥ ㄒㄧㄤˇ ㄐㄧㄡˋ ㄑㄧˇ ㄔㄨㄤˊ ㄅㄨˋ ㄩㄥˋ ㄉㄚˋ ㄖㄣˊ ㄐㄧㄠˋ",
+"整理書包": "ㄓㄥˇ ㄌㄧˇ ㄕㄨ ㄅㄠ",
+"照課表放好明天要帶的東西": "ㄓㄠˋ ㄎㄜˋ ㄅㄧㄠˇ ㄈㄤˋ ㄏㄠˇ ㄇㄧㄥˊ ㄊㄧㄢ ㄧㄠˋ ㄉㄞˋ ㄉㄜ˙ ㄉㄨㄥ ㄒㄧ˙",
+"聯絡簿": "ㄌㄧㄢˊ ㄌㄨㄛˋ ㄅㄨˋ",
+"主動拿聯絡簿給家長看並簽名": "ㄓㄨˇ ㄉㄨㄥˋ ㄋㄚˊ ㄌㄧㄢˊ ㄌㄨㄛˋ ㄅㄨˋ ㄍㄟˇ ㄐㄧㄚ ㄓㄤˇ ㄎㄢˋ ㄅㄧㄥˋ ㄑㄧㄢ ㄇㄧㄥˊ",
+"整理書桌": "ㄓㄥˇ ㄌㄧˇ ㄕㄨ ㄓㄨㄛ",
+"書桌上的東西歸位並擦乾淨": "ㄕㄨ ㄓㄨㄛ ㄕㄤˋ ㄉㄜ˙ ㄉㄨㄥ ㄒㄧ˙ ㄍㄨㄟ ㄨㄟˋ ㄅㄧㄥˋ ㄘㄚ ㄍㄢ ㄐㄧㄥˋ",
+"自己帶水壺": "ㄗˋ ㄐㄧˇ ㄉㄞˋ ㄕㄨㄟˇ ㄏㄨˊ",
+"洗好水壺、裝水帶去學校": "ㄒㄧˇ ㄏㄠˇ ㄕㄨㄟˇ ㄏㄨˊ ㄓㄨㄤ ㄕㄨㄟˇ ㄉㄞˋ ㄑㄩˋ ㄒㄩㄝˊ ㄒㄧㄠˋ",
+"今日計畫表": "ㄐㄧㄣ ㄖˋ ㄐㄧˋ ㄏㄨㄚˋ ㄅㄧㄠˇ",
+"寫下今天要做的三件事並打勾": "ㄒㄧㄝˇ ㄒㄧㄚˋ ㄐㄧㄣ ㄊㄧㄢ ㄧㄠˋ ㄗㄨㄛˋ ㄉㄜ˙ ㄙㄢ ㄐㄧㄢˋ ㄕˋ ㄅㄧㄥˋ ㄉㄚˇ ㄍㄡ",
+"準時上床": "ㄓㄨㄣˇ ㄕˊ ㄕㄤˋ ㄔㄨㄤˊ",
+"九點前刷好牙、上床睡覺": "ㄐㄧㄡˇ ㄉㄧㄢˇ ㄑㄧㄢˊ ㄕㄨㄚ ㄏㄠˇ ㄧㄚˊ ㄕㄤˋ ㄔㄨㄤˊ ㄕㄨㄟˋ ㄐㄧㄠˋ",
+"先寫功課": "ㄒㄧㄢ ㄒㄧㄝˇ ㄍㄨㄥ ㄎㄜˋ",
+"回家先完成功課再去玩": "ㄏㄨㄟˊ ㄐㄧㄚ ㄒㄧㄢ ㄨㄢˊ ㄔㄥˊ ㄍㄨㄥ ㄎㄜˋ ㄗㄞˋ ㄑㄩˋ ㄨㄢˊ",
+"訂正作業": "ㄉㄧㄥˋ ㄓㄥˋ ㄗㄨㄛˋ ㄧㄝˋ",
+"自己找出錯誤並訂正好": "ㄗˋ ㄐㄧˇ ㄓㄠˇ ㄔㄨ ㄘㄨㄛˋ ㄨˋ ㄅㄧㄥˋ ㄉㄧㄥˋ ㄓㄥˋ ㄏㄠˇ",
+"自己洗澡": "ㄗˋ ㄐㄧˇ ㄒㄧˇ ㄗㄠˇ",
+"自己洗頭洗澡，擦乾穿好衣服": "ㄗˋ ㄐㄧˇ ㄒㄧˇ ㄊㄡˊ ㄒㄧˇ ㄗㄠˇ ㄘㄚ ㄍㄢ ㄔㄨㄢ ㄏㄠˇ ㄧ ㄈㄨ˙",
+"剪指甲": "ㄐㄧㄢˇ ㄓˇ ㄐㄧㄚˇ",
+"用指甲剪剪好手指甲": "ㄩㄥˋ ㄓˇ ㄐㄧㄚˇ ㄐㄧㄢˇ ㄐㄧㄢˇ ㄏㄠˇ ㄕㄡˇ ㄓˇ ㄐㄧㄚˇ",
+"整理衣櫃": "ㄓㄥˇ ㄌㄧˇ ㄧ ㄍㄨㄟˋ",
+"把衣服依種類放回抽屜": "ㄅㄚˇ ㄧ ㄈㄨ˙ ㄧ ㄓㄨㄥˇ ㄌㄟˋ ㄈㄤˋ ㄏㄨㄟˊ ㄔㄡ ㄊㄧˋ",
+"打掃房間": "ㄉㄚˇ ㄙㄠˇ ㄈㄤˊ ㄐㄧㄢ",
+"把房間地板、床、桌子整理好": "ㄅㄚˇ ㄈㄤˊ ㄐㄧㄢ ㄉㄧˋ ㄅㄢˇ ㄔㄨㄤˊ ㄓㄨㄛ ㄗ˙ ㄓㄥˇ ㄌㄧˇ ㄏㄠˇ",
+"九九乘法": "ㄐㄧㄡˇ ㄐㄧㄡˇ ㄔㄥˊ ㄈㄚˇ",
+"背一段乘法表給家人聽": "ㄅㄟˋ ㄧ ㄉㄨㄢˋ ㄔㄥˊ ㄈㄚˇ ㄅㄧㄠˇ ㄍㄟˇ ㄐㄧㄚ ㄖㄣˊ ㄊㄧㄥ",
+"心算挑戰": "ㄒㄧㄣ ㄙㄨㄢˋ ㄊㄧㄠˇ ㄓㄢˋ",
+"三分鐘內完成十題加減心算": "ㄙㄢ ㄈㄣ ㄓㄨㄥ ㄋㄟˋ ㄨㄢˊ ㄔㄥˊ ㄕˊ ㄊㄧˊ ㄐㄧㄚ ㄐㄧㄢˇ ㄒㄧㄣ ㄙㄨㄢˋ",
+"看時鐘": "ㄎㄢˋ ㄕˊ ㄓㄨㄥ",
+"說出現在是幾點幾分": "ㄕㄨㄛ ㄔㄨ ㄒㄧㄢˋ ㄗㄞˋ ㄕˋ ㄐㄧˇ ㄉㄧㄢˇ ㄐㄧˇ ㄈㄣ",
+"日曆倒數": "ㄖˋ ㄌㄧˋ ㄉㄠˋ ㄕㄨˇ",
+"算出離生日或放假還有幾天": "ㄙㄨㄢˋ ㄔㄨ ㄌㄧˊ ㄕㄥ ㄖˋ ㄏㄨㄛˋ ㄈㄤˋ ㄐㄧㄚˋ ㄏㄞˊ ㄧㄡˇ ㄐㄧˇ ㄊㄧㄢ",
+"立體偵探": "ㄌㄧˋ ㄊㄧˇ ㄓㄣ ㄊㄢˋ",
+"找出家裡的正方體、圓柱和球": "ㄓㄠˇ ㄔㄨ ㄐㄧㄚ ㄌㄧˇ ㄉㄜ˙ ㄓㄥˋ ㄈㄤ ㄊㄧˇ ㄩㄢˊ ㄓㄨˋ ㄏㄢˋ ㄑㄧㄡˊ",
+"找零錢": "ㄓㄠˇ ㄌㄧㄥˊ ㄑㄧㄢˊ",
+"算出買東西應該找多少錢": "ㄙㄨㄢˋ ㄔㄨ ㄇㄞˇ ㄉㄨㄥ ㄒㄧ˙ ㄧㄥ ㄍㄞ ㄓㄠˇ ㄉㄨㄛ ㄕㄠˇ ㄑㄧㄢˊ",
+"量量家具": "ㄌㄧㄤˊ ㄌㄧㄤˊ ㄐㄧㄚ ㄐㄩˋ",
+"用尺量出三樣家具的長度": "ㄩㄥˋ ㄔˇ ㄌㄧㄤˊ ㄔㄨ ㄙㄢ ㄧㄤˋ ㄐㄧㄚ ㄐㄩˋ ㄉㄜ˙ ㄔㄤˊ ㄉㄨˋ",
+"估算大師": "ㄍㄨ ㄙㄨㄢˋ ㄉㄚˋ ㄕ",
+"先猜一把豆子有幾顆再數數看": "ㄒㄧㄢ ㄘㄞ ㄧ ㄅㄚˇ ㄉㄡˋ ㄗ˙ ㄧㄡˇ ㄐㄧˇ ㄎㄜ ㄗㄞˋ ㄕㄨˇ ㄕㄨˇ ㄎㄢˋ",
+"數獨挑戰": "ㄕㄨˋ ㄉㄨˊ ㄊㄧㄠˇ ㄓㄢˋ",
+"完成一題四宮格或六宮格數獨": "ㄨㄢˊ ㄔㄥˊ ㄧ ㄊㄧˊ ㄙˋ ㄍㄨㄥ ㄍㄜˊ ㄏㄨㄛˋ ㄌㄧㄡˋ ㄍㄨㄥ ㄍㄜˊ ㄕㄨˋ ㄉㄨˊ",
+"量杯小廚師": "ㄌㄧㄤˊ ㄅㄟ ㄒㄧㄠˇ ㄔㄨˊ ㄕ",
+"照食譜用量杯量好材料": "ㄓㄠˋ ㄕˊ ㄆㄨˇ ㄩㄥˋ ㄌㄧㄤˊ ㄅㄟ ㄌㄧㄤˊ ㄏㄠˇ ㄘㄞˊ ㄌㄧㄠˋ",
+"家庭調查": "ㄐㄧㄚ ㄊㄧㄥˊ ㄉㄧㄠˋ ㄔㄚˊ",
+"調查家人最愛的水果並畫長條圖": "ㄉㄧㄠˋ ㄔㄚˊ ㄐㄧㄚ ㄖㄣˊ ㄗㄨㄟˋ ㄞˋ ㄉㄜ˙ ㄕㄨㄟˇ ㄍㄨㄛˇ ㄅㄧㄥˋ ㄏㄨㄚˋ ㄔㄤˊ ㄊㄧㄠˊ ㄊㄨˊ",
+"購物預算": "ㄍㄡˋ ㄨˋ ㄩˋ ㄙㄨㄢˋ",
+"用一百元計畫要買的點心": "ㄩㄥˋ ㄧ ㄅㄞˇ ㄩㄢˊ ㄐㄧˋ ㄏㄨㄚˋ ㄧㄠˋ ㄇㄞˇ ㄉㄜ˙ ㄉㄧㄢˇ ㄒㄧㄣ",
+"策略桌遊": "ㄘㄜˋ ㄌㄩㄝˋ ㄓㄨㄛ ㄧㄡˊ",
+"玩一局需要動腦的策略桌遊": "ㄨㄢˊ ㄧ ㄐㄩˊ ㄒㄩ ㄧㄠˋ ㄉㄨㄥˋ ㄋㄠˇ ㄉㄜ˙ ㄘㄜˋ ㄌㄩㄝˋ ㄓㄨㄛ ㄧㄡˊ",
+"朗讀高手": "ㄌㄤˇ ㄉㄨˊ ㄍㄠ ㄕㄡˇ",
+"大聲朗讀一篇課文給家人聽": "ㄉㄚˋ ㄕㄥ ㄌㄤˇ ㄉㄨˊ ㄧ ㄆㄧㄢ ㄎㄜˋ ㄨㄣˊ ㄍㄟˇ ㄐㄧㄚ ㄖㄣˊ ㄊㄧㄥ",
+"故事重點": "ㄍㄨˋ ㄕˋ ㄓㄨㄥˋ ㄉㄧㄢˇ",
+"說出故事的主角和結局": "ㄕㄨㄛ ㄔㄨ ㄍㄨˋ ㄕˋ ㄉㄜ˙ ㄓㄨˇ ㄐㄩㄝˊ ㄏㄢˋ ㄐㄧㄝˊ ㄐㄩˊ",
+"成語小學堂": "ㄔㄥˊ ㄩˇ ㄒㄧㄠˇ ㄒㄩㄝˊ ㄊㄤˊ",
+"學一個成語並造一個句子": "ㄒㄩㄝˊ ㄧ ㄍㄜˋ ㄔㄥˊ ㄩˇ ㄅㄧㄥˋ ㄗㄠˋ ㄧ ㄍㄜˋ ㄐㄩˋ ㄗ˙",
+"故事接龍": "ㄍㄨˋ ㄕˋ ㄐㄧㄝ ㄌㄨㄥˊ",
+"和家人輪流說一句，接成故事": "ㄏㄢˋ ㄐㄧㄚ ㄖㄣˊ ㄌㄨㄣˊ ㄌㄧㄡˊ ㄕㄨㄛ ㄧ ㄐㄩˋ ㄐㄧㄝ ㄔㄥˊ ㄍㄨˋ ㄕˋ",
+"購物清單": "ㄍㄡˋ ㄨˋ ㄑㄧㄥ ㄉㄢ",
+"幫家裡寫好要買的東西清單": "ㄅㄤ ㄐㄧㄚ ㄌㄧˇ ㄒㄧㄝˇ ㄏㄠˇ ㄧㄠˋ ㄇㄞˇ ㄉㄜ˙ ㄉㄨㄥ ㄒㄧ˙ ㄑㄧㄥ ㄉㄢ",
+"英文單字": "ㄧㄥ ㄨㄣˊ ㄉㄢ ㄗˋ",
+"學會三個英文單字說給家人聽": "ㄒㄩㄝˊ ㄏㄨㄟˋ ㄙㄢ ㄍㄜˋ ㄧㄥ ㄨㄣˊ ㄉㄢ ㄗˋ ㄕㄨㄛ ㄍㄟˇ ㄐㄧㄚ ㄖㄣˊ ㄊㄧㄥ",
+"查字典": "ㄔㄚˊ ㄗˋ ㄉㄧㄢˇ",
+"查出三個生字的意思": "ㄔㄚˊ ㄔㄨ ㄙㄢ ㄍㄜˋ ㄕㄥ ㄗˋ ㄉㄜ˙ ㄧˋ ㄙ˙",
+"寫日記": "ㄒㄧㄝˇ ㄖˋ ㄐㄧˋ",
+"寫三句話記下今天的事": "ㄒㄧㄝˇ ㄙㄢ ㄐㄩˋ ㄏㄨㄚˋ ㄐㄧˋ ㄒㄧㄚˋ ㄐㄧㄣ ㄊㄧㄢ ㄉㄜ˙ ㄕˋ",
+"生字賓果": "ㄕㄥ ㄗˋ ㄅㄧㄣ ㄍㄨㄛˇ",
+"用今天的生字和家人玩賓果": "ㄩㄥˋ ㄐㄧㄣ ㄊㄧㄢ ㄉㄜ˙ ㄕㄥ ㄗˋ ㄏㄢˋ ㄐㄧㄚ ㄖㄣˊ ㄨㄢˊ ㄅㄧㄣ ㄍㄨㄛˇ",
+"小主播": "ㄒㄧㄠˇ ㄓㄨˇ ㄅㄛ",
+"看兒童新聞，說出一則重點": "ㄎㄢˋ ㄦˊ ㄊㄨㄥˊ ㄒㄧㄣ ㄨㄣˊ ㄕㄨㄛ ㄔㄨ ㄧ ㄗㄜˊ ㄓㄨㄥˋ ㄉㄧㄢˇ",
+"圖書館尋寶": "ㄊㄨˊ ㄕㄨ ㄍㄨㄢˇ ㄒㄩㄣˊ ㄅㄠˇ",
+"去圖書館借兩本想看的書": "ㄑㄩˋ ㄊㄨˊ ㄕㄨ ㄍㄨㄢˇ ㄐㄧㄝˋ ㄌㄧㄤˇ ㄅㄣˇ ㄒㄧㄤˇ ㄎㄢˋ ㄉㄜ˙ ㄕㄨ",
+"每日閱讀": "ㄇㄟˇ ㄖˋ ㄩㄝˋ ㄉㄨˊ",
+"自己安靜讀書二十分鐘": "ㄗˋ ㄐㄧˇ ㄢ ㄐㄧㄥˋ ㄉㄨˊ ㄕㄨ ㄦˋ ㄕˊ ㄈㄣ ㄓㄨㄥ",
+"閱讀小書卡": "ㄩㄝˋ ㄉㄨˊ ㄒㄧㄠˇ ㄕㄨ ㄎㄚˇ",
+"讀完一本書，做一張心得卡": "ㄉㄨˊ ㄨㄢˊ ㄧ ㄅㄣˇ ㄕㄨ ㄗㄨㄛˋ ㄧ ㄓㄤ ㄒㄧㄣ ㄉㄜˊ ㄎㄚˇ",
+"跳繩": "ㄊㄧㄠˋ ㄕㄥˊ",
+"連續跳繩五十下": "ㄌㄧㄢˊ ㄒㄩˋ ㄊㄧㄠˋ ㄕㄥˊ ㄨˇ ㄕˊ ㄒㄧㄚˋ",
+"拍球": "ㄆㄞ ㄑㄧㄡˊ",
+"原地連續拍球三十下": "ㄩㄢˊ ㄉㄧˋ ㄌㄧㄢˊ ㄒㄩˋ ㄆㄞ ㄑㄧㄡˊ ㄙㄢ ㄕˊ ㄒㄧㄚˋ",
+"伸展操": "ㄕㄣ ㄓㄢˇ ㄘㄠ",
+"做五個伸展動作，各十秒": "ㄗㄨㄛˋ ㄨˇ ㄍㄜˋ ㄕㄣ ㄓㄢˇ ㄉㄨㄥˋ ㄗㄨㄛˋ ㄍㄜˋ ㄕˊ ㄇㄧㄠˇ",
+"跳房子": "ㄊㄧㄠˋ ㄈㄤˊ ㄗ˙",
+"地上畫格子，跳完三回合": "ㄉㄧˋ ㄕㄤˋ ㄏㄨㄚˋ ㄍㄜˊ ㄗ˙ ㄊㄧㄠˋ ㄨㄢˊ ㄙㄢ ㄏㄨㄟˊ ㄏㄜˊ",
+"仰臥起坐": "ㄧㄤˇ ㄨㄛˋ ㄑㄧˇ ㄗㄨㄛˋ",
+"完成二十下仰臥起坐": "ㄨㄢˊ ㄔㄥˊ ㄦˋ ㄕˊ ㄒㄧㄚˋ ㄧㄤˇ ㄨㄛˋ ㄑㄧˇ ㄗㄨㄛˋ",
+"呼拉圈": "ㄏㄨ ㄌㄚ ㄑㄩㄢ",
+"轉呼拉圈三十秒不掉": "ㄓㄨㄢˇ ㄏㄨ ㄌㄚ ㄑㄩㄢ ㄙㄢ ㄕˊ ㄇㄧㄠˇ ㄅㄨˋ ㄉㄧㄠˋ",
+"接球練習": "ㄐㄧㄝ ㄑㄧㄡˊ ㄌㄧㄢˋ ㄒㄧˊ",
+"和家人丟接球二十次不掉": "ㄏㄢˋ ㄐㄧㄚ ㄖㄣˊ ㄉㄧㄡ ㄐㄧㄝ ㄑㄧㄡˊ ㄦˋ ㄕˊ ㄘˋ ㄅㄨˋ ㄉㄧㄠˋ",
+"家庭體能": "ㄐㄧㄚ ㄊㄧㄥˊ ㄊㄧˇ ㄋㄥˊ",
+"開合跳、深蹲、平板撐各一分鐘": "ㄎㄞ ㄏㄜˊ ㄊㄧㄠˋ ㄕㄣ ㄉㄨㄣ ㄆㄧㄥˊ ㄅㄢˇ ㄔㄥ ㄍㄜˋ ㄧ ㄈㄣ ㄓㄨㄥ",
+"健走散步": "ㄐㄧㄢˋ ㄗㄡˇ ㄙㄢˋ ㄅㄨˋ",
+"和家人一起快走十五分鐘": "ㄏㄢˋ ㄐㄧㄚ ㄖㄣˊ ㄧ ㄑㄧˇ ㄎㄨㄞˋ ㄗㄡˇ ㄕˊ ㄨˇ ㄈㄣ ㄓㄨㄥ",
+"騎腳踏車": "ㄑㄧˊ ㄐㄧㄠˇ ㄊㄚˋ ㄔㄜ",
+"在公園騎腳踏車二十分鐘": "ㄗㄞˋ ㄍㄨㄥ ㄩㄢˊ ㄑㄧˊ ㄐㄧㄠˇ ㄊㄚˋ ㄔㄜ ㄦˋ ㄕˊ ㄈㄣ ㄓㄨㄥ",
+"戶外放電": "ㄏㄨˋ ㄨㄞˋ ㄈㄤˋ ㄉㄧㄢˋ",
+"到公園或操場玩三十分鐘": "ㄉㄠˋ ㄍㄨㄥ ㄩㄢˊ ㄏㄨㄛˋ ㄘㄠ ㄔㄤˇ ㄨㄢˊ ㄙㄢ ㄕˊ ㄈㄣ ㄓㄨㄥ",
+"磁鐵探險": "ㄘˊ ㄊㄧㄝˇ ㄊㄢˋ ㄒㄧㄢˇ",
+"找出家中會被磁鐵吸的東西": "ㄓㄠˇ ㄔㄨ ㄐㄧㄚ ㄓㄨㄥ ㄏㄨㄟˋ ㄅㄟˋ ㄘˊ ㄊㄧㄝˇ ㄒㄧ ㄉㄜ˙ ㄉㄨㄥ ㄒㄧ˙",
+"種菜觀察": "ㄓㄨㄥˋ ㄘㄞˋ ㄍㄨㄢ ㄔㄚˊ",
+"種一盆豆苗，每天記錄高度": "ㄓㄨㄥˋ ㄧ ㄆㄣˊ ㄉㄡˋ ㄇㄧㄠˊ ㄇㄟˇ ㄊㄧㄢ ㄐㄧˋ ㄌㄨˋ ㄍㄠ ㄉㄨˋ",
+"月亮日記": "ㄩㄝˋ ㄌㄧㄤˋ ㄖˋ ㄐㄧˋ",
+"連續一週畫下月亮的形狀": "ㄌㄧㄢˊ ㄒㄩˋ ㄧ ㄓㄡ ㄏㄨㄚˋ ㄒㄧㄚˋ ㄩㄝˋ ㄌㄧㄤˋ ㄉㄜ˙ ㄒㄧㄥˊ ㄓㄨㄤˋ",
+"自製彩虹": "ㄗˋ ㄓˋ ㄘㄞˇ ㄏㄨㄥˊ",
+"用水和陽光做出一道彩虹": "ㄩㄥˋ ㄕㄨㄟˇ ㄏㄢˋ ㄧㄤˊ ㄍㄨㄤ ㄗㄨㄛˋ ㄔㄨ ㄧ ㄉㄠˋ ㄘㄞˇ ㄏㄨㄥˊ",
+"紙飛機實驗": "ㄓˇ ㄈㄟ ㄐㄧ ㄕˊ ㄧㄢˋ",
+"摺兩種紙飛機，比誰飛得遠": "ㄓㄜˊ ㄌㄧㄤˇ ㄓㄨㄥˇ ㄓˇ ㄈㄟ ㄐㄧ ㄅㄧˇ ㄕㄟˊ ㄈㄟ ㄉㄜ˙ ㄩㄢˇ",
+"昆蟲觀察": "ㄎㄨㄣ ㄔㄨㄥˊ ㄍㄨㄢ ㄔㄚˊ",
+"用放大鏡觀察並畫下一隻小蟲": "ㄩㄥˋ ㄈㄤˋ ㄉㄚˋ ㄐㄧㄥˋ ㄍㄨㄢ ㄔㄚˊ ㄅㄧㄥˋ ㄏㄨㄚˋ ㄒㄧㄚˋ ㄧ ㄓ ㄒㄧㄠˇ ㄔㄨㄥˊ",
+"浮沉預測": "ㄈㄨˊ ㄔㄣˊ ㄩˋ ㄘㄜˋ",
+"先猜十樣東西會浮或沉再實驗": "ㄒㄧㄢ ㄘㄞ ㄕˊ ㄧㄤˋ ㄉㄨㄥ ㄒㄧ˙ ㄏㄨㄟˋ ㄈㄨˊ ㄏㄨㄛˋ ㄔㄣˊ ㄗㄞˋ ㄕˊ ㄧㄢˋ",
+"冰塊融化": "ㄅㄧㄥ ㄎㄨㄞˋ ㄖㄨㄥˊ ㄏㄨㄚˋ",
+"比較冰塊放在哪裡融得最快": "ㄅㄧˇ ㄐㄧㄠˋ ㄅㄧㄥ ㄎㄨㄞˋ ㄈㄤˋ ㄗㄞˋ ㄋㄚˇ ㄌㄧˇ ㄖㄨㄥˊ ㄉㄜ˙ ㄗㄨㄟˋ ㄎㄨㄞˋ",
+"樹葉收集": "ㄕㄨˋ ㄧㄝˋ ㄕㄡ ㄐㄧˊ",
+"到公園找五種不同形狀的葉子": "ㄉㄠˋ ㄍㄨㄥ ㄩㄢˊ ㄓㄠˇ ㄨˇ ㄓㄨㄥˇ ㄅㄨˋ ㄊㄨㄥˊ ㄒㄧㄥˊ ㄓㄨㄤˋ ㄉㄜ˙ ㄧㄝˋ ㄗ˙",
+"溫度紀錄": "ㄨㄣ ㄉㄨˋ ㄐㄧˋ ㄌㄨˋ",
+"記錄一週氣溫並畫成折線": "ㄐㄧˋ ㄌㄨˋ ㄧ ㄓㄡ ㄑㄧˋ ㄨㄣ ㄅㄧㄥˋ ㄏㄨㄚˋ ㄔㄥˊ ㄓㄜˊ ㄒㄧㄢˋ",
+"火山爆發": "ㄏㄨㄛˇ ㄕㄢ ㄅㄠˋ ㄈㄚ",
+"大人陪同用小蘇打加醋做實驗": "ㄉㄚˋ ㄖㄣˊ ㄆㄟˊ ㄊㄨㄥˊ ㄩㄥˋ ㄒㄧㄠˇ ㄙㄨ ㄉㄚˊ ㄐㄧㄚ ㄘㄨˋ ㄗㄨㄛˋ ㄕˊ ㄧㄢˋ",
+"動物小報告": "ㄉㄨㄥˋ ㄨˋ ㄒㄧㄠˇ ㄅㄠˋ ㄍㄠˋ",
+"選一種動物，查出三個知識": "ㄒㄩㄢˇ ㄧ ㄓㄨㄥˇ ㄉㄨㄥˋ ㄨˋ ㄔㄚˊ ㄔㄨ ㄙㄢ ㄍㄜˋ ㄓ ㄕˊ",
+"說謝謝": "ㄕㄨㄛ ㄒㄧㄝˋ ㄒㄧㄝˋ",
+"對幫助你的人說謝謝和原因": "ㄉㄨㄟˋ ㄅㄤ ㄓㄨˋ ㄋㄧˇ ㄉㄜ˙ ㄖㄣˊ ㄕㄨㄛ ㄒㄧㄝˋ ㄒㄧㄝˋ ㄏㄢˋ ㄩㄢˊ ㄧㄣ",
+"讚美家人": "ㄗㄢˋ ㄇㄟˇ ㄐㄧㄚ ㄖㄣˊ",
+"說出家人的一個具體優點": "ㄕㄨㄛ ㄔㄨ ㄐㄧㄚ ㄖㄣˊ ㄉㄜ˙ ㄧ ㄍㄜˋ ㄐㄩˋ ㄊㄧˇ ㄧㄡ ㄉㄧㄢˇ",
+"心情報告": "ㄒㄧㄣ ㄑㄧㄥˊ ㄅㄠˋ ㄍㄠˋ",
+"說出今天的心情和原因": "ㄕㄨㄛ ㄔㄨ ㄐㄧㄣ ㄊㄧㄢ ㄉㄜ˙ ㄒㄧㄣ ㄑㄧㄥˊ ㄏㄢˋ ㄩㄢˊ ㄧㄣ",
+"冷靜一下": "ㄌㄥˇ ㄐㄧㄥˋ ㄧ ㄒㄧㄚˋ",
+"生氣時先深呼吸五次再說話": "ㄕㄥ ㄑㄧˋ ㄕˊ ㄒㄧㄢ ㄕㄣ ㄏㄨ ㄒㄧ ㄨˇ ㄘˋ ㄗㄞˋ ㄕㄨㄛ ㄏㄨㄚˋ",
+"幫助同學": "ㄅㄤ ㄓㄨˋ ㄊㄨㄥˊ ㄒㄩㄝˊ",
+"在學校幫助一位同學": "ㄗㄞˋ ㄒㄩㄝˊ ㄒㄧㄠˋ ㄅㄤ ㄓㄨˋ ㄧ ㄨㄟˋ ㄊㄨㄥˊ ㄒㄩㄝˊ",
+"說到做到": "ㄕㄨㄛ ㄉㄠˋ ㄗㄨㄛˋ ㄉㄠˋ",
+"答應的事情準時做到": "ㄉㄚ ㄧㄥ˙ ㄉㄜ˙ ㄕˋ ㄑㄧㄥˊ ㄓㄨㄣˇ ㄕˊ ㄗㄨㄛˋ ㄉㄠˋ",
+"問候長輩": "ㄨㄣˋ ㄏㄡˋ ㄓㄤˇ ㄅㄟˋ",
+"打電話問候長輩，聊今天的事": "ㄉㄚˇ ㄉㄧㄢˋ ㄏㄨㄚˋ ㄨㄣˋ ㄏㄡˋ ㄓㄤˇ ㄅㄟˋ ㄌㄧㄠˊ ㄐㄧㄣ ㄊㄧㄢ ㄉㄜ˙ ㄕˋ",
+"主動道歉": "ㄓㄨˇ ㄉㄨㄥˋ ㄉㄠˋ ㄑㄧㄢˋ",
+"做錯事主動說對不起並彌補": "ㄗㄨㄛˋ ㄘㄨㄛˋ ㄕˋ ㄓㄨˇ ㄉㄨㄥˋ ㄕㄨㄛ ㄉㄨㄟˋ ㄅㄨˋ ㄑㄧˇ ㄅㄧㄥˋ ㄇㄧˊ ㄅㄨˇ",
+"感謝卡片": "ㄍㄢˇ ㄒㄧㄝˋ ㄎㄚˇ ㄆㄧㄢˋ",
+"寫卡片向老師或家人說謝謝": "ㄒㄧㄝˇ ㄎㄚˇ ㄆㄧㄢˋ ㄒㄧㄤˋ ㄌㄠˇ ㄕ ㄏㄨㄛˋ ㄐㄧㄚ ㄖㄣˊ ㄕㄨㄛ ㄒㄧㄝˋ ㄒㄧㄝˋ",
+"陪伴家人": "ㄆㄟˊ ㄅㄢˋ ㄐㄧㄚ ㄖㄣˊ",
+"陪弟妹或長輩玩十五分鐘": "ㄆㄟˊ ㄉㄧˋ ㄇㄟˋ ㄏㄨㄛˋ ㄓㄤˇ ㄅㄟˋ ㄨㄢˊ ㄕˊ ㄨˇ ㄈㄣ ㄓㄨㄥ",
+"家庭會議": "ㄐㄧㄚ ㄊㄧㄥˊ ㄏㄨㄟˋ ㄧˋ",
+"在家庭會議說出一個想法": "ㄗㄞˋ ㄐㄧㄚ ㄊㄧㄥˊ ㄏㄨㄟˋ ㄧˋ ㄕㄨㄛ ㄔㄨ ㄧ ㄍㄜˋ ㄒㄧㄤˇ ㄈㄚˇ",
+"愛心分享": "ㄞˋ ㄒㄧㄣ ㄈㄣ ㄒㄧㄤˇ",
+"整理不用的玩具或書送給別人": "ㄓㄥˇ ㄌㄧˇ ㄅㄨˋ ㄩㄥˋ ㄉㄜ˙ ㄨㄢˊ ㄐㄩˋ ㄏㄨㄛˋ ㄕㄨ ㄙㄨㄥˋ ㄍㄟˇ ㄅㄧㄝˊ ㄖㄣˊ",
+"唱給你聽": "ㄔㄤˋ ㄍㄟˇ ㄋㄧˇ ㄊㄧㄥ",
+"學會一首歌唱給家人聽": "ㄒㄩㄝˊ ㄏㄨㄟˋ ㄧ ㄕㄡˇ ㄍㄜ ㄔㄤˋ ㄍㄟˇ ㄐㄧㄚ ㄖㄣˊ ㄊㄧㄥ",
+"故事插畫": "ㄍㄨˋ ㄕˋ ㄔㄚ ㄏㄨㄚˋ",
+"為今天讀的故事畫一張圖": "ㄨㄟˋ ㄐㄧㄣ ㄊㄧㄢ ㄉㄨˊ ㄉㄜ˙ ㄍㄨˋ ㄕˋ ㄏㄨㄚˋ ㄧ ㄓㄤ ㄊㄨˊ",
+"摺紙作品": "ㄓㄜˊ ㄓˇ ㄗㄨㄛˋ ㄆㄧㄣˇ",
+"照教學摺出一個立體作品": "ㄓㄠˋ ㄐㄧㄠˋ ㄒㄩㄝˊ ㄓㄜˊ ㄔㄨ ㄧ ㄍㄜˋ ㄌㄧˋ ㄊㄧˇ ㄗㄨㄛˋ ㄆㄧㄣˇ",
+"樂器練習": "ㄩㄝˋ ㄑㄧˋ ㄌㄧㄢˋ ㄒㄧˊ",
+"練習一首曲子十五分鐘": "ㄌㄧㄢˋ ㄒㄧˊ ㄧ ㄕㄡˇ ㄑㄩˇ ㄗ˙ ㄕˊ ㄨˇ ㄈㄣ ㄓㄨㄥ",
+"黏土角色": "ㄋㄧㄢˊ ㄊㄨˇ ㄐㄩㄝˊ ㄙㄜˋ",
+"用黏土捏出一個故事角色": "ㄩㄥˋ ㄋㄧㄢˊ ㄊㄨˇ ㄋㄧㄝ ㄔㄨ ㄧ ㄍㄜˋ ㄍㄨˋ ㄕˋ ㄐㄩㄝˊ ㄙㄜˋ",
+"積木工程師": "ㄐㄧ ㄇㄨˋ ㄍㄨㄥ ㄔㄥˊ ㄕ",
+"用積木蓋一座有特色的建築": "ㄩㄥˋ ㄐㄧ ㄇㄨˋ ㄍㄞˋ ㄧ ㄗㄨㄛˋ ㄧㄡˇ ㄊㄜˋ ㄙㄜˋ ㄉㄜ˙ ㄐㄧㄢˋ ㄓㄨˊ",
+"舞蹈創作": "ㄨˇ ㄉㄠˇ ㄔㄨㄤˋ ㄗㄨㄛˋ",
+"編一段三十秒的舞蹈表演": "ㄅㄧㄢ ㄧ ㄉㄨㄢˋ ㄙㄢ ㄕˊ ㄇㄧㄠˇ ㄉㄜ˙ ㄨˇ ㄉㄠˇ ㄅㄧㄠˇ ㄧㄢˇ",
+"水果擺盤": "ㄕㄨㄟˇ ㄍㄨㄛˇ ㄅㄞˇ ㄆㄢˊ",
+"大人陪同切水果，排成造型": "ㄉㄚˋ ㄖㄣˊ ㄆㄟˊ ㄊㄨㄥˊ ㄑㄧㄝˋ ㄕㄨㄟˇ ㄍㄨㄛˇ ㄆㄞˊ ㄔㄥˊ ㄗㄠˋ ㄒㄧㄥˊ",
+"回收創作": "ㄏㄨㄟˊ ㄕㄡ ㄔㄨㄤˋ ㄗㄨㄛˋ",
+"用紙盒、瓶罐做一個作品": "ㄩㄥˋ ㄓˇ ㄏㄜˊ ㄆㄧㄥˊ ㄍㄨㄢˋ ㄗㄨㄛˋ ㄧ ㄍㄜˋ ㄗㄨㄛˋ ㄆㄧㄣˇ",
+"四格漫畫": "ㄙˋ ㄍㄜˊ ㄇㄢˋ ㄏㄨㄚˋ",
+"畫一則有開頭和結尾的漫畫": "ㄏㄨㄚˋ ㄧ ㄗㄜˊ ㄧㄡˇ ㄎㄞ ㄊㄡˊ ㄏㄢˋ ㄐㄧㄝˊ ㄨㄟˇ ㄉㄜ˙ ㄇㄢˋ ㄏㄨㄚˋ",
+"自創桌遊": "ㄗˋ ㄔㄨㄤˋ ㄓㄨㄛ ㄧㄡˊ",
+"設計規則並和家人玩一次": "ㄕㄜˋ ㄐㄧˋ ㄍㄨㄟ ㄗㄜˊ ㄅㄧㄥˋ ㄏㄢˋ ㄐㄧㄚ ㄖㄣˊ ㄨㄢˊ ㄧ ㄘˋ",
+"自主": "ㄗˋ ㄓㄨˇ",
+"語文": "ㄩˇ ㄨㄣˊ",
+"運動": "ㄩㄣˋ ㄉㄨㄥˋ",
+"品格": "ㄆㄧㄣˇ ㄍㄜˊ",
+"家務責任": "ㄐㄧㄚ ㄨˋ ㄗㄜˊ ㄖㄣˋ",
+"自我管理": "ㄗˋ ㄨㄛˇ ㄍㄨㄢˇ ㄌㄧˇ",
+"數學邏輯": "ㄕㄨˋ ㄒㄩㄝˊ ㄌㄨㄛˊ ㄐㄧˊ",
+"閱讀寫作": "ㄩㄝˋ ㄉㄨˊ ㄒㄧㄝˇ ㄗㄨㄛˋ",
+"體能運動": "ㄊㄧˇ ㄋㄥˊ ㄩㄣˋ ㄉㄨㄥˋ",
+"科學探究": "ㄎㄜ ㄒㄩㄝˊ ㄊㄢˋ ㄐㄧㄡ",
+"品格情緒": "ㄆㄧㄣˇ ㄍㄜˊ ㄑㄧㄥˊ ㄒㄩˋ",
+"藝術創作": "ㄧˋ ㄕㄨˋ ㄔㄨㄤˋ ㄗㄨㄛˋ"
+};
+const NAME_DICT = (() => { const m = {}; "ㄧ:一伊衣依咿壹揖漪噫醫|ㄧˇ:乙已以矣倚偯椅旖蟻|ㄉㄧㄥ:丁仃叮盯酊釘|ㄑㄧ:七妻柒悽戚淒棲欺萋漆慼槭蹊|ㄋㄞˇ:乃奶氖迺|ㄐㄧㄡˇ:九久灸玖韭酒|ㄌㄧㄠˇ:了瞭|ㄦˋ:二貳|ㄖㄣˊ:人仁壬|ㄦˊ:儿而兒|ㄖㄨˋ:入褥|ㄅㄚ:八巴叭扒芭疤捌笆|ㄐㄧˇ:几己幾戟麂擠|ㄉㄠ:刀叨|ㄉㄧㄠ:刁叼凋彫貂碉雕鯛|ㄌㄧˋ:力立吏利例戾俐栗荔唳笠粒莉痢慄溧蒞厲曆歷勵隸癘鎘壢瀝麗礪礫儷蠣酈欐靂|ㄅㄧˇ:匕比妣沘彼俾筆箄鄙|ㄕˊ:十石拾食時塒實蝕識|ㄅㄨˇ:卜哺捕補|ㄧㄡˋ:又右幼佑侑囿宥柚祐釉誘鼬|ㄙㄢ:三|ㄒㄧㄚˋ:下夏嚇|ㄓㄤˋ:丈仗杖帳脹幛障賬瘴|ㄕㄤˋ:上尚|ㄧㄚ:丫押鴉鴨壓|ㄨㄢˊ:丸汍完玩頑|ㄈㄢˊ:凡帆煩墦樊繁礬|ㄇㄜ˙:么麼|ㄧㄝˇ:也冶野|ㄑㄧˇ:乞杞豈起啟綺|ㄩˊ:于余妤於盂臾俞禺竽娛雩魚愉渝腴萸隅愚榆瑜虞逾漁蝓褕諛餘覦輿歟|ㄨㄤˊ:亡王|ㄨˋ:兀勿戊物悟務晤塢寤誤霧騖|ㄖㄣˋ:刃仞任妊紉衽軔韌飪認|ㄕㄠˊ:勺芍韶|ㄑㄧㄢ:千仟阡牽愆鉛搴遷謙簽騫籤韆|ㄔㄚ:叉插|ㄎㄡˇ:口|ㄊㄨˇ:土吐|ㄕˋ:士氏世仕市示式似事侍室恃拭是柿舐豉逝視勢嗜弒筮試軾飾誓奭適噬螫釋|ㄒㄧˋ:夕系矽係細隙潟戲繫|ㄉㄚˋ:大|ㄋㄩˇ:女|ㄗˇ:子姊籽梓紫滓|ㄐㄧㄝˊ:孑劫杰拮桀訐捷傑結睫節詰截碣竭潔羯|ㄐㄩㄝˊ:孓抉決玨倔崛掘訣厥絕劂獗鴃噱蕨爵譎蹶嚼覺觼攫|ㄘㄨㄣˋ:寸吋|ㄒㄧㄠˇ:小曉篠|ㄧㄡˊ:尢尤由油疣游猶郵猷遊鈾魷|ㄕ:尸失虱屍施師溼獅詩蝨濕|ㄕㄢ:山刪杉姍芟柵珊舢衫跚煽潸縿羶|ㄔㄨㄢ:川穿|ㄍㄨㄥ:工弓公功攻供肱宮恭蚣躬龔|ㄙˋ:巳四寺兕姒泗祀耜嗣肆飼駟|ㄐㄧㄣ:巾今斤金津矜觔筋襟|ㄍㄢˋ:干淦幹榦贛|ㄍㄨㄥˇ:廾汞拱鞏|ㄧˋ:弋刈亦屹佚役抑邑佾易奕帟弈疫羿浥益液異翌軼逸意溢睪義肄裔詣蜴億毅誼劓憶縊翳翼臆鎰繹藝議譯囈懿驛|ㄘㄞˊ:才材財裁纔|ㄔㄡˇ:丑醜|ㄍㄞˋ:丐溉鈣概蓋|ㄅㄨˋ:不布佈步怖埠部簿|ㄓㄨㄥ:中忠盅衷終鍾鐘|ㄈㄥ:丰封風峰烽楓蜂瘋鋒豐|ㄉㄢ:丹耽單擔簞|ㄓ:之支卮汁吱枝泜知肢芝胝祗脂隻梔蜘織|ㄧㄣˇ:尹引蚓飲隱癮|ㄩˇ:予宇羽雨禹圄圉庾敔與語嶼齬|ㄩㄣˊ:云勻昀芸紜耘雲筠|ㄐㄧㄥˇ:井阱景憬璟頸警|ㄏㄨˋ:互戶沍扈瓠楛滬護|ㄨˇ:五午伍武侮捂舞嫵憮鵡|ㄎㄤˋ:亢伉抗炕|ㄕㄣˊ:什神|ㄆㄨ:仆扑噗撲|ㄔㄡˊ:仇惆愁稠酬綢裯儔疇籌躊|ㄖㄥˊ:仍|ㄐㄧㄝˋ:介戒屆芥界疥借誡|ㄗㄜˋ:仄|ㄩㄢˊ:元沅垣爰原員袁援湲園圓源猿緣轅騵|ㄩㄣˇ:允隕|ㄋㄟˋ:內|ㄌㄧㄡˋ:六霤餾|ㄒㄧ:兮汐西吸希析唏奚悉晞淅烯晰犀稀翕溪僖熙熄蜥嘻嬉膝熹羲錫蟋谿譆曦犧|ㄖㄨㄥˇ:冗|ㄒㄩㄥ:凶兄兇匈洶胸|ㄈㄣ:分吩氛芬紛棻|ㄑㄧㄝˋ:切妾怯挈愜鍥竊|ㄍㄡ:勾佝溝鉤|ㄏㄨㄚˋ:化划畫話劃樺|ㄆㄧˇ:匹疋仳痞癖|ㄕㄥ:升生昇牲陞笙甥聲|ㄙㄚˋ:卅颯薩|ㄅㄧㄢˋ:卞弁汴釆便遍辨辮辯變|ㄜˋ:厄呃扼堊軛惡愕鄂萼詻遏餓噩鍔顎鱷|ㄧㄡˇ:友有酉莠牖黝|ㄐㄧˊ:及伋吉即岌汲亟急疾級脊寂棘集嫉戢極楫瘠輯藉籍|ㄈㄢˇ:反返釩|ㄊㄧㄢ:天添|ㄈㄨ:夫伕趺鈇孵敷膚麩|ㄊㄞˋ:太汰泰態|ㄧㄠ:夭吆妖腰邀|ㄎㄨㄥˇ:孔恐|ㄕㄠˇ:少|ㄔˇ:尺呎侈恥齒褫|ㄊㄨㄣˊ:屯豚飩臀|ㄏㄨㄢˋ:幻奐宦患喚換渙煥豢瘓|ㄋㄧㄢˋ:廿念唸|ㄉㄧㄠˋ:弔吊掉釣調|ㄒㄧㄣ:心辛昕欣芯訢新鋅薪馨|ㄍㄜ:戈疙咯哥胳割歌擱鴿|ㄕㄡˇ:手守首|ㄓㄚ:扎吒喳渣|ㄨㄣˊ:文玟紋蚊雯聞|ㄉㄡˋ:斗豆鬥脰逗痘竇|ㄈㄤ:方坊枋芳|ㄖˋ:日|ㄩㄝ:曰約|ㄩㄝˋ:月刖岳玥悅軏越粵閱嶽躍籥|ㄇㄨˋ:木目沐牧苜募睦墓幕慕暮穆|ㄑㄧㄢˋ:欠倩嵌塹歉縴|ㄓˇ:止只旨址芷咫指祉紙衹趾|ㄉㄞˇ:歹逮|ㄨˊ:毋吾吳唔梧無蜈蕪鼯|ㄇㄠˊ:毛矛茅茆髦犛錨|ㄕㄨㄟˇ:水|ㄏㄨㄛˇ:火伙夥|ㄓㄠˇ:爪找沼|ㄈㄨˋ:父付咐阜附訃負赴副婦傅富復腹複賦駙縛賻覆馥|ㄧㄠˊ:爻肴姚堯搖榣瑤遙窯餚謠|ㄆㄧㄢˋ:片騙|ㄧㄚˊ:牙芽蚜崖涯琊衙|ㄋㄧㄡˊ:牛|ㄑㄩㄢˇ:犬畎|ㄅㄧㄥˇ:丙秉柄炳摒稟鉼餅|ㄆㄧ:丕批披紕鈹劈霹|ㄑㄧㄝˇ:且|ㄑㄧㄡ:丘邱秋蚯鞦鰍|ㄓㄨˇ:主拄渚煮囑矚|ㄓㄚˋ:乍柞炸蚱詐搾榨|ㄈㄚˊ:乏伐砝筏罰閥|ㄏㄨ:乎呼忽惚|ㄗㄞˇ:仔宰|ㄊㄚ:他它她牠塌|ㄉㄞˋ:代岱待怠殆玳迨帶袋貸戴黛|ㄌㄧㄥˋ:令另|ㄒㄧㄢ:仙先秈祆掀暹鮮纖|ㄔㄨㄥ:充沖舂憧衝|ㄖㄢˇ:冉染苒|ㄘㄜˋ:冊側廁惻測策|ㄉㄨㄥ:冬咚東鼕|ㄠ:凹|ㄔㄨ:出初齣|ㄊㄨ:凸禿突|ㄎㄢ:刊勘堪戡|ㄐㄧㄚ:加佳茄迦家浹痂袈傢葭嘉豭|ㄅㄠ:包胞苞褒|ㄘㄨㄥ:匆囪樅蔥聰|ㄅㄟˇ:北|ㄗㄚ:匝紮臢|ㄅㄢˋ:半伴扮姅拌絆辦瓣|ㄏㄨㄟˋ:卉彗晦喙惠匯彙會賄誨慧蕙諱燴穢繪|ㄎㄚˇ:卡|ㄓㄢˋ:占佔站棧湛綻暫戰蘸|ㄇㄠˇ:卯泖鉚|ㄑㄩˋ:去趣|ㄎㄜˇ:可坷渴|ㄍㄨˇ:古谷股牯罟骨詁鈷鼓穀轂瞽蠱|ㄓㄠˋ:召兆炤棹詔照罩肇趙櫂|ㄎㄡˋ:叩扣寇釦|ㄙ:司私思斯絲嘶廝撕鷥|ㄆㄛˇ:叵|ㄐㄧㄠˋ:叫教窖較酵轎醮|ㄕˇ:史矢豕使始屎駛|ㄔˋ:叱斥赤翅敕啻飭熾|ㄊㄞˊ:台抬苔跆臺颱檯薹|ㄐㄩˋ:句巨具拒炬苣倨俱距鉅聚劇踞據鋸屨遽颶懼|ㄌㄜˋ:叻垃樂|ㄑㄧㄡˊ:囚求泅酋梂毬球裘|ㄨㄞˋ:外|ㄧㄤ:央泱殃秧鞅鴦|ㄋㄨˊ:奴駑|ㄩㄣˋ:孕慍運熨醞韻蘊|ㄋㄧˊ:尼怩泥倪霓|ㄑㄧㄠˇ:巧愀|ㄗㄨㄛˇ:左佐|ㄆㄧㄥˊ:平坪屏枰瓶萍評憑蘋|ㄏㄨㄥˊ:弘宏泓洪紅虹閎鴻黌|ㄈㄨˊ:弗伏佛孚扶彿怫拂服芙芣俘氟浮匐涪符紼紱幅菔袱福蝠輻|ㄅㄧˋ:必庇陛婢敝畢閉弼愎詖賁痺鉍嗶幣弊碧裨蔽壁篦斃臂薜避璧蹕襞|ㄉㄚˇ:打|ㄖㄥ:扔|ㄉㄢˋ:旦但啖啗淡蛋氮彈憚誕澹|ㄕㄨˋ:朮戍束述恕庶術墅漱數豎樹|ㄅㄣˇ:本苯畚|ㄨㄟˋ:未位味為畏胃尉喂渭慰蔚衛謂褽餵魏|ㄇㄛˋ:末歿沫茉陌秣莫貊寞漠墨默驀|ㄓㄚˊ:札閘|ㄓㄥˋ:正政症幀証諍鄭證|ㄇㄨˇ:母牡姆拇畝|ㄇㄧㄣˊ:民岷|ㄉㄧ:氐低堤隄滴|ㄩㄥˇ:永甬泳俑勇涌恿湧詠蛹擁踴|ㄊㄧㄥ:汀听聽廳|ㄈㄢˋ:氾犯汎泛范梵販飯範|ㄒㄩㄢˊ:玄旋漩璿懸|ㄩˋ:玉聿育芋昱郁堉峪浴域御欲喻寓馭愈毓煜裕遇預嫗獄瘉慾澦禦諭豫燠癒譽鬱籲|ㄍㄨㄚ:瓜刮聒颳|ㄨㄚˇ:瓦|ㄍㄢ:甘杆肝坩柑竿疳尷|ㄩㄥˋ:用|ㄕㄨㄞˇ:甩|ㄊㄧㄢˊ:田恬畋甜填鈿闐|ㄐㄧㄚˇ:甲胛假賈鉀|ㄕㄣ:申伸身呻娠砷深紳莘|ㄅㄞˊ:白|ㄆㄧˊ:皮枇毗疲啤埤陴琵脾鼙|ㄇㄧㄣˇ:皿抿泯敏湣閔愍閩憫|ㄏㄜˊ:禾合何劾和河曷紇郃核盍涸盒荷蚵頜翮闔|ㄒㄩㄝˊ:穴學|ㄔㄥˊ:丞成呈承城乘程誠澄橙懲|ㄉㄧㄡ:丟|ㄆㄧㄥ:乒娉|ㄆㄤ:乓滂|ㄐㄧ:乩肌唧姬屐飢基嵇犄勣畸跡箕嘰畿稽緝機激璣積擊磯績蹟雞譏饑躋羈|ㄍㄣˋ:亙|ㄐㄧㄠ:交姣郊椒焦蛟跤嬌澆膠蕉礁鮫驕|ㄏㄞˋ:亥害氦駭|ㄈㄤˇ:仿倣紡舫訪|ㄒㄧㄡ:休咻修羞脩|ㄓㄨㄥˋ:仲重眾|ㄐㄧㄢˋ:件見建荐健毽腱僭漸劍澗箭賤踐諫餞鍵濺薦艦鑑鑒|ㄧㄤˇ:仰氧養癢|ㄈㄣˋ:份忿憤奮糞|ㄑㄧˋ:企汽迄泣契砌氣訖棄器憩磧|ㄍㄨㄤ:光洸胱|ㄑㄩㄢˊ:全佺泉拳荃痊詮蜷銓踡權|ㄍㄨㄥˋ:共貢|ㄗㄞˋ:再在載|ㄅㄧㄥ:冰兵|ㄌㄧㄝˋ:列劣冽洌烈捩裂獵鬣|ㄒㄧㄥˊ:刑行形邢型陘硎|ㄨㄣˇ:刎吻抆紊穩|ㄎㄨㄤ:匡劻框筐|ㄐㄧㄤˋ:匠降絳彊醬|ㄧㄣˋ:印胤|ㄨㄟˊ:危圩韋桅唯帷惟圍幃微違維濰薇闈巍|ㄊㄨㄥˊ:同彤桐童僮銅潼瞳|ㄒㄩ:吁戌胥訏虛須頊需噓墟鬚|ㄍㄜˋ:各個箇鉻|ㄒㄧㄤˋ:向巷象項像橡嚮|ㄇㄧㄥˊ:名明冥茗暝銘鳴瞑螟|ㄔ:吃蚩笞喫嗤痴癡魑|ㄏㄡˋ:后厚後候逅堠鱟|ㄧㄣ:因姻音殷氤茵陰慇蔭|ㄏㄨㄟˊ:回茴迴蛔|ㄐㄧㄢˇ:囝柬剪揀減筧儉撿檢瞼簡繭鹼|ㄓㄣˋ:圳甽振朕陣賑震鴆鎮|ㄉㄧˋ:地弟帝娣第棣蒂遞締諦|ㄍㄨㄟ:圭皈珪規傀瑰閨龜鮭歸|ㄨ:圬汙污巫屋烏嗚誣鎢|ㄧˊ:圯夷沂迆宜怡咦姨迤栘胰訑痍移貽飴疑儀遺頤彝|ㄙㄨˋ:夙素宿速粟肅訴嗉塑溯簌|ㄉㄨㄛ:多咄|ㄎㄨㄚ:夸誇|ㄨㄤˋ:妄忘旺望|ㄐㄧㄢ:奸尖肩姦兼堅湔菅間煎監箋緘縑艱殲韉|ㄈㄟ:妃非飛啡扉菲霏|ㄏㄠˇ:好郝|ㄖㄨˊ:如茹儒嚅孺濡燸蠕|ㄕㄨㄛˋ:妁朔碩爍鑠|ㄗˋ:字自恣漬|ㄘㄨㄣˊ:存|ㄓㄞˊ:宅|ㄢ:安氨庵菴鞍諳鵪|ㄓㄡ:州舟周洲粥週|ㄅㄧㄥˋ:并並併病|ㄋㄧㄢˊ:年黏|ㄔˊ:弛池持匙馳墀踟遲|ㄇㄤˊ:忙杗芒氓盲茫|ㄘㄨㄣˇ:忖|ㄖㄨㄥˊ:戎容絨溶榕榮熔蓉融嶸鎔|ㄎㄤˊ:扛|ㄊㄨㄛ:托拖託脫|ㄕㄡ:收|ㄗㄠˇ:早蚤棗澡藻|ㄒㄩㄣˊ:旬巡洵荀尋循詢馴潯|ㄒㄩˋ:旭序卹恤洫敘勗酗婿絮煦緒蓄續|ㄑㄩ:曲屈區蛆蛐嶇趨軀麴驅|ㄧㄝˋ:曳夜頁腋業葉曄謁鄴靨|ㄒㄧㄡˇ:朽|ㄆㄨˇ:朴圃埔浦普溥樸譜蹼|ㄓㄨ:朱侏株珠茱硃蛛誅跦銖諸豬|ㄉㄨㄛˇ:朵躲綞|ㄘˋ:次伺刺賜|ㄘˇ:此|ㄙˇ:死|ㄖㄨˇ:汝乳辱|ㄏㄢˋ:汗旱悍捍焊漢銲憾撼翰頷瀚|ㄐㄧㄤ:江姜將僵漿薑疆韁|ㄕㄢˋ:汕疝扇訕善擅膳繕贍鱔|ㄒㄩㄣˋ:汛迅徇殉訊訓巽遜潠蕈|ㄏㄨㄟ:灰恢虺揮暉詼輝麾徽|ㄇㄡˊ:牟眸謀繆|ㄆㄧㄣˋ:牝聘|ㄅㄞˇ:百佰擺襬|ㄓㄨˊ:竹竺逐築燭躅|ㄇㄧˇ:米羋弭敉|ㄇㄧˋ:糸汨泌祕秘密覓蜜冪謐|ㄈㄡˇ:缶否|ㄧㄤˊ:羊佯徉洋烊揚陽暘楊煬瘍鍚颺|ㄌㄠˇ:老佬姥潦|ㄎㄠˇ:考拷烤|ㄌㄟˇ:耒磊儡蕾壘|ㄦˇ:耳洱爾餌邇|ㄖㄡˋ:肉|ㄌㄜ:肋|ㄔㄣˊ:臣忱沉辰宸晨陳塵諶|ㄓˋ:至志制治炙峙致秩痔窒智痣蛭稚置輊雉滯製誌幟摯緻櫛擲躓|ㄐㄧㄡˋ:臼咎疚柩救就廄舅舊|ㄕㄜˊ:舌蛇|ㄔㄨㄢˇ:舛喘|ㄍㄣˇ:艮|ㄙㄜˋ:色圾嗇瑟澀穡|ㄞˋ:艾愛隘閡曖璦礙|ㄔㄨㄥˊ:虫崇蟲|ㄒㄩㄝˋ:血|ㄔㄨㄢˋ:串釧|ㄏㄥ:亨哼|ㄓㄨˋ:住佇助杼注柱祝蛀筑著註貯箸駐鑄|ㄊㄨㄛˊ:佗沱陀跎馱駝鴕|ㄋㄧㄥˋ:佞濘|ㄍㄨ:估咕呱姑孤沽蛄菰辜鴣|ㄍㄚ:伽呷嘎|ㄉㄧㄢˋ:佃店玷惦奠殿電墊澱靛|ㄩㄥ:佣邕庸傭雍慵鄘壅臃|ㄗㄨㄛˋ:作坐座祚做|ㄋㄧˇ:你妳旎擬|ㄅㄛˊ:伯帛勃柏亳脖舶博渤搏鈸鉑箔膊駁蔔|ㄌㄧㄥˊ:伶泠昤玲苓凌羚翎聆蛉陵菱鈴零綾蔆鴒齡櫺靈|ㄉㄨㄟˋ:兌隊碓對|ㄎㄜˋ:克刻剋客恪溘緙課|ㄇㄧㄢˇ:免沔勉娩偭冕湎緬澠|ㄌㄥˇ:冷|ㄅㄧㄝˊ:別|ㄆㄢˋ:判拚叛盼畔|ㄆㄠˊ:刨咆庖匏袍|ㄋㄨˇ:努弩|ㄑㄩˊ:劬渠璩瞿衢|ㄒㄧㄚˊ:匣狎俠柙峽狹暇瑕遐轄霞黠|ㄌㄨㄢˇ:卵|ㄌㄧㄣˋ:吝賃藺躪|ㄎㄥ:吭坑阬鏗|ㄊㄨㄣ:吞|ㄅㄚ˙:吧|ㄉㄞ:呆|ㄌㄩˇ:呂侶旅屢膂履鋁縷褸|ㄐㄩㄣ:君均軍菌鈞|ㄍㄠˋ:告誥|ㄔㄨㄟ:吹炊|ㄕㄨㄣˇ:吮|ㄔㄠˇ:吵炒|ㄋㄚˋ:吶那娜納捺鈉|ㄈㄟˋ:吠沸肺芾屝費痱廢|ㄏㄡˇ:吼|ㄧㄚ˙:呀|ㄏㄢˊ:含函涵寒韓|ㄧㄣˊ:吟垠寅淫夤鄞銀霪|ㄎㄨㄣˋ:困睏|ㄉㄨㄣˋ:囤沌盾鈍遁頓燉|ㄏㄨˊ:囫弧狐胡斛壺湖瑚葫糊蝴鵠鬍|ㄊㄢ:坍貪攤灘癱|ㄎㄢˇ:坎侃砍檻|ㄏㄨㄞˋ:坏壞|ㄑㄧˊ:圻岐其奇歧祁俟祈祇耆崎淇畦期棋琪琦祺旗齊錡臍騎麒鰭|ㄓㄨㄤˋ:壯狀撞|ㄐㄧㄚˊ:夾戛莢頰|ㄓㄨㄤ:妝莊裝樁|ㄉㄨˋ:妒杜肚度渡鍍蠹|ㄈㄤˊ:妨防房肪|ㄋㄧㄡ:妞|ㄇㄧㄠˋ:妙廟|ㄧㄢˊ:妍言岩延沿炎研筵閻檐顏簷嚴巖鹽|ㄐㄧˋ:妓忌技季芰既洎紀計記寄悸祭暨際稷冀劑髻濟薊覬薺繼霽驥|ㄊㄨㄛˇ:妥橢|ㄒㄧㄠˋ:孝肖效校笑傚詨嘯|ㄗ:孜咨姿玆茲淄孳滋訾資貲緇輜諮錙髭|ㄅㄟˋ:孛貝邶背倍悖狽被備焙蓓輩鋇憊|ㄙㄨㄥˋ:宋送訟頌誦|ㄍㄚˋ:尬|ㄐㄩˊ:局侷桔菊跼橘|ㄆㄧˋ:屁媲睥辟僻譬闢|ㄋㄧㄠˋ:尿|ㄨㄟˇ:尾委洧娓偽偉猥痿葦緯諉鮪|ㄘㄣˊ:岑涔|ㄔㄚˋ:岔差詫|ㄔㄨㄤˊ:床幢|ㄊㄧㄥˊ:廷亭庭停婷蜓霆|ㄋㄨㄥˋ:弄|ㄆㄤˊ:彷旁徬螃龐|ㄖㄣˇ:忍荏稔|ㄎㄨㄞˋ:快塊筷儈膾|ㄋㄧㄡˇ:忸扭紐鈕|ㄙㄨㄥ:忪松崧淞嵩鬆|ㄨㄛˇ:我|ㄔㄠ:抄超鈔勦|ㄉㄡˇ:抖枓蚪陡|ㄅㄚˇ:把靶|ㄅㄢ:扳班般斑搬頒瘢|ㄕㄨ:抒叔書梳殊倏淑疏舒菽樞蔬輸橾|ㄔㄜˇ:扯|ㄓㄜˊ:折哲摺輒謫轍|ㄊㄡˊ:投骰頭|ㄓㄨㄚ:抓|ㄍㄞˇ:改|ㄧㄡ:攸幽悠憂優|ㄍㄥˋ:更|ㄌㄧˇ:李里俚娌浬理裡鋰澧禮鯉醴邐|ㄒㄧㄥˋ:杏姓幸性倖悻興|ㄘㄨㄣ:村皴|ㄍㄤ:杠肛岡缸剛釭綱鋼|ㄅㄧㄠ:杓彪標膘鏢驃鑣|ㄇㄟˇ:每美鎂|ㄕㄚ:沙剎砂紗殺莎煞裟鯊|ㄑㄧㄣˋ:沁撳|ㄕㄣˇ:沈哂審嬸瀋|ㄆㄟˋ:沛佩珮配轡|ㄨㄤ:汪|ㄇㄟˊ:沒枚玫眉梅莓媒湄楣煤霉黴|ㄨㄛˋ:沃臥握渥斡擭齷|ㄈㄣˊ:汾焚墳|ㄏㄤˋ:沆|ㄨㄣˋ:汶問|ㄗㄠˋ:灶皂造噪燥譟躁|ㄓㄨㄛˊ:灼卓斫茁酌啄濁擢濯鐲|ㄗㄞ:災哉栽|ㄌㄠˊ:牢勞嘮癆|ㄉㄧˊ:狄迪笛荻嘀嫡滌翟敵鏑|ㄎㄨㄤˊ:狂誑|ㄈㄨˇ:甫府斧俯釜腑腐輔撫頫|ㄋㄢˊ:男南喃楠難|ㄉㄧㄢ:甸滇顛巔癲|ㄒㄧㄡˋ:秀岫袖嗅溴繡鏽|ㄐㄧㄡ:究糾赳啾揪鳩|ㄏㄢˇ:罕喊|ㄏㄨㄤ:肓荒慌|ㄓㄡˇ:肘帚|ㄌㄧㄤˊ:良梁涼粱樑糧|ㄐㄧㄠˇ:角狡皎絞剿腳僥鉸餃矯繳攪|ㄗㄡˇ:走|ㄗㄨˊ:足卒族鏃|ㄔㄜ:車|ㄩ:迂紆淤瘀|ㄒㄧㄝˊ:邪協挾脅偕斜勰鞋頡諧擷攜|ㄅㄤ:邦梆幫|ㄖㄨㄢˇ:阮軟|ㄅㄢˇ:阪板版舨鈑闆|ㄍㄨㄞ:乖摑|ㄒㄧㄝ:些楔歇蠍|ㄧㄚˋ:亞軋訝氬|ㄒㄧㄤˇ:享想餉響饗|ㄐㄧㄥ:京涇荊旌莖晶菁睛粳經兢精鯨驚|ㄌㄞˊ:來徠萊|ㄊㄧㄠ:佻挑|ㄌㄨㄣˊ:侖倫崙淪綸輪|ㄊㄨˋ:兔|ㄌㄧㄤˇ:兩魎|ㄉㄧㄢˇ:典碘點|ㄑㄩㄢˋ:券勸|ㄕㄨㄚ:刷|ㄉㄠˋ:到倒悼盜道稻燾|ㄉㄨㄛˋ:剁舵惰跺墮|ㄅㄟ:卑杯陂盃悲揹碑|ㄍㄨㄚˋ:卦挂掛褂|ㄐㄩㄢˇ:卷捲|ㄒㄧㄝˋ:卸泄洩屑械紲榭懈燮褻謝邂瀉蟹|ㄑㄩˇ:取娶齲|ㄕㄡˋ:受狩售授壽綬瘦獸|ㄏㄜ:呵喝訶|ㄎㄚ:咖喀|ㄆㄟ:呸胚|ㄐㄩˇ:咀沮矩莒舉齟|ㄓㄡˋ:咒宙冑紂胄晝皺縐籀驟|ㄋㄠˊ:呶撓蟯鐃|ㄋㄜ˙:呢|ㄗㄚˇ:咋|ㄇㄧㄥˋ:命|ㄍㄨˋ:固故雇僱錮顧|ㄆㄛ:坡泊頗潑|ㄊㄢˇ:坦袒毯|ㄎㄨㄣ:坤昆崑焜琨髡錕|ㄔㄜˋ:坼掣徹撤澈|ㄈㄥˋ:奉俸鳳縫|ㄋㄞˋ:奈耐|ㄧㄢˇ:奄兗衍偃掩眼郾演縯儼鼴魘|ㄅㄣ:奔|ㄇㄟˋ:妹沬昧袂媚寐魅|ㄋㄧ:妮|ㄐㄧㄝˇ:姐解|ㄓㄡˊ:妯軸|ㄇㄥˋ:孟夢|ㄗㄨㄥ:宗棕蹤鬃|ㄉㄧㄥˋ:定訂錠|ㄍㄨㄢ:官冠倌棺關鰥觀|ㄨㄢˇ:宛挽婉惋晚皖碗綰輓|ㄐㄩ:居拘狙疽砠掬駒鞠|ㄢˋ:岸按案暗黯|ㄌㄧㄢˊ:帘連廉奩漣憐蓮濂聯簾鐮鰱|ㄊㄧㄝ:帖貼|ㄆㄚˋ:帕怕|ㄊㄤˇ:帑倘淌躺儻|ㄍㄥ:庚耕賡羹|ㄉㄧˇ:底抵邸柢牴砥詆|ㄒㄧㄢˊ:弦咸啣涎絃舷閑閒嫌銜嫻賢鹹|ㄨㄤˇ:往枉罔惘網輞魍|ㄓㄥ:征怔爭崢掙猙睜箏蒸徵錚鯖癥|ㄊㄧㄢˇ:忝腆舔靦|ㄧㄤˋ:怏恙漾樣|ㄔㄨˋ:怵畜絀處歜黜觸矗|ㄍㄨㄞˋ:怪|ㄉㄚˊ:怛答達靼躂韃|ㄏㄨㄛˋ:或貨惑禍霍濩獲穫|ㄑㄧㄤ:戕羌腔嗆槍鎗鏘|ㄙㄨㄛˇ:所索瑣鎖|ㄌㄚ:拉邋|ㄇㄛˇ:抹|ㄓㄠ:招昭釗啁|ㄊㄨㄛˋ:拓柝唾|ㄅㄚˊ:拔跋|ㄆㄠ:拋|ㄋㄧㄢ:拈|ㄆㄥ:抨砰烹澎|ㄔㄡ:抽|ㄍㄨㄞˇ:拐枴|ㄓㄨㄛ:拙捉桌涿|ㄆㄞ:拍|ㄅㄠˋ:抱豹報鉋暴鮑爆鑤|ㄠˇ:拗媼襖|ㄔㄞ:拆釵|ㄌㄧㄣ:拎|ㄈㄤˋ:放|ㄒㄧˊ:昔席息惜習媳蓆檄襲|ㄔㄤ:昌倀娼猖鯧|ㄤˊ:昂|ㄏㄨㄣ:昏婚葷|ㄏㄠˋ:昊浩耗皓號鄗鎬顥|ㄆㄥˊ:朋彭棚硼蓬膨篷鵬|ㄏㄤˊ:杭航|ㄓㄣˇ:枕疹診|ㄍㄨㄛˇ:果猓裹槨|ㄧㄠˇ:杳咬窈舀|ㄆㄚˊ:杷爬琶|ㄌㄧㄣˊ:林淋琳痳鄰燐璘遴霖磷臨轔鱗麟|ㄔㄨˇ:杵楮楚褚儲礎|ㄇㄧㄠˇ:杪眇秒渺緲藐邈|ㄍㄠˇ:杲搞槁稿縞|ㄓㄢ:沾詹霑氈瞻譫|ㄅㄛ:波玻剝缽菠撥播|ㄈㄚˇ:法髮|ㄎㄨㄤˋ:況眶壙曠礦|ㄆㄠˋ:泡炮皰砲|ㄅㄚˋ:爸耙罷霸壩灞|ㄍㄡˇ:狗枸苟|ㄉㄜ˙:的|ㄓˊ:直姪值執植殖摭質職躑|ㄕㄜˋ:社射涉設赦歙懾攝麝|ㄎㄨㄥ:空倥崆硿|ㄑㄩㄥˊ:穹窮瓊|ㄓㄜˇ:者赭褶|ㄈㄟˊ:肥腓|ㄓㄨㄣ:肫諄|ㄎㄣˇ:肯啃墾懇齦|ㄕㄜˇ:舍捨|ㄑㄧㄣˊ:芹秦琴勤禽噙擒|ㄏㄨㄚ:花嘩|ㄏㄨˇ:虎唬琥|ㄅㄧㄠˇ:表婊錶|ㄧㄥˊ:迎盈塋楹熒瑩嬴縈螢營瀛蠅贏|ㄐㄧㄣˋ:近勁晉浸進禁噤縉燼覲|ㄕㄠˋ:邵哨紹|ㄘㄞˇ:采彩採睬綵踩|ㄔㄤˊ:長常徜萇腸嘗嫦裳償嚐|ㄇㄣˊ:門捫|ㄚ:阿|ㄗㄨˇ:阻俎祖組詛|ㄓㄨㄟ:隹追錐|ㄑㄧㄥ:青卿氫清傾蜻輕|ㄌㄧㄤˋ:亮晾量諒輛|ㄒㄧㄣˋ:信釁|ㄑㄧㄣ:侵欽嶔親|ㄏㄡˊ:侯喉猴篌|ㄑㄧㄠˋ:俏峭誚撬鞘竅翹譙|ㄅㄠˇ:保堡葆飽褓寶|ㄘㄨˋ:促醋簇蹙蹴|ㄐㄩㄣˋ:俊峻浚郡竣濬駿|ㄙㄨˊ:俗|ㄜˊ:俄娥峨訛蛾額鵝|ㄇㄠˋ:冒耄茂帽貿瑁貌懋|ㄊㄧˋ:剃悌涕屜惕逖替嚏|ㄒㄩㄝ:削靴薛|ㄑㄧㄢˊ:前虔乾鈐鉗箝潛錢黔|ㄌㄚˊ:剌|ㄗㄜˊ:則笮責嘖擇澤|ㄆㄨˊ:匍脯莆菩葡僕蒲璞濮|ㄑㄩㄝˋ:卻雀榷確闋闕鵲|ㄞ:哀哎唉埃挨噯|ㄎㄜˊ:咳殼|ㄨㄚ˙:哇|ㄧㄢˋ:咽彥唁宴晏堰焰硯雁厭燕燄諺嚥贗饜驗艷釅豔|ㄇㄧ:咪瞇|ㄆㄧㄣˇ:品|ㄏㄨㄥˇ:哄|ㄏㄚ:哈|ㄗㄢˊ:咱|ㄇㄧㄝ:咩|ㄌㄧㄝˇ:咧|ㄔㄨㄟˊ:垂捶椎陲槌箠錘鎚|ㄍㄡˋ:垢夠媾搆詬雊構遘購|ㄎㄨㄚˇ:垮|ㄍㄞ:垓該賅|ㄗㄡˋ:奏揍|ㄎㄨㄟˊ:奎揆逵葵睽魁夔|ㄆㄧㄣ:姘拼|ㄨㄚˊ:娃|ㄨㄟ:威偎萎逶煨|ㄏㄞˊ:孩骸還|ㄒㄩㄢ:宣軒喧暄萱諼|ㄉㄨㄥˋ:峒恫洞凍胴動棟湩|ㄕㄨㄞˋ:帥蟀|ㄒㄧㄤˊ:庠祥翔詳|ㄏㄣˇ:很狠|ㄏㄨㄞˊ:徊淮槐踝懷|ㄌㄩˋ:律率氯綠慮濾|ㄋㄨˋ:怒|ㄗㄣˇ:怎|ㄩㄢˋ:怨苑院媛愿願|ㄏㄨㄤˇ:恍晃幌謊|ㄑㄧㄚˋ:恰洽|ㄏㄣˋ:恨|ㄏㄥˊ:恆桁橫衡|ㄅㄧㄢˇ:扁匾貶褊|ㄅㄞˋ:拜敗|ㄨㄚ:挖媧蛙窪|ㄓㄨㄞ:拽|ㄓㄥˇ:拯整|ㄎㄨㄛˋ:括蛞廓闊擴|ㄕㄨㄢ:拴閂栓|ㄔㄨㄣ:春|ㄧㄥˋ:映硬|ㄒㄧㄥ:星惺猩腥|ㄗㄨㄛˊ:昨琢|ㄖㄡˊ:柔揉蹂鞣|ㄇㄡˇ:某|ㄐㄧㄚˋ:架嫁價稼駕|ㄎㄨ:枯哭窟骷|ㄎㄜ:柯科苛棵軻嗑稞窠瞌磕蝌顆髁|ㄔㄚˊ:查茶搽察|ㄌㄧㄡˇ:柳|ㄨㄞ:歪|ㄉㄨㄢˋ:段緞鍛斷|ㄉㄨˊ:毒獨瀆櫝牘犢讀髑黷|ㄌㄧㄡˊ:流琉留硫榴遛劉瘤瀏|ㄒㄧˇ:洗徙喜禧璽|ㄏㄨㄛˊ:活|ㄆㄞˋ:派湃|ㄌㄨㄛˋ:洛珞絡落漯犖雒駱|ㄅㄥˋ:泵迸蹦|ㄏㄨㄢˊ:洹桓寰澴環鍰|ㄊㄠˊ:洮桃逃啕淘陶萄檮|ㄒㄩㄢˋ:炫眩渲絢鉉|ㄐㄩㄥˇ:炯迥窘|ㄊㄢˋ:炭探嘆碳歎|ㄓㄣ:珍貞真砧針偵斟楨榛甄禎箴臻|ㄆㄛˋ:珀迫破釙粕魄|ㄕㄣˋ:甚脤腎慎蜃滲|ㄅㄥˊ:甭|ㄔㄣˋ:疢趁櫬襯讖|ㄍㄨㄟˇ:癸軌鬼晷詭|ㄐㄧㄝ:皆接揭街階嗟|ㄏㄨㄤˊ:皇凰徨惶湟隍黃煌遑篁蝗璜磺簧韹|ㄆㄣˊ:盆|ㄕㄥˇ:省|ㄉㄨㄣˇ:盹躉|ㄒㄧㄤ:相香廂湘鄉箱襄瓖鑲|ㄎㄢˋ:看崁瞰|ㄕㄨㄚˇ:耍|ㄉㄨㄢ:耑端|ㄧㄝˊ:耶爺|ㄆㄤˋ:胖|ㄊㄞ:胎|ㄋㄧㄥˊ:苧寧凝嚀擰獰檸|ㄎㄨˇ:苦|ㄖㄨㄛˋ:若弱偌篛鶸|ㄇㄧㄠˊ:苗描瞄|ㄧㄥ:英瑛嬰應膺嚶罌櫻瓔鶯纓鷹鸚|ㄋㄩㄝˋ:虐瘧|ㄇㄥˊ:虻萌盟蒙甍濛朦檬矇|ㄧㄠˋ:要曜藥耀鷂鑰|ㄆㄚ:趴啪葩|ㄊㄧㄠˊ:迢條蜩鯈|ㄉㄧㄝˊ:迭喋絰耋牒碟蝶諜疊|ㄌㄤˊ:郎狼琅廊榔瑯螂|ㄒㄧㄢˋ:限峴現莧陷羨腺蜆僩線憲縣餡獻霰|ㄌㄡˋ:陋漏瘺鏤|ㄇㄧㄢˋ:面麵|ㄍㄜˊ:革格鬲葛隔膈閣閤骼|ㄐㄩㄢˋ:倦狷眷絹雋|ㄌㄧㄚˇ:倆|ㄇㄣ˙:們|ㄢˇ:俺銨|ㄔㄤˋ:倡唱悵暢|ㄆㄞˊ:俳徘排牌|ㄨㄛ:倭渦萵窩蝸撾|ㄘㄤ:倉傖滄蒼艙|ㄩㄢ:冤淵鳶鴛|ㄓㄨㄥˇ:冢塚腫種踵|ㄓㄨㄣˇ:准準|ㄆㄡ:剖|ㄨㄢ:剜蜿豌彎灣|ㄊㄧ:剔梯踢|ㄈㄟˇ:匪斐翡誹|ㄘㄨㄛˋ:厝挫措銼錯|ㄙㄡˇ:叟嗾擻藪|ㄊㄤˊ:唐堂棠塘搪瑭膛糖螳醣|ㄧㄛ:唷喲|ㄙㄨㄛ:唆娑梭蓑簑縮|ㄌㄧ:哩|ㄒㄧㄠ:哮宵消梟逍硝嘐銷霄蕭簫瀟囂驍|ㄋㄚˇ:哪|ㄛˊ:哦|ㄔㄨㄣˊ:唇純淳脣醇鶉|ㄍㄥˇ:哽埂耿梗|ㄇㄞˊ:埋霾|ㄊㄠˋ:套|ㄗㄤˋ:奘葬臟|ㄋㄧㄤˊ:娘孃|ㄐㄩㄢ:娟捐涓鵑鐫|ㄙㄨㄣ:孫飧蓀|ㄇㄢˇ:屘滿|ㄓㄢˇ:展斬盞嶄輾|ㄉㄠˇ:島搗導蹈禱|ㄎㄨˋ:庫酷褲|ㄊㄨˊ:徒屠荼途菟塗圖酴|ㄐㄧㄥˋ:徑淨逕竟痙敬靖境靜鏡競|ㄒㄩˊ:徐|ㄣ:恩|ㄑㄧㄠ:悄敲橇鍬蹺|ㄙㄨㄥˇ:悚慫聳|ㄏㄨㄟˇ:悔毀燬|ㄋㄚˊ:拿|ㄕㄠ:捎梢稍燒|ㄎㄨㄣˇ:捆梱綑|ㄋㄧㄝ:捏|ㄊㄧㄥˇ:挺梃艇|ㄋㄨㄛˊ:挪|ㄌㄧㄠˋ:料廖|ㄕㄞˋ:晒曬|ㄕㄤˇ:晌賞|ㄒㄩㄢˇ:晅選癬|ㄔㄠˊ:晁巢朝嘲潮|ㄌㄤˇ:朗|ㄍㄣ:根跟|ㄍㄨㄟˋ:桂貴跪匱劊檜櫃鱖|ㄒㄩˇ:栩許|ㄙㄤ:桑|ㄔㄞˊ:柴豺儕齜|ㄌㄤˋ:浪|ㄏㄞˇ:海|ㄓㄜˋ:浙這蔗鷓|ㄋㄧㄢˇ:涊捻撚碾輦攆|ㄋㄧㄝˋ:涅臬聶鎳孽囁齧躡鑷|ㄏㄨㄥ:烘薨轟|ㄌㄠˋ:烙酪|ㄉㄧㄝ:爹跌|ㄊㄜˋ:特慝|ㄌㄧˊ:狸梨犁琍喱蜊漓貍璃黎罹釐離蠡籬驪|ㄊㄥˊ:疼滕謄藤騰籐|ㄉㄢˇ:疸撢膽|ㄍㄠ:皋羔高膏篙糕|ㄤˋ:盎|ㄇㄧㄢˊ:眠棉綿|ㄓㄚˇ:眨砟|ㄗㄚˊ:砸偺雜|ㄅㄧㄢ:砭編蝙鞭邊|ㄘˊ:祠茨瓷詞慈磁雌辭|ㄙㄨㄟˋ:祟歲碎遂誶隧燧穗邃|ㄔㄥˋ:秤|ㄗㄨ:租|ㄓㄞˇ:窄|ㄈㄣˇ:粉|ㄑㄩㄝ:缺|ㄨㄥ:翁嗡|ㄧㄢ:胭淹焉湮腌菸煙嫣醃|ㄘㄨㄟˋ:脆悴淬萃瘁粹翠|ㄇㄞˋ:脈麥賣邁|ㄋㄥˊ:能|ㄆㄧㄢˊ:胼駢|ㄎㄨㄚˋ:胯跨|ㄔㄡˋ:臭|ㄔㄨˊ:芻除廚鋤雛櫥躇|ㄖㄨㄥ:茸|ㄘㄠˇ:草|ㄅㄤˋ:蚌傍棒磅謗鎊|ㄕㄨㄞ:衰摔|ㄊㄠˇ:討|ㄏㄨㄥˋ:訌鬨|ㄋㄧˋ:逆匿溺睨暱膩|ㄇㄧˊ:迷彌糜謎麋靡瀰|ㄊㄨㄟˋ:退蛻褪|ㄧㄥˇ:郢影穎|ㄕㄢˇ:閃陝|ㄇㄚˇ:馬瑪碼螞|ㄡˇ:偶嘔耦藕|ㄊㄡ:偷|ㄆㄧㄢ:偏篇翩|ㄉㄡ:兜都|ㄌㄟ:勒|ㄘㄢ:參餐|ㄇㄢˋ:曼幔慢漫蔓縵鏝|ㄕㄤ:商傷殤觴|ㄌㄚ˙:啦|ㄧㄚˇ:啞雅|ㄚ˙:啊|ㄔㄨㄞˋ:啜踹|ㄑㄩㄢ:圈|ㄍㄨㄛˊ:國幗|ㄉㄨㄟ:堆|ㄉㄨˇ:堵睹賭篤|ㄆㄟˊ:培陪裴賠|ㄕㄜ:奢賒|ㄌㄡˊ:婁嘍樓螻髏|ㄌㄢˊ:婪嵐闌藍攔瀾籃襤斕欄蘭籣|ㄜ:婀|ㄆㄛˊ:婆鄱|ㄕㄨˊ:孰塾熟贖|ㄓㄨㄢ:專磚顓|ㄅㄥ:崩|ㄘㄨㄟ:崔催摧|ㄒㄧㄠˊ:崤淆|ㄍㄤˇ:崗港|ㄎㄤ:康慷糠|ㄓㄤ:張章彰漳獐樟璋蟑|ㄑㄧㄤˊ:強檣牆薔|ㄅㄧㄣ:彬賓儐濱豳檳瀕繽|ㄉㄜˊ:得德|ㄘㄨㄥˊ:從淙叢|ㄋㄧㄣˊ:您|ㄑㄧㄥˊ:情晴擎檠|ㄉㄨㄣ:惇敦墩噸蹲|ㄌㄩㄝˋ:掠略|ㄎㄨㄥˋ:控|ㄧㄝ:掖暍椰噎|ㄆㄥˇ:捧|ㄞˊ:捱皚癌|ㄙㄠˇ:掃嫂|ㄊㄨㄟ:推|ㄌㄨㄣ:掄|ㄊㄠ:掏滔絛濤韜饕|ㄠˊ:敖嗷熬遨翱聱鏖鼇|ㄘㄠˊ:曹嘈漕槽|ㄍㄢˇ:桿敢稈感趕橄|ㄊㄨㄥˇ:桶統筒|ㄏㄨㄣˊ:梡渾琿魂餛|ㄏㄠˊ:毫嗥貉豪嚎壕濠蠔|ㄑㄧㄢˇ:淺遣譴|ㄕㄨㄢˋ:涮|ㄏㄨㄣˋ:混|ㄌㄟˋ:淚累類|ㄕㄨㄤˇ:爽塽|ㄘㄞ:猜|ㄇㄥˇ:猛艋蜢錳懵|ㄔㄢˇ:產剷諂鏟闡|ㄏㄣˊ:痕|ㄘ:疵|ㄎㄨㄟ:盔窺虧|ㄕㄥˋ:盛剩勝聖賸|ㄊㄧㄠˋ:眺覜跳|ㄆㄧㄠˋ:票|ㄊㄧㄠˇ:窕|ㄅㄣˋ:笨|ㄘㄨ:粗|ㄌㄧㄠˊ:聊僚寥嘹寮暸燎遼療繚|ㄔㄨㄢˊ:船傳|ㄍㄨㄢˇ:莞琯管館|ㄅㄧˊ:荸鼻|ㄇㄤˇ:莽蟒|ㄏㄢ:蚶酣鼾|ㄍㄨㄣˇ:袞滾輥鯀|ㄋㄜˋ:訥|ㄍㄨㄢˋ:貫慣盥灌罐鸛|ㄆㄧㄣˊ:貧頻嬪顰|ㄋㄢˇ:赧|ㄊㄨㄥ:通|ㄔㄥˇ:逞騁|ㄊㄡˋ:透|ㄈㄥˊ:逢馮|ㄍㄨㄤˋ:逛|ㄍㄨㄛ:郭堝蟈鍋|ㄌㄨˋ:陸鹿僇碌祿賂路戮穋錄麓露鷺|ㄗㄡ:陬鄒鄹|ㄒㄩㄝˇ:雪|ㄉㄧㄥˇ:頂鼎|ㄑㄧㄥˇ:頃請|ㄋㄧㄠˇ:鳥裊嬝|ㄌㄨˇ:鹵虜滷魯擄嚕櫓|ㄇㄚˊ:麻痲嬤蟆|ㄙㄢˇ:傘糝|ㄗㄨㄟˋ:最罪醉蕞|ㄎㄞˇ:凱剴慨愷楷|ㄔㄨㄤˋ:創愴|ㄒㄩㄣ:勛勳壎燻薰醺|ㄊㄧˊ:啼提緹銻蹄題|ㄙㄤˋ:喪|ㄛ:喔噢|ㄌㄚˇ:喇|ㄎㄨㄟˋ:喟愧潰簣餽|ㄑㄧㄠˊ:喬僑憔橋樵瞧|ㄔㄤˇ:場敞廠氅|ㄘㄢˋ:孱摻燦璨|ㄗㄨㄣ:尊樽遵|ㄨㄞˇ:崴|ㄇㄣˋ:悶燜懣|ㄌㄥˋ:愣|ㄓㄨㄟˋ:惴綴墜贅|ㄋㄠˇ:惱瑙腦|ㄎㄞˋ:愒愾|ㄓㄤˇ:掌漲|ㄎㄞ:揩開|ㄔㄨㄞ:揣|ㄙㄢˋ:散|ㄕㄨˇ:暑黍署蜀鼠曙薯藷屬|ㄘㄥˊ:曾層|ㄙㄣ:森|ㄍㄨㄣˋ:棍|ㄎㄨㄢˇ:款|ㄘㄢˊ:殘慚蠶|ㄘㄡˋ:湊輳|ㄊㄤ:湯鏜|ㄊㄨㄢ:湍|ㄖㄢˊ:然髯燃|ㄈㄚˋ:琺|ㄔㄣ:琛瞋縝|ㄙㄨ:甦酥穌蘇囌|ㄈㄢ:番幡蕃繙翻藩|ㄊㄨㄥˋ:痛慟|ㄙㄨㄢ:痠酸|ㄉㄥ:登燈蹬|ㄈㄚ:發醱|ㄉㄨㄢˇ:短|ㄕㄨㄟˋ:稅睡|ㄔㄨㄤ:窗瘡|ㄉㄥˇ:等|ㄙㄨㄣˇ:筍損榫|ㄍㄟˇ:給|ㄨㄢˋ:腕萬|ㄕㄨㄣˋ:舜順瞬|ㄏㄨㄚˊ:華滑猾譁|ㄘㄞˋ:菜蔡|ㄏㄚˊ:蛤|ㄊㄢˊ:覃痰潭談壇曇檀罈譚|ㄏㄜˋ:賀赫褐壑鶴|ㄇㄞˇ:買|ㄆㄠˇ:跑|ㄅㄛˇ:跛簸|ㄖㄨㄣˋ:閏潤|ㄙㄨㄟˊ:隋隨|ㄌㄨㄥˊ:隆龍窿嚨朧瓏矓籠聾|ㄒㄩㄥˊ:雄熊|ㄏㄟ:黑嘿|ㄌㄨㄢˋ:亂|ㄓㄞˋ:債寨|ㄠˋ:傲奧懊澳|ㄐㄧㄣˇ:僅盡緊瑾儘錦謹饉|ㄕㄚˇ:傻|ㄗㄨㄥˇ:傯總|ㄆㄧㄠ:剽漂飄|ㄏㄞ:嗨|ㄙㄤˇ:嗓|ㄙㄨㄛ˙:嗦|ㄇㄚ˙:嗎嘛|ㄣˊ:嗯|ㄙㄞ:塞腮鰓|ㄊㄚˇ:塔獺|ㄨㄣ:塭溫瘟|ㄇㄚ:媽|ㄘㄨㄛˊ:嵯|ㄕㄚˋ:廈霎|ㄖㄜˇ:惹|ㄘㄨㄛ:搓撮磋蹉|ㄉㄚ:搭瘩褡|ㄙㄡ:搜蒐艘餿颼|ㄙㄠ:搔繅騷|ㄑㄧㄤˇ:搶繈|ㄩㄣ:暈氳|ㄋㄨㄢˇ:暖煖|ㄌㄥˊ:楞稜|ㄌㄧㄢˋ:楝煉練殮鍊鏈瀲戀|ㄇㄧㄝˋ:滅蔑篾|ㄌㄧㄡ:溜|ㄒㄧㄚ:煆瞎蝦|ㄖㄨㄟˋ:瑞睿銳|ㄉㄤ:當噹襠鐺|ㄌㄞˋ:睞賴瀨癩籟|ㄉㄨ:督嘟|ㄙㄨㄟ:睢綏雖|ㄞˇ:矮藹靄|ㄆㄥˋ:碰踫|ㄅㄤˇ:綁榜膀|ㄑㄩㄣˊ:群裙|ㄉㄨㄥˇ:董懂|ㄓㄜ:蜇遮|ㄆㄡˊ:裒|ㄗㄟˊ:賊鯽|ㄋㄨㄥˊ:農儂噥濃膿穠|ㄅㄧ:逼|ㄍㄨㄛˋ:過|ㄇㄧㄥˇ:酩|ㄅㄨ:鈽誧|ㄌㄟˊ:雷嫘擂縲羸鐳|ㄅㄠˊ:雹薄|ㄙㄥ:僧|ㄓㄨㄢˋ:僎撰篆賺囀|ㄉㄥˋ:凳嶝鄧瞪磴|ㄙㄡˋ:嗽|ㄊㄨㄢˊ:團糰|ㄉㄨㄛˊ:奪踱鐸|ㄋㄣˋ:嫩|ㄆㄧㄠˊ:嫖瓢|ㄍㄨㄚˇ:寡|ㄑㄧㄣˇ:寢|ㄅㄧㄝˋ:彆|ㄘㄢˇ:慘|ㄆㄧㄝ:撇瞥|ㄓㄞ:摘齋|ㄇㄛ:摸|ㄌㄡˇ:摟簍|ㄍㄤˋ:槓|ㄊㄚˋ:榻遢遝踏撻蹋|ㄆㄢˊ:槃盤磐蟠蹣|ㄎㄠˋ:犒銬靠|ㄔㄥ:稱撐瞠|ㄙㄨㄢˋ:算蒜|ㄗㄨㄥˋ:粽綜縱|ㄔㄨㄛˋ:綽輟齪|ㄊㄨㄟˇ:腿|ㄗㄤ:臧贓髒|ㄏㄠ:蒿|ㄨㄥˇ:蓊|ㄌㄨㄛˇ:裸|ㄕㄨㄛ:說|ㄌㄚˋ:辣臘蠟|ㄩㄢˇ:遠|ㄒㄧㄢˇ:銑險蘚顯|ㄌㄧㄥˇ:領嶺|ㄤ:骯|ㄉㄤˋ:儅蕩檔盪|ㄌㄧㄣˇ:凜懍|ㄗㄨㄟˇ:嘴|ㄆㄣ:噴|ㄗㄥ:增憎繒|ㄔㄢˊ:嬋潺澶毚禪蟬儳蟾巉纏讒饞|ㄖㄠˊ:嬈橈饒|ㄎㄨㄢ:寬髖|ㄒㄧㄝˇ:寫|ㄍㄨㄤˇ:廣獷|ㄑㄧㄥˋ:慶磬罄|ㄇㄛˊ:摩摹模膜磨糢謨蘑魔|ㄌㄠ:撈|ㄌㄧㄠ:撩|ㄙㄚ:撒|ㄗㄨㄣˇ:撙|ㄐㄧㄤˇ:槳獎蔣講|ㄡ:歐毆甌鷗|ㄆㄢ:潘攀|ㄖㄜˋ:熱|ㄘㄨㄟˇ:璀|ㄏㄨㄢˇ:緩|ㄇㄚˋ:罵|ㄒㄩ˙:蓿|ㄕㄟˊ:誰|ㄌㄨㄣˋ:論|ㄊㄤˋ:趟燙|ㄗㄠ:遭糟|ㄆㄨˋ:鋪瀑曝|ㄌㄩˊ:閭櫚驢|ㄋㄟˇ:餒|ㄋㄠˋ:鬧|ㄍㄚˊ:噶|ㄉㄤˇ:擋黨讜|ㄘㄠ:操糙|ㄑㄩㄝˊ:瘸|ㄌㄨˊ:盧廬瀘爐臚蘆鑪顱鱸|ㄇㄢˊ:瞞饅鰻蠻|ㄆㄧㄠˇ:瞟縹|ㄘㄨㄢˋ:篡竄爨|ㄕㄞ:篩|ㄋㄡˋ:耨|ㄖㄨㄟˇ:蕊|ㄋㄨㄛˋ:諾懦糯|ㄈㄥˇ:諷|ㄇㄠ:貓|ㄒㄧㄥˇ:醒|ㄊㄨㄟˊ:頹|ㄅㄞ:擘|ㄘㄚ:擦|ㄌㄧㄢˇ:斂臉|ㄅㄛˋ:檗蘗|ㄌㄢˋ:濫爛|ㄅㄥˇ:繃|ㄌㄨㄛˊ:螺羅鏍儸騾玀蘿邏籮鑼|ㄏㄨㄛ:豁|ㄙㄞˋ:賽|ㄕㄨㄤ:霜雙孀|ㄔㄨㄛ:戳|ㄖㄠˇ:擾|ㄅㄧㄣˋ:殯臏鬢|ㄨㄥˋ:甕|ㄗㄢ:簪|ㄖㄠˋ:繞|ㄘㄤˊ:藏|ㄇㄧㄡˋ:謬|ㄓㄨㄢˇ:轉|ㄔㄨㄤˇ:闖|ㄊㄧㄝˋ:餮|ㄌㄨㄥˇ:壟攏隴|ㄔㄨㄥˇ:寵|ㄌㄢˇ:懶覽攬欖纜|ㄅㄧㄝˇ:癟|ㄕㄥˊ:繩|ㄗㄥˋ:贈|ㄗㄢˋ:贊鏨瓚讚|ㄖㄤˇ:嚷壤攘|ㄔㄢˋ:懺羼顫|ㄔㄢ:攙|ㄗㄨㄢˇ:纂|ㄋㄤˇ:曩|ㄔㄨㄣˇ:蠢|ㄨㄚˋ:襪|ㄊㄧㄝˇ:鐵|ㄋㄤˊ:囊|ㄌㄨㄛ:囉|ㄌㄨㄢˊ:孿巒攣灤鑾鸞|ㄏㄨㄢ:歡|ㄙㄚˇ:灑|ㄖㄤˊ:瓤禳|ㄅㄧㄝ:鱉|ㄅㄧㄠˋ:鰾|ㄙㄨㄟˇ:髓|ㄊㄧˇ:體|ㄖㄤˋ:讓|ㄋㄧㄤˋ:釀|ㄗㄨㄢ:鑽|ㄗㄠˊ:鑿".split("|").forEach(g => { const [r, cs] = g.split(":"); for (const c of cs) m[c] = r; }); return m; })();
+const SURNAME_ZY = {"曾": "ㄗㄥ", "單": "ㄕㄢˋ", "解": "ㄒㄧㄝˋ", "仇": "ㄑㄧㄡˊ", "區": "ㄡ", "查": "ㄓㄚ", "樂": "ㄩㄝˋ", "繆": "ㄇㄧㄠˋ", "朴": "ㄆㄧㄠˊ", "尉": "ㄩˋ", "秘": "ㄅㄧˋ", "覃": "ㄑㄧㄣˊ", "華": "ㄏㄨㄚˋ", "葛": "ㄍㄜˇ", "万": "ㄇㄛˋ", "柏": "ㄅㄛˊ", "盛": "ㄕㄥˋ", "任": "ㄖㄣˊ", "紀": "ㄐㄧˇ", "那": "ㄋㄚ", "宿": "ㄙㄨˋ", "沈": "ㄕㄣˇ", "藺": "ㄌㄧㄣˋ", "便": "ㄆㄧㄢˊ"};
+
+const CATS = {
+  A: { name: "家事", full: "家務責任",          color: "#F4A261", emoji: "🏠" },
+  B: { name: "自主", full: "自我管理與學習習慣", color: "#2A9D8F", emoji: "⏰" },
+  C: { name: "數學", full: "數學與邏輯",        color: "#4361EE", emoji: "🔢" },
+  D: { name: "語文", full: "閱讀與寫作",        color: "#9B5DE5", emoji: "📚" },
+  E: { name: "運動", full: "體能與運動",        color: "#E76F51", emoji: "🏃" },
+  F: { name: "科學", full: "科學探究",          color: "#43AA8B", emoji: "🔬" },
+  G: { name: "品格", full: "品格與社交情緒",    color: "#F15BB5", emoji: "🤝" },
+  H: { name: "創意", full: "藝術與創作",        color: "#FFB703", emoji: "🎨" }
+};
+const LIGHT_BANDS = new Set(["A", "H"]); // 淺色帶用深色字
+
+function tint(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const mix = c => Math.round(c + (255 - c) * (1 - amt));
+  const r = mix(n >> 16), g = mix((n >> 8) & 255), b = mix(n & 255);
+  return "#" + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
+}
+function catVars(k) {
+  const c = CATS[k];
+  return `--c:${c.color};--t:${tint(c.color, .13)};--bi:${LIGHT_BANDS.has(k) ? "#2b2b2b" : "#fff"}`;
+}
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+
+/* ---------- 狀態 ---------- */
+const state = {
+  perStar: 5, childName: "", perPage: 6, mode: "color", showTrain: false, zhuyin: true, nameZy: "",
+  pages: { poster: true, legend: true, cards: true, weekly: true, settle: true },
+  cats: Object.fromEntries(Object.keys(CATS).map(k => [k, true])),
+  stars: { 1: true, 2: true, 3: true },
+  picked: Object.fromEntries(TASKS.map(t => [t.id, true]))
+};
+const STORE = "taskBoard.g13.v1";
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE) || "null");
+  if (saved) for (const k in state) if (k in saved) {
+    state[k] = (typeof state[k] === "object") ? Object.assign(state[k], saved[k]) : saved[k];
+  }
+} catch (e) {}
+function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
+
+const HAN = /\p{Script=Han}/u;
+const TONES = "ˊˇˋ˙";
+function zchar(ch, tok) {
+  let tone = "", syms = tok;
+  if (TONES.includes(tok.slice(-1))) { tone = tok.slice(-1); syms = tok.slice(0, -1); }
+  const neutral = tone === "˙";
+  const col = (neutral ? `<i class="zn">˙</i>` : "") + Array.from(syms).map(x => `<i>${x}</i>`).join("");
+  return `<span class="zc"><span class="zh">${ch}</span><span class="zb"><span class="zcol">${col}</span><i class="zt">${neutral ? "" : tone}</i></span></span>`;
+}
+function Zt(s, tk) {
+  if (!state.zhuyin || !tk) return esc(s);
+  const toks = tk.trim().split(/\s+/); let i = 0;
+  const out = [];
+  for (const ch of Array.from(s)) {
+    if (/[，、。！？；：」）]/.test(ch) && out.length) { out.push(`<span class="nb">${out.pop()}${esc(ch)}</span>`); continue; }
+    out.push(HAN.test(ch) && toks[i] ? zchar(ch, toks[i++]) : esc(ch));
+  }
+  return out.join("");
+}
+const Z = text => Zt(String(text), ZY[String(text)]);
+function autoNameZy(name) {
+  const cs = Array.from(name).filter(ch => HAN.test(ch));
+  return cs.map((ch, i) => (i === 0 && cs.length > 1 && SURNAME_ZY[ch]) || NAME_DICT[ch] || "？").join(" ");
+}
+const NZ = () => Zt(state.childName, state.nameZy);
+function checkNameZy() {
+  const n = Array.from(state.childName).filter(ch => HAN.test(ch)).length;
+  const toks = state.nameZy.trim() ? state.nameZy.trim().split(/\s+/) : [];
+  const hint = $("#nameZyHint");
+  const msg = toks.includes("？") ? "有字查不到讀音，請把「？」改成正確注音。"
+    : (n && toks.length !== n) ? `名字有 ${n} 個字，注音有 ${toks.length} 組，請對齊。` : "";
+  hint.textContent = msg; hint.hidden = !msg;
+}
+const money = stars => "$" + (stars * (Number(state.perStar) || 0));
+const selected = () => TASKS.filter(t => state.cats[t.cat] && state.stars[t.star] && state.picked[t.id]);
+
+/* ---------- 頁面 ---------- */
+const COIN = `<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#F7C531" stroke="#A86F00" stroke-width="1.8"/><circle cx="12" cy="12" r="6.8" fill="none" stroke="#A86F00" stroke-width="1.2"/><text x="12" y="16.2" text-anchor="middle" font-size="11.5" font-weight="800" font-family="Arial, sans-serif" fill="#A86F00">$</text></svg>`;
+const CLOCK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2.2"/></svg>`;
+
+function page(inner, tag) {
+  return `<section class="page"><span class="page-tag">${esc(tag)}</span><div class="page-inner">${inner}</div></section>`;
+}
+
+function posterPage() {
+  const steps = [
+    ["👀", "選任務", "#9EE6FF"], ["💪", "完成", "#B8F2A8"], ["🔴", "蓋章", "#FFC2D4"],
+    ["⭐", "集星", "#FFE58A"], ["💰", "週日換錢", "#FFD3A8"]
+  ];
+  const flow = steps.map((s, i) =>
+    `<div class="step"><div class="disc" style="background:${s[2]};--c:${s[2]}"><span class="num">${i + 1}</span><span class="emoji">${s[0]}</span></div><div class="lbl">${Z(s[1])}</div></div>`
+  ).join(`<div class="arrow"><svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path d="M3 12h15M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`);
+  const times = ["5 分鐘內", "6–15 分鐘", "16–30 分鐘"];
+  const rw = [1, 2, 3].map(n =>
+    `<div class="rw"><div class="st">${"★".repeat(n)}</div><div class="coins">${COIN.repeat(n)}<span class="tm">${times[n - 1]}</span></div><div class="amt">${money(n)}</div></div>`
+  ).join("");
+  const who = state.childName ? `${NZ()} ${Z("的任務牆")}` : "";
+  return page(`<div class="poster">
+    <div class="banner"><div class="mega emoji">📢</div><h1>${Z("任務招募中")}！</h1><div class="who">${who}</div></div>
+    <div class="flow">${flow}</div>
+    <div class="rewards"><h2>${Z("星星換零用錢")}</h2>${rw}</div>
+    <div class="foot">一顆 ★ = ${money(1)}　·　每週日一起數星星</div>
+  </div>`, "招募牆海報");
+}
+
+function legendPage() {
+  const items = Object.entries(CATS).map(([k, c]) => {
+    const n = TASKS.filter(t => t.cat === k).length;
+    return `<div class="lg" style="${catVars(k)}">
+      <div class="sw emoji">${c.emoji}</div>
+      <div><div class="letter">${k} 類</div><div class="nm">${Z(c.name)}</div><div class="full">${c.full}</div><div class="cnt">${n} 個任務</div></div>
+    </div>`;
+  }).join("");
+  return page(`<div class="legend-page"><h1>${Z("任務顏色圖例")}</h1><div class="legend-grid">${items}</div></div>`, "類別圖例");
+}
+
+function cardHTML(t, idx, cols) {
+  const c = CATS[t.cat];
+  const cls = ["card"];
+  if (idx % cols === 0) cls.push("first-col");
+  if (idx < cols) cls.push("first-row");
+  return `<div class="${cls.join(" ")}" style="${catVars(t.cat)}"><div class="inner">
+    <div class="band"><span><span class="emoji">${c.emoji}</span> ${c.name}</span><span class="id">${t.id}</span></div>
+    <div class="icon emoji">${t.icon}</div>
+    <div class="body">
+      <div class="name">${Z(t.name)}</div>
+      <div class="how">${Z(t.how)}</div>
+      <div class="train">🎯 ${esc(t.train)}</div>
+      <div class="foot">
+        <div class="meta">
+          <div class="time">${CLOCK}${esc(t.time)}</div>
+          <div class="stars">${"★".repeat(t.star)}</div>
+          <div class="money">${money(t.star)}</div>
+        </div>
+        <div class="stamp">完成<br>蓋章</div>
+      </div>
+    </div>
+  </div></div>`;
+}
+
+function cardPages(list) {
+  const per = Number(state.perPage), cols = per === 9 ? 3 : 2;
+  const out = [];
+  for (let i = 0; i < list.length; i += per) {
+    const chunk = list.slice(i, i + per);
+    const p = out.length + 1, total = Math.ceil(list.length / per);
+    out.push(page(`<div class="sheet l${per}">${chunk.map((t, j) => cardHTML(t, j, cols)).join("")}</div>`,
+      `任務卡 ${p}/${total}`));
+  }
+  return out.join("");
+}
+
+function weeklyPage() {
+  const days = ["一", "二", "三", "四", "五", "六", "日"];
+  const dayColors = ["#F4A261", "#2A9D8F", "#4361EE", "#9B5DE5", "#E76F51", "#43AA8B", "#F15BB5"];
+  const cols = days.map((d, i) => `<div class="day" style="--c:${dayColors[i]}">
+    <div class="dh" style="background:${dayColors[i]}">${d}</div>
+    ${[1, 2, 3].map(() => `<div class="slot"><div class="no">編號</div><div class="stk">☆</div></div>`).join("")}
+    <div class="tot">⭐<span class="box"></span></div>
+  </div>`).join("");
+  const nm = state.childName ? NZ() : "";
+  return page(`<div class="ws-head">
+      <h1>⭐ ${Z("每週集星表")}</h1>
+      <div class="nameline">名字 <span class="blank">${nm}</span>　<span class="blank sm"></span>月<span class="blank sm"></span>日 起</div>
+    </div>
+    <div class="week">${cols}</div>
+    <div class="ws-foot">
+      <div class="ws-key">寫上任務編號<br>完成後貼星星</div>
+      <div class="total-box"><span class="lbl">⭐ ${Z("本週總星數")}</span><span class="big"></span></div>
+    </div>`, "每週集星表");
+}
+
+function jarSVG(color, emoji) {
+  return `<svg viewBox="0 0 120 170" aria-hidden="true">
+    <rect x="30" y="6" width="60" height="18" rx="5" fill="${color}" stroke="#2b2b2b" stroke-width="2.5"/>
+    <path d="M36 24 h48 v10 q22 8 22 34 v76 q0 18 -18 18 h-56 q-18 0 -18 -18 v-76 q0 -26 22 -34 z"
+      class="fill" fill="${tint(color, .16)}" stroke="#2b2b2b" stroke-width="2.5"/>
+    <text x="60" y="80" text-anchor="middle" font-size="30" class="emoji">${emoji}</text>
+    <text x="22" y="132" font-size="20" font-weight="800" fill="#2b2b2b">$</text>
+    <line x1="36" y1="134" x2="98" y2="134" stroke="#2b2b2b" stroke-width="2"/>
+  </svg>`;
+}
+
+function settlePage() {
+  const nm = state.childName ? NZ() : "";
+  const jars = [
+    ["#F15BB5", "🍭", "花用", "買想要的小東西"],
+    ["#4361EE", "🐷", "存起來", "存給更大的願望"],
+    ["#2A9D8F", "💝", "分享", "送禮物或捐出去"]
+  ].map(j => `<div class="jar">${jarSVG(j[0], j[1])}<div class="jl">${Z(j[2])}</div><div class="jd">${j[3]}</div></div>`).join("");
+  return page(`<div class="settle">
+    <h1>💰 ${Z("每週結算單")}</h1>
+    <div class="meta-line">名字 <span class="blank">${nm}</span>　<span class="blank sm"></span>月<span class="blank sm"></span>日 ～ <span class="blank sm"></span>月<span class="blank sm"></span>日</div>
+    <div class="eq">
+      <div class="cell"><span class="cap">${Z("總星數")}</span><div class="bx filled">⭐</div></div>
+      <div class="op">×</div>
+      <div class="cell"><span class="cap">${Z("每顆星")}</span><div class="bx">${money(1)}</div></div>
+      <div class="op">=</div>
+      <div class="cell"><span class="cap">${Z("本週零用錢")}</span><div class="bx res">$</div></div>
+    </div>
+    <div class="jars">${jars}</div>
+    <div class="sign"><span>孩子簽名 <span class="blank"></span></span><span>家長簽名 <span class="blank"></span></span></div>
+  </div>`, "每週結算單");
+}
+
+/* ---------- 繪製 ---------- */
+const $ = s => document.querySelector(s);
+const preview = $("#preview");
+
+function render() {
+  document.body.classList.toggle("eco", state.mode === "eco");
+  document.body.classList.toggle("show-train", !!state.showTrain);
+  document.body.classList.toggle("zy", !!state.zhuyin);
+  const list = selected();
+  const per = Number(state.perPage);
+  $("#cardCount").textContent = list.length;
+  $("#cardPages").textContent = Math.ceil(list.length / per);
+  let html = "";
+  if (state.pages.poster) html += posterPage();
+  if (state.pages.legend) html += legendPage();
+  if (state.pages.cards) html += list.length ? cardPages(list) : `<p class="empty-note">沒有勾選任何任務卡</p>`;
+  if (state.pages.weekly) html += weeklyPage();
+  if (state.pages.settle) html += settlePage();
+  checkNameZy();
+  preview.innerHTML = html || `<p class="empty-note">請在左側勾選要列印的頁面</p>`;
+  document.querySelectorAll(".pick").forEach(el => {
+    const t = TASKS.find(x => x.id === el.dataset.id);
+    el.classList.toggle("off", !(state.cats[t.cat] && state.stars[t.star]));
+  });
+  save();
+}
+
+/* ---------- 控制項 ---------- */
+function buildControls() {
+  $("#catBoxes").innerHTML = Object.entries(CATS).map(([k, c]) =>
+    `<label><input type="checkbox" data-cat="${k}"><span class="chip" style="background:${c.color}"></span>${k} ${c.name} <span class="n">${TASKS.filter(t => t.cat === k).length}</span></label>`
+  ).join("");
+  $("#starBoxes").innerHTML = [1, 2, 3].map(n =>
+    `<label><input type="checkbox" data-star="${n}"><span style="color:var(--gold)">${"★".repeat(n)}</span><span class="n">${TASKS.filter(t => t.star === n).length}</span></label>`
+  ).join("");
+  $("#pickList").innerHTML = TASKS.map(t =>
+    `<label class="pick" data-id="${t.id}"><input type="checkbox" data-pick="${t.id}"><span class="chip" style="background:${CATS[t.cat].color}"></span><span class="id">${t.id}</span><span class="emoji">${t.icon}</span>${esc(t.name)}<span class="n">${"★".repeat(t.star)}</span></label>`
+  ).join("");
+  syncInputs();
+}
+
+function syncInputs() {
+  $("#perStar").value = state.perStar;
+  $("#childName").value = state.childName;
+  if (state.childName && !state.nameZy) state.nameZy = autoNameZy(state.childName);
+  $("#nameZy").value = state.nameZy;
+  $("#showTrain").checked = !!state.showTrain;
+  $("#showZy").checked = !!state.zhuyin;
+  document.querySelectorAll("[name=pp]").forEach(r => r.checked = r.value === String(state.perPage));
+  document.querySelectorAll("[name=mode]").forEach(r => r.checked = r.value === state.mode);
+  document.querySelectorAll("[data-page]").forEach(c => c.checked = !!state.pages[c.dataset.page]);
+  document.querySelectorAll("[data-cat]").forEach(c => c.checked = !!state.cats[c.dataset.cat]);
+  document.querySelectorAll("[data-star]").forEach(c => c.checked = !!state.stars[c.dataset.star]);
+  document.querySelectorAll("[data-pick]").forEach(c => c.checked = !!state.picked[c.dataset.pick]);
+}
+
+document.addEventListener("input", e => {
+  const el = e.target;
+  if (el.id === "perStar") state.perStar = Math.max(0, Number(el.value) || 0);
+  else if (el.id === "childName") {
+    state.childName = el.value.trim();
+    state.nameZy = autoNameZy(state.childName);
+    $("#nameZy").value = state.nameZy;
+  }
+  else if (el.id === "nameZy") state.nameZy = el.value;
+  else return;
+  render();
+});
+document.addEventListener("change", e => {
+  const el = e.target, d = el.dataset;
+  if (el.name === "pp") state.perPage = Number(el.value);
+  else if (el.name === "mode") state.mode = el.value;
+  else if (el.id === "showTrain") state.showTrain = el.checked;
+  else if (el.id === "showZy") state.zhuyin = el.checked;
+  else if (d.page) state.pages[d.page] = el.checked;
+  else if (d.cat) state.cats[d.cat] = el.checked;
+  else if (d.star) state.stars[d.star] = el.checked;
+  else if (d.pick) state.picked[d.pick] = el.checked;
+  else return;
+  render();
+});
+function setAll(v) {
+  Object.keys(state.cats).forEach(k => state.cats[k] = v);
+  Object.keys(state.stars).forEach(k => state.stars[k] = v);
+  TASKS.forEach(t => state.picked[t.id] = v);
+  syncInputs(); render();
+}
+$("#allOn").addEventListener("click", () => setAll(true));
+$("#allOff").addEventListener("click", () => setAll(false));
+
+buildControls();
+render();
+</script>
+
+</body></html>

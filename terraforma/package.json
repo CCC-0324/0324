@@ -1,0 +1,12 @@
+{
+  "name": "terraforma",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Terraforma test harness (the game itself is index.html, no build needed)",
+  "scripts": {
+    "test": "node tests/run-tests.js"
+  },
+  "devDependencies": {
+    "three": "0.187.0"
+  }
+}

@@ -31,7 +31,10 @@ async function launch(opts = {}) {
   return { browser, context, page, logs };
 }
 
-function fileUrl(q = '') {
+// Without parameters the game opens on its start menu; tests skip it with play=1
+// unless they ask for the menu explicitly.
+function fileUrl(q = '', { menu = false } = {}) {
+  if (!menu && !/[?&](play|seed|difficulty|autoplay)=/.test(q)) q = (q ? q + '&' : '?') + 'play=1';
   return 'file://' + path.join(ROOT, 'index.html') + q;
 }
 

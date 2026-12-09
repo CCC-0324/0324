@@ -2,7 +2,8 @@
 const { loadSim } = require('./simnode');
 const results = [];
 function check(name, ok, info) { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${info !== undefined ? '  — ' + JSON.stringify(info) : ''}`); }
-function fresh(seed = 20261209) { const s = loadSim(); s.self.onmessage({ data: { t: 'init', seed } }); return s; }
+// AI tribes are switched off here so the scripted scenarios stay deterministic (the AI has its own tests)
+function fresh(seed = 20261209) { const s = loadSim(); s.self.onmessage({ data: { t: 'init', seed, noAI: true } }); return s; }
 function run(api, n) { for (let i = 0; i < n; i++) api.tick(); }
 const cmd = (self, c) => self.onmessage({ data: Object.assign({ t: 'cmd' }, c) });
 
@@ -132,12 +133,25 @@ const cmd = (self, c) => self.onmessage({ data: Object.assign({ t: 'cmd' }, c) }
 // 5. local flow-field update: terrain change only rebuilds touched sectors
 {
   const { self, api } = fresh();
-  const before = api.pathStats.sectorsRebuilt;
-  api.tribes[0].mana = 100;
-  api.castSpell(0, 0, api.tribes[0].bx + 8.5, api.tribes[0].bz + 8.5);
+  // (a) a gentle edit that leaves walkability unchanged keeps the cached graph
+  const tr0 = api.tribes[0];
+  let flat = null;
+  for (let r = 6; r < 30 && !flat; r++) for (let a = 0; a < 24 && !flat; a++) {
+    const x = Math.round(tr0.bx + Math.cos(a / 24 * 6.283) * r), z = Math.round(tr0.bz + Math.sin(a / 24 * 6.283) * r);
+    let ok = true; for (let dz = -5; dz <= 5 && ok; dz++) for (let dx = -5; dx <= 5; dx++) { const n = api.I(x + dx, z + dz); if (!api.walk[n] || api.H[n] < 1) { ok = false; break; } }
+    if (ok) flat = [x, z];
+  }
+  let before = api.pathStats.sectorsRebuilt;
+  api.deform(flat[0], flat[1], 2.5, (h, d) => h + 0.05 * (1 - d / 2.5));
+  run(api, 1);
+  check('cosmetic terrain edit keeps the path graph', api.pathStats.sectorsRebuilt === before, { rebuilt: api.pathStats.sectorsRebuilt - before });
+  // (b) an edit that changes walkability rebuilds only the touched sectors and their neighbours
+  before = api.pathStats.sectorsRebuilt;
+  tr0.mana = 1000;
+  for (let i = 0; i < 6; i++) { tr0.cd[1] = 0; api.castSpell(0, 1, flat[0] + 0.5, flat[1] + 0.5); }
   run(api, 1);
   const rebuilt = api.pathStats.sectorsRebuilt - before;
-  check('terrain edit rebuilds only nearby sectors', rebuilt > 0 && rebuilt <= 20, { rebuilt, of: 64 });
+  check('terrain edit rebuilds only nearby sectors', rebuilt > 0 && rebuilt <= 20, { rebuilt, of: 64, h: api.H[api.I(flat[0], flat[1])] });
 }
 
 const failed = results.filter(r => !r).length;

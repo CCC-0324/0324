@@ -51,6 +51,23 @@
   .card h2 { margin: 0 0 10px; font-size: 26px; }
   .card p { color: #cfd6e0; }
   .card .btn { display: inline-block; font-size: 15px; padding: 8px 18px; margin: 5px; min-width: 110px; }
+  #menu { background: radial-gradient(ellipse at center, rgba(10,14,20,0.05) 0%, rgba(10,14,20,0.45) 100%); backdrop-filter: none; }
+  .menucard { max-width: 560px; padding: 26px 30px 20px; }
+  .logo { font-size: 46px; font-weight: 800; letter-spacing: 8px; background: linear-gradient(180deg, #ffe9a8, #ff9a4a 60%, #d8582a); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: 0 2px 18px rgba(255,140,60,0.25); }
+  .tag { color: #b9c7d8; letter-spacing: 6px; font-size: 14px; margin-top: -2px; }
+  .intro { font-size: 14px; line-height: 1.6; margin: 14px 0 6px; }
+  .sect { font-size: 12px; color: #9aa6b6; margin: 12px 0 4px; letter-spacing: 2px; }
+  .diffrow { display: flex; gap: 8px; justify-content: center; }
+  .card .btn.diff { min-width: 132px; padding: 8px 10px; margin: 0; }
+  .btn.diff b { display: block; font-size: 16px; }
+  .btn.diff small { display: block; font-size: 11.5px; color: #aab2bf; margin-top: 2px; }
+  .seedrow { margin: 12px 0 4px; font-size: 13px; color: #cfd6e0; }
+  .seedrow b { color: #ffe9a8; margin: 0 6px; }
+  .card .btn.small { font-size: 12.5px; padding: 4px 10px; min-width: 0; margin: 0 0 0 4px; }
+  .card .btn.start { font-size: 20px; padding: 10px 34px; margin: 12px 0 10px; background: linear-gradient(180deg, rgba(255,190,90,0.35), rgba(255,140,60,0.22)); border-color: rgba(255,210,140,0.5); }
+  .help { text-align: left; font-size: 12px; line-height: 1.75; color: #c3cbd6; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px; }
+  .help b { color: #ffe9a8; font-weight: 600; margin-right: 6px; }
+  .tribechip { display: inline-block; padding: 0 6px; border-radius: 4px; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -72,6 +89,25 @@
 <div id="minimapwrap" class="panel" style="display:none"><canvas id="minimap" width="352" height="352"></canvas></div>
 <div id="msgs"></div>
 <div id="selbox"></div>
+<div id="menu" class="overlay"><div class="card menucard">
+  <div class="logo">TERRAFORMA</div>
+  <div class="tag">神明操控地形・即時戰略</div>
+  <p class="intro">你是<span class="tribechip" style="color:#7fb2ff">藍色部落</span>的薩滿。抬升與沉降大地、召喚雷電、龍捲風與火山，<br>帶領信徒擴張家園，消滅另外三個部落。</p>
+  <div class="sect">難度</div>
+  <div class="diffrow">
+    <div class="btn diff" data-d="0"><b>簡單</b><small>敵人發展慢、少施法</small></div>
+    <div class="btn diff" data-d="1"><b>普通</b><small>均衡的對手</small></div>
+    <div class="btn diff" data-d="2"><b>困難</b><small>快速擴張、精準施法</small></div>
+  </div>
+  <div class="seedrow">地圖編號<b id="seedTxt">-</b><span class="btn small" id="btnReroll">🎲 換一張地圖</span></div>
+  <div class="btn start" id="btnStart">開始遊戲</div>
+  <div class="help">
+    <div><b>滑鼠</b>左鍵：選取／框選、施放法術、放置建築　右鍵：移動、攻擊、採集、協助建造</div>
+    <div><b>鏡頭</b>WASD／方向鍵或右鍵拖曳：平移　滾輪：縮放　Q／E：旋轉　小地圖：點擊跳轉</div>
+    <div><b>快捷鍵</b>空白鍵：薩滿　1–7：法術　Z X C V：建築　G：全軍　B：信徒　T：訓練　P／Esc：暫停　M：靜音</div>
+    <div><b>勝利條件</b>消滅所有敵對部落的單位與建築。薩滿陣亡後會在聖壇重生。</div>
+  </div>
+</div></div>
 <div id="pause" class="overlay"><div class="card"><h2>暫停</h2><p>按 P 或 Esc 繼續</p>
   <div class="btn" onclick="window.__ui && __ui.resume()">繼續遊戲</div><div class="btn" onclick="window.__ui && __ui.restart()">重新開始</div><div class="btn" onclick="window.__ui && __ui.menu()">主選單</div></div></div>
 <div id="gameover" class="overlay"><div class="card"><h1 id="overTitle"></h1><p id="overText"></p><p id="overStats"></p>
@@ -114,7 +150,7 @@ const SURF = new Uint8Array(NN);      // 0 normal, 1 swamp, 2 lava, 3 scorched
 const BLOCK = new Int32Array(NN);     // building id occupying node (0 = none)
 let simTime = 0, tickNo = 0;
 let paused = false, speed = 1;
-let difficulty = 1, autoplay = false;
+let difficulty = 1, autoplay = false, noAI = false;
 const events = [];                    // per-tick events sent to main thread
 function emit(e) { events.push(e); }
 
@@ -300,12 +336,14 @@ function treeTick(dt) {
   }
   if (tickNo % 30 === 0) {
     let live = 0; for (const t of trees) if (t.alive) live++;
-    if (live < initialTrees && trees.length) {
+    // a few seeding attempts per step, more when the forests are thin
+    const tries = live < initialTrees * 0.6 ? 4 : 2;
+    for (let k = 0; k < tries && live < initialTrees && trees.length; k++) {
       const p = trees[(rand() * trees.length) | 0];
       if (p && p.alive && p.grow >= 1) {
         const a = rand() * 6.283, r = rrange(1, 2.6), x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
         const n = nodeAt(x, z), h = H[n];
-        if (h > 0.45 && h < 5 && !BLOCK[n] && SURF[n] === 0) addTree(x, z, 0.05);
+        if (h > 0.45 && h < 5 && !BLOCK[n] && SURF[n] === 0) { addTree(x, z, 0.05); live++; }
       }
     }
     if (tickNo % 600 === 0) compactTrees();
@@ -325,6 +363,9 @@ function refreshNode(n) {
   ncost[n] = 1 + (SURF[n] === 1 ? 25 : SURF[n] === 2 ? 40 : 0);
 }
 function canStep(a, b) { return walk[a] === 1 && walk[b] === 1 && Math.abs(H[a] - H[b]) <= MAXSTEP; }
+// diagonal moves may not cut a blocked corner; checked from both ends so the step graph stays
+// undirected (portal distances are searched forward, flow fields backward from the goal)
+function diagOk(a, b, s1, s2) { return canStep(a, s1) && canStep(a, s2) && canStep(b, s1) && canStep(b, s2); }
 const secX = (s) => s & 7, secY = (s) => s >> 3;
 const secId = (sx, sy) => ((sy & 7) << 3) | (sx & 7);
 const sectorOfNode = (n) => ((NY(n) >> 4) << 3) | (NX(n) >> 4);
@@ -393,7 +434,7 @@ function sectorDijkstra(s, seeds, out) {
       if (nx < 0 || ny < 0 || nx > 15 || ny > 15) continue;
       const m = I(bx + nx, by + ny);
       if (!canStep(n, m)) continue;
-      if (k & 1) { if (!canStep(n, I(bx + nx, by + ly)) || !canStep(n, I(bx + lx, by + ny))) continue; }
+      if ((k & 1) && !diagOk(n, m, I(bx + nx, by + ly), I(bx + lx, by + ny))) continue;
       const nd = d + DCOST[k] * (ncost[m] + Math.abs(H[m] - H[n]) * 0.4);
       const ml = (ny << 4) | nx;
       if (nd < out[ml]) { out[ml] = nd; heap.push(nd, ml); }
@@ -418,7 +459,7 @@ function buildFlow(s, seeds, exitDir) {
       if (nx < 0 || ny < 0 || nx > 15 || ny > 15) continue;
       const m = I(bx + nx, by + ny);
       if (!canStep(n, m)) continue;
-      if (k & 1) { if (!canStep(n, I(bx + nx, by + ly)) || !canStep(n, I(bx + lx, by + ny))) continue; }
+      if ((k & 1) && !diagOk(n, m, I(bx + nx, by + ly), I(bx + lx, by + ny))) continue;
       const dm = dist[(ny << 4) | nx];
       if (dm < best) { best = dm; bk = k; }
     }
@@ -427,39 +468,69 @@ function buildFlow(s, seeds, exitDir) {
   return flow;
 }
 
-function rebuildSectorGraph(s) {
+// partial: the sector's interior is unchanged, only some of its border portals were rebuilt.
+// Distances between surviving portals are kept; new portals get one search each (used for both
+// directions; the step graph is undirected and the cost nearly symmetric).
+function rebuildSectorGraph(s, partial) {
   const sec = sectors[s];
   const list = [].concat(borderE[s], borderS[s], borderE[secId(secX(s) - 1, secY(s))], borderS[secId(secX(s), secY(s) - 1)]);
   const k = list.length;
-  sec.portals = list; sec.index = new Map(); list.forEach((p, i) => sec.index.set(p, i));
-  sec.dist = new Float32Array(k * k).fill(Infinity);
+  const oldIndex = sec.index, oldDist = sec.dist, oldK = sec.portals.length;
+  const index = new Map(); list.forEach((p, i) => index.set(p, i));
+  const dist = new Float32Array(k * k).fill(Infinity);
   const tmp = new Float32Array(256);
+  const fresh = new Uint8Array(k);
+  for (let i = 0; i < k; i++) fresh[i] = partial && oldIndex.has(list[i]) ? 0 : 1;
+  if (partial) for (let i = 0; i < k; i++) if (!fresh[i]) {
+    const oi = oldIndex.get(list[i]);
+    for (let j = 0; j < k; j++) if (!fresh[j]) dist[i * k + j] = oldDist[oi * oldK + oldIndex.get(list[j])];
+  }
   for (let i = 0; i < k; i++) {
+    if (!fresh[i]) continue;
     sectorDijkstra(s, sideCells(list[i], s), tmp);
     for (let j = 0; j < k; j++) {
-      if (i === j) { sec.dist[i * k + j] = 0; continue; }
-      const cells = sideCells(list[j], s); let m = Infinity;
-      for (let c = 0; c < cells.length; c++) { const v = tmp[localIdx(cells[c])]; if (v < m) m = v; }
-      sec.dist[i * k + j] = m;
+      let m = 0;
+      if (i !== j) { const cells = sideCells(list[j], s); m = Infinity; for (let c = 0; c < cells.length; c++) { const v = tmp[localIdx(cells[c])]; if (v < m) m = v; } }
+      dist[i * k + j] = m;
+      if (!fresh[j]) dist[j * k + i] = m;
     }
   }
-  sec.goalFlows.clear(); sec.ver++;
+  sec.portals = list; sec.index = index; sec.dist = dist;
+  if (!partial) sec.goalFlows.clear();
+  sec.ver++;
   pathStats.sectorsRebuilt++;
 }
 
 function initPathing() {
   for (let n = 0; n < NN; n++) refreshNode(n);
+  for (let n = 0; n < NN; n++) SIG[n] = nodeSig(n);
   for (let s = 0; s < NSEC; s++) { borderE[s] = buildBorder(s, true); borderS[s] = buildBorder(s, false); }
   for (let s = 0; s < NSEC; s++) rebuildSectorGraph(s);
 }
 
 // Local update: called with the set of sectors whose nodes changed.
-function updatePathing(dirty) {
+// per-node connectivity signature: walk bit, 8 canStep bits, terrain cost class.
+// A sector whose signatures did not change keeps its portals and distances (small height
+// drift only nudges the slope cost), so construction leveling and cosmetic edits stay cheap.
+const SIG = new Int32Array(NN);
+function nodeSig(n) {
+  const x = NX(n), y = NY(n); let m = walk[n] | (ncost[n] << 9);
+  if (walk[n]) for (let k = 0; k < 8; k++) if (canStep(n, I(x + DXS[k], y + DYS[k]))) m |= 2 << k;
+  return m;
+}
+function updatePathing(dirtyIn) {
   const t0 = performance.now();
-  for (const s of dirty) {
+  for (const s of dirtyIn) {
     const bx = secX(s) * 16, by = secY(s) * 16;
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) refreshNode(I(bx + x, by + y));
   }
+  const dirty = new Set();
+  for (const s of dirtyIn) {
+    const bx = secX(s) * 16, by = secY(s) * 16; let changed = false;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = I(bx + x, by + y), g = nodeSig(n); if (g !== SIG[n]) { SIG[n] = g; changed = true; } }
+    if (changed) dirty.add(s);
+  }
+  if (!dirty.size) { pathStats.skipped = (pathStats.skipped || 0) + 1; return; }
   const eb = new Set(), sb = new Set(), graph = new Set();
   for (const s of dirty) {
     const w = secId(secX(s) - 1, secY(s)), nn = secId(secX(s), secY(s) - 1);
@@ -468,13 +539,16 @@ function updatePathing(dirty) {
   }
   for (const s of eb) { for (const p of borderE[s]) p.dead = true; borderE[s] = buildBorder(s, true); }
   for (const s of sb) { for (const p of borderS[s]) p.dead = true; borderS[s] = buildBorder(s, false); }
-  for (const s of graph) rebuildSectorGraph(s);
-  // invalidate paths running through rebuilt sectors
+  for (const s of graph) rebuildSectorGraph(s, !dirty.has(s));
+  // Paths are invalidated lazily: a leg whose portal was rebuilt returns no flow field and the
+  // unit re-plans when it reaches it (spreads the cost instead of re-planning every unit at once).
+  // Units standing inside a changed sector re-plan right away.
   for (const u of units) {
-    if (!u || !u.path) continue;
-    for (let i = u.path.i; i < u.path.legs.length; i++) if (graph.has(u.path.legs[i].s)) { u.repath = true; break; }
+    if (!u || !u.path || u.repath) continue;
+    const leg = u.path.legs[u.path.i];
+    if (dirty.has(leg.s) || (leg.portal && leg.portal.dead)) u.repath = true;
   }
-  pathStats.rebuilds++;
+  pathStats.rebuilds++; pathGen++;
   pathStats.lastRebuildMs = performance.now() - t0;
 }
 
@@ -539,6 +613,24 @@ function findPath(fx, fz, tx, tz) {
   return { legs, i: 0, goal };
 }
 
+// Groups heading to the same goal share portal routes: cache by (start sector, goal node).
+// A cached route is reused only while the graph is unchanged and the unit's cell can reach
+// the first leg (sectors can hold several disconnected regions).
+const pathCache = new Map(); let pathGen = 0;
+function findPathShared(fx, fz, tx, tz) {
+  const start = nearestWalkable(nodeAt(fx, fz), 2), goal = nearestWalkable(nodeAt(tx, tz), 6);
+  if (start < 0 || goal < 0) return null;
+  const key = sectorOfNode(start) * NN + goal;
+  const c = pathCache.get(key);
+  if (c && c.gen === pathGen && simTime - c.t < 4) {
+    const f = legFlow(c.legs[0]);
+    if (f && f[localIdx(start)] !== 255) { pathStats.cached = (pathStats.cached || 0) + 1; return { legs: c.legs, i: 0, goal: c.goal }; }
+  }
+  const p = findPath(fx, fz, tx, tz);
+  if (p) { pathCache.set(key, { legs: p.legs, goal: p.goal, t: simTime, gen: pathGen }); if (pathCache.size > 600) pathCache.delete(pathCache.keys().next().value); }
+  return p;
+}
+
 function legFlow(leg) {
   if (leg.goal !== undefined) {
     const sec = sectors[leg.s]; let f = sec.goalFlows.get(leg.goal);
@@ -588,10 +680,11 @@ const ANIM = { IDLE: 0, WALK: 1, WORK: 2, FIGHT: 3, PREACH: 4, FLUNG: 5 };
 const MAX_POP = 320;
 
 // difficulty modifiers for AI tribes: [easy, normal, hard]
+// think: seconds between AI decisions, aim: spell targeting error, waveCd: rest after a wave, playerBias: how much AIs prefer to attack the player
 const DIFF = [
-  { mana: 0.7, spawn: 0.75, think: 2.4, attackAt: 16, firstAttack: 260, castChance: 0.45, armyFrac: 0.22 },
-  { mana: 1.0, spawn: 1.0, think: 1.4, attackAt: 12, firstAttack: 170, castChance: 0.8, armyFrac: 0.3 },
-  { mana: 1.35, spawn: 1.25, think: 0.8, attackAt: 9, firstAttack: 110, castChance: 1.0, armyFrac: 0.38 },
+  { mana: 0.7, spawn: 0.75, think: 2.4, attackAt: 14, firstAttack: 270, castChance: 0.45, armyFrac: 0.22, aim: 2.2, waveCd: 120, playerBias: 0.85 },
+  { mana: 1.0, spawn: 1.0, think: 1.4, attackAt: 12, firstAttack: 180, castChance: 0.8, armyFrac: 0.3, aim: 0.9, waveCd: 80, playerBias: 1.1 },
+  { mana: 1.35, spawn: 1.25, think: 0.8, attackAt: 10, firstAttack: 120, castChance: 1.0, armyFrac: 0.38, aim: 0.3, waveCd: 50, playerBias: 1.3 },
 ];
 
 // ---------------------------------------------------------------------------
@@ -637,7 +730,7 @@ function killUnit(u, cause) {
 function damageUnit(u, dmg, attacker) {
   if (u.dead) return;
   u.hp -= dmg;
-  if (attacker) u.lastHitBy = attacker.id;
+  if (attacker) { u.lastHitBy = attacker.id; aiGrudge(u.owner, attacker.owner, dmg); }
   if (u.hp <= 0) { killUnit(u, 2); if (attacker && !attacker.dead) tribes[attacker.owner].kills++; return; }
   // retaliation
   if (attacker && !attacker.dead && attacker.owner !== u.owner && u.type !== UT.PREACHER) {
@@ -693,7 +786,8 @@ function navStep(u, dt) {
     return false;
   }
   if (u.repath) {
-    if (!u.waitingPath) { u.waitingPath = true; repathQueue.push(u); }
+    // at most one re-plan per unit every 0.8 s; meanwhile head straight for the goal
+    if (!u.waitingPath && simTime >= (u.repathAt || 0)) { u.waitingPath = true; repathQueue.push(u); }
     steer(u, wrapd(u.gx - u.x), wrapd(u.gz - u.z), dt, u.speed * 0.5);
     return false;
   }
@@ -703,6 +797,11 @@ function navStep(u, dt) {
     return false;
   }
   const node = nodeAt(u.x, u.z); const s = sectorOfNode(node);
+  if (!walk[node]) {   // pushed onto a blocked cell (new building, shoreline): step off it first
+    const w = nearestWalkable(node, 3);
+    if (w >= 0) steer(u, wrapd(NX(w) - u.x), wrapd(NY(w) - u.z), dt); else steer(u, wrapd(u.gx - u.x), wrapd(u.gz - u.z), dt);
+    return false;
+  }
   let leg = p.legs[p.i];
   if (s !== leg.s) {
     if (p.i + 1 < p.legs.length && p.legs[p.i + 1].s === s) { p.i++; leg = p.legs[p.i]; }
@@ -727,8 +826,8 @@ function processRepaths() {
   while (repathQueue.length && budget-- > 0) {
     const u = repathQueue.shift(); u.waitingPath = false;
     if (u.dead || units[u.slot] !== u || !u.repath) continue;
-    u.repath = false;
-    u.path = findPath(u.x, u.z, u.gx, u.gz);
+    u.repath = false; u.repathAt = simTime + 0.8;
+    u.path = findPathShared(u.x, u.z, u.gx, u.gz);
   }
 }
 
@@ -1004,7 +1103,7 @@ function updateAttack(u, dt, info) {
     // chase
     u.chaseT -= dt;
     if (d > 5) {
-      if (u.direct || u.chaseT <= 0) { setNav(u, tx, tz, range * 0.8 + tr); u.chaseT = 1.5; }
+      if (u.direct || u.chaseT <= 0) { setNav(u, tx, tz, range * 0.8 + tr); u.chaseT = tu ? 2 : 4; }
       navStep(u, dt);
     } else steer(u, wrapd(tx - u.x), wrapd(tz - u.z), dt);
     u.anim = ANIM.WALK;
@@ -1040,7 +1139,7 @@ function convertUnit(t, owner, by) {
   tribes[old].pop--; tribes[owner].pop++;
   t.owner = owner; goIdle(t, 0.5); t.homeX = by.x; t.homeZ = by.z; t.hold = 0;
   by.preachT = 0; by.state = ST.IDLE; by.target = null; by.timer = 0.3;
-  tribes[owner].converted++;
+  tribes[owner].converted++; aiGrudge(old, owner, 60);
   emit({ e: 'convert', x: t.x, z: t.z, o: owner, from: old });
 }
 
@@ -1138,7 +1237,7 @@ function buildProgress(b, dt) {
 }
 function damageBuilding(b, dmg, byOwner) {
   if (b.dead) return;
-  b.hp -= dmg; b.wobble = 0.4;
+  b.hp -= dmg; b.wobble = 0.4; aiGrudge(b.owner, byOwner, dmg * 0.5);
   if (b.hp <= 0) destroyBuilding(b, byOwner);
 }
 function destroyBuilding(b, byOwner) {
@@ -1636,7 +1735,7 @@ function setupWorld(seed) {
   }
   initPathing();
   dirtySectors.clear();
-  for (const tr of tribes) { countBuildings(tr.id); if (tr.id !== 0 || autoplay) tr.ai = makeAI ? makeAI(tr) : null; }
+  for (const tr of tribes) { countBuildings(tr.id); if (!noAI && (tr.id !== 0 || autoplay)) tr.ai = makeAI(tr); }
 }
 
 // debug: spawn n extra units spread over the tribes (for the performance test)
@@ -1671,11 +1770,11 @@ self.onmessage = (ev) => {
   const m = ev.data;
   switch (m.t) {
     case 'init': {
-      difficulty = m.difficulty ?? 1; autoplay = !!m.autoplay;
+      difficulty = m.difficulty ?? 1; autoplay = !!m.autoplay; noAI = !!m.noAI;
       setupWorld(m.seed || 1);
       const hs = new Float32Array(H), sf = new Uint8Array(SURF);
       const tr = packTrees(); treesDirty = false;
-      self.postMessage({ t: 'ready', heights: hs, surf: sf, trees: tr, bases: BASES, spells: SPELLS, unitInfo: UNIT_INFO, buildInfo: BUILD_INFO, playerTribe: 0 }, [hs.buffer, sf.buffer, tr.buffer]);
+      self.postMessage({ t: 'ready', heights: hs, surf: sf, trees: tr, bases: BASES, spells: SPELLS, unitInfo: UNIT_INFO, buildInfo: BUILD_INFO, playerTribe: 0, hasAI: tribes.some(t => !!t.ai), difficulty }, [hs.buffer, sf.buffer, tr.buffer]);
       snapshot();
       lastLoop = performance.now(); acc = 0;
       if (!loopTimer) loopTimer = setInterval(loop, 8);
@@ -1703,7 +1802,419 @@ function collectStats() {
   return { time: simTime, tick: tickNo, units, buildings: buildings.length, tribes: perTribe, tickMsAvg, tickMsMax, path: pathStats, trees: trees.filter(t => t.alive).length, gameOver };
 }
 function unitsArr(i) { return units[i]; }
-var makeAI = null;
+// ---------------------------------------------------------------------------
+// Utility AI (one per computer tribe). Every think it scores the options of each
+// domain (economy, army, shaman) and executes the best one above a threshold.
+// ---------------------------------------------------------------------------
+const isMil = (t) => t === UT.WARRIOR || t === UT.FIRE || t === UT.PREACHER;
+const UNIT_VALUE = [0.6, 1.3, 1.5, 1.2, 4];      // worth of an enemy unit for spell targeting
+function makeAI(tr) {
+  const d = DIFF[difficulty];
+  return { t: 1 + tr.id * 0.37, log: [], grudge: [0, 0, 0, 0], wave: null, waveNo: 0, unreachable: {},
+    nextAttack: d.firstAttack + rrange(-12, 12), castIssued: 0, lastEcon: '', bridgeT: 0 };
+}
+function aiLog(ai, s) { ai.log.push(`${Math.round(simTime)}s ${s}`); if (ai.log.length > 40) ai.log.shift(); }
+function aiGrudge(victimOwner, byOwner, amt) {
+  const tv = tribes[victimOwner];
+  if (tv && tv.ai && byOwner !== undefined && byOwner !== victimOwner && byOwner >= 0) tv.ai.grudge[byOwner] += amt;
+}
+function centroid(list) {
+  const r = list[0]; let sx = 0, sz = 0;
+  for (const u of list) { sx += wrapd(u.x - r.x); sz += wrapd(u.z - r.z); }
+  return { x: wrapc(r.x + sx / list.length), z: wrapc(r.z + sz / list.length) };
+}
+// point at distance k along the shortest torus line from a to b
+function towards(ax, az, bx, bz, k) {
+  const dx = wrapd(bx - ax), dz = wrapd(bz - az), l = Math.hypot(dx, dz) || 1;
+  return { x: wrapc(ax + dx / l * k), z: wrapc(az + dz / l * k) };
+}
+function walkableNear(x, z, r) { const n = nearestWalkable(nodeAt(x, z), r || 4); return n < 0 ? null : { x: NX(n), z: NY(n) }; }
+
+function aiScan(tr) {
+  const me = tr.id;
+  const s = { braves: [], mil: [], own: [], sites: 0, siteTypes: [0, 0, 0, 0, 0], queue: 0, threat: null };
+  for (let i = 0; i < MAXU; i++) { const u = units[i]; if (!u || u.owner !== me) continue; if (u.type === UT.BRAVE) s.braves.push(u); else if (isMil(u.type)) s.mil.push(u); }
+  for (const b of buildings) if (b.owner === me) {
+    s.own.push(b);
+    if (!b.built) { s.sites++; s.siteTypes[b.type]++; } else s.queue += b.queue + (b.trainee ? 1 : 0) + (b.reserved ? 1 : 0);
+  }
+  // threat: enemy units close to our buildings
+  let n = 0, mil = 0, ref = null, sx = 0, sz = 0;
+  if (s.own.length) for (let i = 0; i < MAXU; i++) {
+    const u = units[i]; if (!u || u.owner === me || u.state === ST.FLUNG) continue;
+    if (dist2(u.x, u.z, tr.bx, tr.bz) > 42 * 42) continue;
+    let near = false; for (const b of s.own) if (dist2(u.x, u.z, b.x, b.z) < 13 * 13) { near = true; break; }
+    if (!near) continue;
+    if (!ref) ref = u;
+    sx += wrapd(u.x - ref.x); sz += wrapd(u.z - ref.z); n++;
+    if (u.type !== UT.BRAVE) mil += u.type === UT.SHAMAN ? 3 : 1;
+  }
+  if (n) s.threat = { n, mil, x: wrapc(ref.x + sx / n), z: wrapc(ref.z + sz / n), weight: n * 0.35 + mil };
+  return s;
+}
+
+// --- economy ------------------------------------------------------------------
+function aiFindSite(tr, bt) {
+  let anchors = buildings.filter(b => b.owner === tr.id);
+  if (!anchors.length) {   // homeless tribe: rebuild around its shaman or followers
+    const us = []; for (let i = 0; i < MAXU && us.length < 40; i++) { const u = units[i]; if (u && u.owner === tr.id) us.push(u); }
+    if (!us.length) return null;
+    const c = tr.shaman || centroid(us); anchors = [{ x: Math.round(c.x), z: Math.round(c.z) }];
+  }
+  const core = anchors.find(b => b.type === BT.TOTEM) || anchors[0];
+  let best = null, bs = -1e9;
+  for (let k = 0; k < 56; k++) {
+    const a = anchors[(rand() * anchors.length) | 0];
+    const ang = rand() * 6.283, r = rrange(4.6, 8.5);
+    const x = Math.round(a.x + Math.cos(ang) * r), z = Math.round(a.z + Math.sin(ang) * r);
+    if (placementError(bt, x, z)) continue;
+    let gap = true;      // keep a walkway around buildings
+    for (let dz = -3; dz <= 3 && gap; dz++) for (let dx = -3; dx <= 3; dx++) if (BLOCK[I(x + dx, z + dz)]) { gap = false; break; }
+    if (!gap) continue;
+    let lo = 1e9, hi = -1e9; footprint(x, z, (n) => { lo = Math.min(lo, H[n]); hi = Math.max(hi, H[n]); });
+    const dc = Math.sqrt(dist2(x, z, core.x, core.z));
+    let tc = 0; treesNear(x, z, 7, () => tc++);
+    let sc = -dc * (bt === BT.HUT ? 0.12 : 0.22) - (hi - lo) * 1.2 + Math.min(tc, 8) * (bt === BT.HUT ? 0.07 : 0.02);
+    for (const o of tribes) if (o.id !== tr.id && o.alive && dist2(x, z, o.bx, o.bz) < 30 * 30) sc -= 3;
+    if (sc > bs) { bs = sc; best = { x, z }; }
+  }
+  if (best && !findPath(core.x + 2, core.z + 2, best.x, best.z)) return null;
+  return best;
+}
+function aiTrainType(tr, s) {
+  const want = [0, 0.45, 0.35, 0.2];
+  let bestB = null, bv = 1e9;
+  for (const b of s.own) {
+    if (!b.built) continue; const info = BUILD_INFO[b.type]; if (info.trains === undefined) continue;
+    if (b.queue >= 3) continue;
+    const have = tr.counts[info.trains] + b.queue + 0.5;
+    const v = have / want[info.trains] + b.queue * 2;
+    if (v < bv) { bv = v; bestB = b; }
+  }
+  return bestB;
+}
+function aiEconomy(tr, ai, s) {
+  const d = DIFF[difficulty];
+  const popFrac = (tr.pop + tr.inside) / Math.max(1, tr.popCap);
+  const nb = s.braves.length;
+  const maxSites = 1 + difficulty;
+  const opts = [];
+  const tCount = (bt) => tr.hasTrain[bt] + s.siteTypes[bt];
+  if (s.sites < maxSites) {
+    if (tr.huts + s.siteTypes[BT.HUT] < 22)
+      opts.push({ k: 'hut', bt: BT.HUT, u: 0.2 + clamp((popFrac - 0.45) * 2.2, 0, 1.1) + (tr.huts < 4 ? 0.3 : 0) - s.siteTypes[BT.HUT] * 0.4 });
+    if (nb >= 7) {
+      if (tCount(BT.BARRACKS) === 0) opts.push({ k: 'barracks', bt: BT.BARRACKS, u: 0.5 + (simTime > 35 ? 0.35 : 0) });
+      else if (tCount(BT.TEMPLE) === 0) opts.push({ k: 'temple', bt: BT.TEMPLE, u: 0.45 + (tr.huts >= 4 ? 0.3 : 0) });
+      else if (tCount(BT.CHURCH) === 0 && tr.huts >= 4) opts.push({ k: 'church', bt: BT.CHURCH, u: 0.5 });
+      else if (tr.huts >= 7 && tCount(BT.BARRACKS) + tCount(BT.TEMPLE) < 2 + difficulty)
+        opts.push({ k: 'trainer+', bt: tCount(BT.BARRACKS) <= tCount(BT.TEMPLE) ? BT.BARRACKS : BT.TEMPLE, u: 0.35 });
+    }
+  }
+  const tb = aiTrainType(tr, s);
+  if (tb && nb > 6 && s.queue < 2 + difficulty) {
+    const milFrac = (s.mil.length + s.queue) / Math.max(1, tr.pop + tr.inside);
+    const want = d.armyFrac * (simTime > d.firstAttack * 0.6 ? 1.15 : 0.8);
+    opts.push({ k: 'train', b: tb, u: clamp((want - milFrac) * 4.5, 0, 1.3) + (s.threat ? 0.5 : 0) + (popFrac > 0.92 ? 0.3 : 0) });
+  }
+  opts.sort((a, b) => b.u - a.u);
+  const best = opts[0];
+  if (!best || best.u < 0.2) return;
+  if (best.k === 'train') {
+    const info = BUILD_INFO[best.b.type];
+    const n = difficulty === 2 ? 2 : 1;
+    let q = 0;
+    for (let i = 0; i < n && tr.wood >= info.trainWood; i++) { tr.wood -= info.trainWood; best.b.queue++; q++; }
+    if (q) aiLog(ai, `train ${UNIT_INFO[info.trains].key} x${q} (u=${best.u.toFixed(2)})`);
+    else if (ai.lastEcon !== 'save-train') { ai.lastEcon = 'save-train'; aiLog(ai, 'saving wood for training'); }
+    return;
+  }
+  const info = BUILD_INFO[best.bt];
+  if (tr.wood < info.wood) { if (ai.lastEcon !== 'save-' + best.k) { ai.lastEcon = 'save-' + best.k; aiLog(ai, `saving wood for ${best.k}`); } return; }
+  const site = aiFindSite(tr, best.bt);
+  if (!site) { if (ai.lastEcon !== 'nosite-' + best.k) { ai.lastEcon = 'nosite-' + best.k; aiLog(ai, `no site for ${best.k}`); } return; }
+  tr.wood -= info.wood;
+  const b = placeBuilding(best.bt, tr.id, site.x, site.z, false);
+  ai.lastEcon = 'build';
+  emit({ e: 'placed', x: b.x, z: b.z, o: tr.id, id: b.id });
+  aiLog(ai, `build ${best.k} @${site.x},${site.z} (u=${best.u.toFixed(2)})`);
+}
+
+// --- army ----------------------------------------------------------------------
+function aiMove(u, x, z, spread, i) {
+  const r = spread * Math.sqrt(i || 0), a = (i || 0) * 2.399963;
+  orderMove(u, x + Math.cos(a) * r, z + Math.sin(a) * r, true); u.hold = 0;
+}
+function aiPickTarget(tr, ai, armyN) {
+  const d = DIFF[difficulty];
+  let best = null, bs = -1;
+  for (const o of tribes) {
+    if (o.id === tr.id || !o.alive) continue;
+    const ob = buildings.filter(b => b.owner === o.id);
+    if (!ob.length && o.pop <= 0) continue;
+    const dd = Math.sqrt(dist2(tr.bx, tr.bz, o.bx, o.bz)) + 10;
+    const strength = o.counts[1] + o.counts[2] + o.counts[3] + o.counts[0] * 0.25 + (o.shaman ? 2 : 0);
+    let sc = (64 / dd) * (1 + Math.min(ai.grudge[o.id], 900) / 300) * (armyN / (armyN + strength + 1));
+    if (o.id === 0) sc *= d.playerBias;
+    if (ai.unreachable[o.id] && simTime < ai.unreachable[o.id]) sc *= 0.25;
+    if (sc > bs) { bs = sc; best = o; }
+  }
+  return best;
+}
+function waveGoal(wave, from) {
+  let best = null, bd = 1e9;
+  for (const b of buildings) if (b.owner === wave.target) { const dd = dist2(from.x, from.z, b.x, b.z); if (dd < bd) { bd = dd; best = b; } }
+  if (best) return { x: best.x, z: best.z, b: best };
+  const o = tribes[wave.target];
+  if (o.shaman) return { x: o.shaman.x, z: o.shaman.z };
+  for (let i = 0; i < MAXU; i++) { const u = units[i]; if (u && u.owner === wave.target) return { x: u.x, z: u.z }; }
+  return null;
+}
+function aiEndWave(ai, home) {
+  const w = ai.wave; if (!w) return;
+  for (const [i, u] of w.units.entries()) { if (u.type === UT.BRAVE) u.hold = 0; if (home) aiMove(u, home.x, home.z, 0.6, i); }
+  ai.wave = null;
+}
+function aiArmy(tr, ai, s) {
+  const d = DIFF[difficulty];
+  const wave = ai.wave;
+  if (wave) { wave.units = wave.units.filter(u => !u.dead && u.owner === tr.id); wave.set = new Set(wave.units.map(u => u.id)); }
+  const home = s.mil.filter(u => !wave || !wave.set.has(u.id));
+  // 1. defend the base
+  if (s.threat) {
+    let sent = 0;
+    const pool = wave && wave.stage === 'gather' ? s.mil : home;
+    for (const u of pool) {
+      if (u.state === ST.ATTACK || u.state === ST.PREACH) continue;
+      if (u.state === ST.MOVE && dist2(u.gx, u.gz, s.threat.x, s.threat.z) < 16) continue;
+      aiMove(u, s.threat.x, s.threat.z, 0.6, sent++);
+    }
+    if (sent) aiLog(ai, `defend: ${sent} units -> threat ${s.threat.n} (mil ${s.threat.mil})`);
+    // recall the wave if the base is being overrun
+    if (wave && wave.stage !== 'gather' && s.threat.weight > 6 && home.length < s.threat.mil) {
+      aiEndWave(ai, s.threat);
+      aiLog(ai, 'recall wave to defend'); ai.nextAttack = simTime + 30;
+    }
+    if (wave && wave.stage === 'gather') return;
+  }
+  // 2. launch an attack
+  const crowded = (tr.pop + tr.inside) >= tr.popCap * 0.9 && tr.popCap >= 120;
+  const need = crowded ? Math.min(6, d.attackAt) : Math.min(d.attackAt + ai.waveNo * 2, d.attackAt * 2);
+  if (!ai.wave && simTime >= ai.nextAttack && home.length >= need && (!s.threat || s.threat.weight < 2)) {
+    const o = aiPickTarget(tr, ai, home.length + (crowded ? s.braves.length * 0.25 : 0));
+    if (o) {
+      const core = s.own.find(b => b.type === BT.TOTEM) || s.own[0] || { x: tr.bx, z: tr.bz };
+      const rp = towards(core.x, core.z, o.bx, o.bz, 11);
+      const rally = walkableNear(rp.x, rp.z, 6) || { x: core.x + 3, z: core.z + 3 };
+      const list = home.slice();
+      if (crowded) {
+        // a crowded tribe marches its surplus followers along (they also make room for new ones)
+        const spare = s.braves.filter(u => u.state === ST.IDLE || u.state === ST.WANDER || u.state === ST.GATHER);
+        const n = Math.min(spare.length, Math.floor(s.braves.length * 0.4));
+        for (let i = 0; i < n; i++) { spare[i].hold = 999; list.push(spare[i]); }
+      }
+      ai.wave = { target: o.id, stage: 'gather', units: list, set: new Set(list.map(u => u.id)), rx: rally.x, rz: rally.z, t: simTime, n0: list.length, stageT: simTime };
+      ai.waveNo++;
+      list.forEach((u, i) => aiMove(u, rally.x, rally.z, 0.55, i));
+      aiLog(ai, `attack #${ai.waveNo}: ${list.length} units (${list.length - home.length} braves) vs tribe ${o.id}, rally ${rally.x},${rally.z}`);
+      return;
+    }
+  }
+  if (!ai.wave) {
+    // idle home army: keep near the base
+    for (const u of home) if (u.state === ST.IDLE && dist2(u.x, u.z, tr.bx, tr.bz) > 20 * 20) aiMove(u, tr.bx + rrange(-4, 4), tr.bz + rrange(-4, 4), 0, 0);
+    return;
+  }
+  const w = ai.wave;
+  const tgt = tribes[w.target];
+  // 3. wave bookkeeping
+  if (w.units.length < Math.max(3, w.n0 * 0.3) || simTime - w.t > 260) {
+    aiLog(ai, `retreat (wave ${w.units.length}/${w.n0})`);
+    aiEndWave(ai, { x: tr.bx, z: tr.bz }); ai.nextAttack = simTime + d.waveCd; return;
+  }
+  if (!tgt.alive || !waveGoal(w, centroid(w.units))) {
+    const o = aiPickTarget(tr, ai, w.units.length);
+    if (o && w.units.length >= w.n0 * 0.5) { w.target = o.id; w.stage = 'march'; w.stageT = simTime; w.goal = null; aiLog(ai, `retarget -> tribe ${o.id}`); }
+    else { aiLog(ai, 'target gone, return home'); aiEndWave(ai, { x: tr.bx, z: tr.bz }); ai.nextAttack = simTime + d.waveCd * 0.5; return; }
+  }
+  const c = centroid(w.units);
+  if (w.stage === 'gather') {
+    let near = 0; for (const u of w.units) if (dist2(u.x, u.z, w.rx, w.rz) < 49) near++;
+    if (near >= w.units.length * 0.7 || simTime - w.stageT > 25) {
+      const g = waveGoal(w, { x: w.rx, z: w.rz });
+      if (!g) return;
+      if (!findPath(w.rx, w.rz, g.x, g.z)) {
+        w.stage = 'bridge'; w.stageT = simTime; w.goal = g; aiLog(ai, `no land route to tribe ${w.target}: shaman builds a land bridge`); return;
+      }
+      w.stage = 'march'; w.stageT = simTime; w.goal = g;
+      w.units.forEach((u, i) => aiMove(u, g.x, g.z, 0.7, i));
+      aiLog(ai, `march -> ${g.x | 0},${g.z | 0}`);
+    }
+    return;
+  }
+  if (w.stage === 'bridge') {
+    if (findPath(w.rx, w.rz, w.goal.x, w.goal.z)) {
+      w.stage = 'march'; w.stageT = simTime; w.units.forEach((u, i) => aiMove(u, w.goal.x, w.goal.z, 0.7, i)); aiLog(ai, 'bridge done, march'); return;
+    }
+    if (simTime - w.stageT > 70 || !tr.shaman) {
+      ai.unreachable[w.target] = simTime + 240; ai.nextAttack = simTime + 20;
+      aiEndWave(ai, { x: tr.bx, z: tr.bz }); aiLog(ai, 'bridge failed, give up target'); return;
+    }
+    return;   // shaman logic does the raising
+  }
+  if (w.stage === 'march') {
+    const g = waveGoal(w, c); if (!g) return;
+    w.goal = g;
+    if (dist2(c.x, c.z, g.x, g.z) < 14 * 14) { w.stage = 'assault'; w.stageT = simTime; aiLog(ai, 'assault'); }
+    else {
+      let i = 0; let fails = 0;
+      for (const u of w.units) {
+        if (u.navFail) fails++;
+        if (u.state === ST.IDLE || u.state === ST.WANDER || (u.state === ST.MOVE && dist2(u.gx, u.gz, g.x, g.z) > 64)) aiMove(u, g.x, g.z, 0.7, i++);
+      }
+      if (fails > w.units.length * 0.5 && !findPath(c.x, c.z, g.x, g.z)) { w.stage = 'bridge'; w.stageT = simTime; w.rx = Math.round(c.x); w.rz = Math.round(c.z); aiLog(ai, 'route cut: building a bridge'); }
+      for (const u of w.units) u.navFail = false;
+    }
+    return;
+  }
+  if (w.stage === 'assault') {
+    let i = 0;
+    for (const u of w.units) {
+      if (u.state === ST.ATTACK || u.state === ST.PREACH) continue;
+      if (u.state === ST.MOVE && !u.navDone && u.amove) continue;
+      // nearest enemy building of the target tribe (else any enemy building nearby)
+      let best = null, bd = 1e9;
+      for (const b of buildings) if (b.owner !== tr.id && (b.owner === w.target || dist2(u.x, u.z, b.x, b.z) < 100)) { const dd = dist2(u.x, u.z, b.x, b.z); if (dd < bd) { bd = dd; best = b; } }
+      if (best && u.type !== UT.PREACHER) { startAttack(u, null, best); u.forced = true; }
+      else { const g = waveGoal(w, u); if (g) aiMove(u, g.x, g.z, 0.5, i++); }
+    }
+  }
+}
+
+// --- shaman ----------------------------------------------------------------------
+function aiSpellValue(tr, spell, x, z) {
+  const me = tr.id; let v = 0, ownB = 0, ownU = 0;
+  const unitsIn = (r, fn) => forUnitsNear(x, z, r, (u) => { if (u.owner === me) ownU += UNIT_VALUE[u.type] * (u.type === UT.SHAMAN ? 2 : 1); else fn(u); });
+  const bldIn = (r, fn) => { for (const b of buildings) if (dist2(x, z, b.x, b.z) < r * r) { if (b.owner === me) ownB++; else fn(b); } };
+  switch (SPELLS[spell].key) {
+    case 'lightning': unitsIn(1.9, (u) => v += UNIT_VALUE[u.type]); bldIn(2.5, (b) => v += b.hp < 230 ? 1.6 : 0.4); break;
+    case 'tornado': unitsIn(3.5, (u) => v += UNIT_VALUE[u.type] * 0.5); bldIn(5, (b) => v += 1.1); break;
+    case 'swamp': {
+      if (BLOCK[nodeAt(x, z)] || H[nodeAt(x, z)] < SEA + 0.2) return -1;
+      unitsIn(2.5, (u) => v += u.type === UT.SHAMAN ? 0 : UNIT_VALUE[u.type] * 0.8);
+      if (dist2(x, z, tr.bx, tr.bz) < 22 * 22) v *= 1.5;        // defensive moat
+      break;
+    }
+    case 'quake': unitsIn(7, (u) => v += UNIT_VALUE[u.type] * 0.12); bldIn(7, (b) => v += b.type === BT.TOTEM ? 0.6 : 1.5); break;
+    case 'volcano': unitsIn(3.5, (u) => v += UNIT_VALUE[u.type] * 0.3); bldIn(6.5, (b) => v += b.type === BT.TOTEM ? 1 : 2.6); break;
+    default: return -1;
+  }
+  return v - ownU * 1.2 - ownB * 3;
+}
+function aiBestSpell(tr, ai, s, sh) {
+  const R = 24;
+  const cands = [];
+  forUnitsNear(sh.x, sh.z, R, (u) => { if (u.owner !== tr.id && u.state !== ST.FLUNG && cands.length < 60) cands.push({ x: u.x, z: u.z }); });
+  for (const b of buildings) if (b.owner !== tr.id && dist2(sh.x, sh.z, b.x, b.z) < (R + 2) * (R + 2)) cands.push({ x: b.x, z: b.z, b: 1 });
+  if (!cands.length) return null;
+  const w = ai.wave;
+  const bigPlanned = w && (w.stage === 'march' || w.stage === 'assault') && tr.mana < SPELLS[SP.volcano].cost;
+  let best = null;
+  for (let sp = 2; sp < SPELLS.length; sp++) {
+    const info = SPELLS[sp];
+    if (tr.mana < info.cost || tr.cd[sp] > 0) continue;
+    const costEq = info.cost / 70;
+    // try a sample of candidate centres
+    const step = Math.max(1, Math.floor(cands.length / 18));
+    for (let i = 0; i < cands.length; i += step) {
+      const c = cands[i];
+      if ((sp === SP.quake || sp === SP.volcano || sp === SP.tornado) && !c.b && rand() < 0.5) continue;
+      let v = aiSpellValue(tr, sp, c.x, c.z);
+      if (v <= 0) continue;
+      if (s.threat && dist2(c.x, c.z, tr.bx, tr.bz) < 26 * 26) v *= 1.35;             // defend home
+      if (w && w.stage === 'assault' && (sp === SP.quake || sp === SP.volcano || sp === SP.tornado)) v *= 1.25;
+      let net = v - costEq;
+      if (bigPlanned && sp !== SP.volcano && v < 3.5) net -= 1.2;                         // save up for a volcano
+      if (tr.mana > 900) net += 0.8;                                                     // don't waste a full pool
+      if (net > 0.35 && (!best || net > best.net)) best = { sp, x: c.x, z: c.z, net, v };
+    }
+  }
+  return best;
+}
+function aiIssueCast(tr, ai, sh, sp, x, z) {
+  const info = SPELLS[sp];
+  if (dist2(sh.x, sh.z, x, z) <= info.range * info.range) return castSpell(tr.id, sp, x, z);
+  goIdle(sh); sh.pendingCast = { spell: sp, x: wrapc(x), z: wrapc(z) }; sh.state = ST.MOVE; setNav(sh, x, z, info.range * 0.8);
+  ai.castIssued = simTime;
+  return true;
+}
+function aiBridge(tr, ai, sh) {
+  const w = ai.wave; const g = w.goal; if (!g) return;
+  // walk from the rally point toward the goal; first water cell on the way gets raised
+  const dx = wrapd(g.x - w.rx), dz = wrapd(g.z - w.rz), L = Math.hypot(dx, dz);
+  let water = null, lastLand = { x: w.rx, z: w.rz };
+  for (let k = 1; k < L; k += 0.8) {
+    const x = wrapc(w.rx + dx / L * k), z = wrapc(w.rz + dz / L * k);
+    const n = nodeAt(x, z);
+    if (H[n] < SEA + 0.4) { water = towards(x, z, g.x, g.z, 1.2); break; }
+    if (walk[n]) lastLand = { x, z };
+  }
+  if (!water) {    // no water on the straight line: the gap is a cliff, lower it
+    const mid = towards(w.rx, w.rz, g.x, g.z, L * 0.5);
+    if (tr.mana >= SPELLS[SP.lower].cost && tr.cd[SP.lower] <= 0) aiIssueCast(tr, ai, sh, SP.lower, mid.x, mid.z);
+    return;
+  }
+  if (dist2(sh.x, sh.z, water.x, water.z) > 15 * 15) { if (sh.state !== ST.MOVE || dist2(sh.gx, sh.gz, lastLand.x, lastLand.z) > 9) { orderMove(sh, lastLand.x, lastLand.z, false); sh.hold = 0; } return; }
+  if (tr.mana >= SPELLS[SP.raise].cost && tr.cd[SP.raise] <= 0) { castSpell(tr.id, SP.raise, water.x, water.z); ai.bridgeT++; if (ai.bridgeT % 6 === 1) aiLog(ai, `raise land @${water.x | 0},${water.z | 0}`); }
+}
+function aiShaman(tr, ai, s) {
+  const sh = tr.shaman; if (!sh || sh.dead) return;
+  const d = DIFF[difficulty];
+  if (sh.pendingCast) { if (simTime - ai.castIssued > 18) { sh.pendingCast = null; goIdle(sh, 1); } return; }
+  const w = ai.wave;
+  if (w && w.stage === 'bridge') { aiBridge(tr, ai, sh); return; }
+  if (rand() < d.castChance) {
+    const c = aiBestSpell(tr, ai, s, sh);
+    if (c) {
+      const x = c.x + rrange(-d.aim, d.aim), z = c.z + rrange(-d.aim, d.aim);
+      if (aiIssueCast(tr, ai, sh, c.sp, x, z)) { aiLog(ai, `cast ${SPELLS[c.sp].key} @${x | 0},${z | 0} (value ${c.v.toFixed(1)})`); return; }
+    }
+  }
+  if (sh.state === ST.ATTACK) return;
+  // raid: with a big mana pool and nothing else to do, walk into casting range of an enemy base
+  const raidMana = [960, 720, 520][difficulty];
+  if (!ai.raid && !w && !s.threat && tr.mana >= raidMana) {
+    const o = aiPickTarget(tr, ai, s.mil.length + 4);
+    let tb = null, bd = 1e9;
+    if (o) for (const b of buildings) if (b.owner === o.id) { const dd = dist2(sh.x, sh.z, b.x, b.z); if (dd < bd) { bd = dd; tb = b; } }
+    if (tb) {
+      const p = towards(tb.x, tb.z, sh.x, sh.z, 16), wp = walkableNear(p.x, p.z, 5);
+      if (wp && findPath(sh.x, sh.z, wp.x, wp.z)) { ai.raid = { x: wp.x, z: wp.z, until: simTime + 75, target: o.id }; aiLog(ai, `shaman raid on tribe ${o.id}`); }
+    }
+  }
+  if (ai.raid && (simTime > ai.raid.until || s.threat || tr.mana < SPELLS[SP.lightning].cost || w)) { ai.raid = null; aiLog(ai, 'raid over'); }
+  // positioning: follow the wave, raid, guard home when threatened, otherwise stay near the totem
+  let tx, tz, r;
+  if (ai.raid) { tx = ai.raid.x; tz = ai.raid.z; r = 3; }
+  else if (w && (w.stage === 'march' || w.stage === 'assault') && w.units.length) {
+    const c = centroid(w.units); const p = towards(c.x, c.z, tr.bx, tr.bz, 4); tx = p.x; tz = p.z; r = 5;
+  } else if (s.threat) { const p = towards(s.threat.x, s.threat.z, tr.bx, tr.bz, 7); tx = p.x; tz = p.z; r = 4; }
+  else { tx = tr.bx + 2; tz = tr.bz + 2; r = 9; }
+  if (dist2(sh.x, sh.z, tx, tz) > r * r && !(sh.state === ST.MOVE && dist2(sh.gx, sh.gz, tx, tz) < 9)) { orderMove(sh, tx, tz, true); sh.hold = 0; }
+}
+
+function aiTick(tr, dt) {
+  const ai = tr.ai;
+  if (!tr.alive || gameOver) return;
+  ai.t -= dt; if (ai.t > 0) return;
+  const d = DIFF[difficulty];
+  ai.t = d.think * rrange(0.85, 1.15);
+  for (let i = 0; i < 4; i++) ai.grudge[i] *= 0.985;
+  const s = aiScan(tr);
+  aiEconomy(tr, ai, s);
+  aiArmy(tr, ai, s);
+  aiShaman(tr, ai, s);
+}
 </script>
 
 <script type="importmap">
@@ -2430,10 +2941,10 @@ function handleEvent(e) {
     case 'sink': burst(e.x, e.z, 8, [0x5a7a2a, 0x8aa84a], { speed: 0.6, up: 2, life: 0.8 }); break;
     case 'lava': for (let i = 0; i < 3; i++) { const a = Math.random() * 6.283, r = Math.random() * 3; burst(e.x + Math.cos(a) * r, e.z + Math.sin(a) * r, 3, [0xff6a1a, 0xffc040], { speed: 1, up: 4, life: 0.9, size: 0.14 }); } break;
     case 'shoot': sfx(e.k === 1 ? 'shootFire' : 'shootBolt', e.x, e.z); break;
-    case 'placed': sfx('place', e.x, e.z); break;
+    case 'placed': if (e.o === PLAYER) sfx('place', e.x, e.z); break;
     case 'enter': burst(e.x, e.z, 5, [0xffffff, TRIBE_COLORS[e.o]], { speed: 1, up: 2, life: 0.5 }); break;
     case 'defeated': toast(e.o === PLAYER ? '你的部落覆滅了…' : `${TRIBE_NAMES[e.o]}已被消滅！`, TRIBE_CSS[e.o]); if (e.o !== PLAYER) sfx('defeated'); break;
-    case 'gameover': G.over = e.win ? 1 : 2; showGameOver(e.win); break;
+    case 'gameover': if (G.demo) break; G.over = e.win ? 1 : 2; showGameOver(e.win); break;
   }
 }
 function shakeAt(x, z, k) { const dx = wrapd(x - cam.x), dz = wrapd(z - cam.z); const d = Math.hypot(dx, dz); cam.shake = Math.max(cam.shake, k * clamp(1.4 - d / 60, 0, 1)); }
@@ -2732,6 +3243,7 @@ function updateHUD() {
 }
 function fmtTime(t) { const m = Math.floor(t / 60), s = Math.floor(t % 60); return `${m}:${String(s).padStart(2, '0')}`; }
 function toast(text, color) {
+  if (G.demo) return;
   const d = document.createElement('div'); d.textContent = text; if (color) d.style.color = color; $('msgs').appendChild(d);
   setTimeout(() => { d.style.opacity = 0; }, 2600); setTimeout(() => d.remove(), 3300);
   while ($('msgs').children.length > 5) $('msgs').firstChild.remove();
@@ -2910,27 +3422,162 @@ const markers = [];
 function spawnMarker(x, z) { markers.push({ x, z, t: 0 }); }
 
 // ---------------------------------------------------------------------------
-// Audio (filled in later milestones; safe no-ops until then)
+// Procedural sound effects (WebAudio synthesis, no audio files)
 // ---------------------------------------------------------------------------
+function initAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  const ctx = new AC();
+  const master = ctx.createGain(); master.gain.value = 0.55;
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 6;
+  master.connect(comp); comp.connect(ctx.destination);
+  const sfxBus = ctx.createGain(); sfxBus.connect(master);
+  // shared white-noise buffer
+  const nb = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  { const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  let voices = 0;
+  const lastPlay = {};
+  const env = (g, t, a, peak, dur) => {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  };
+  const track = (node, dur) => { voices++; setTimeout(() => { voices--; try { node.disconnect(); } catch (e) {} }, (dur + 0.2) * 1000); };
+  // oscillator voice: frequency glide f0 -> f1
+  function tone(t, { f0 = 440, f1, type = 'sine', dur = 0.2, vol = 0.3, a = 0.005, out = sfxBus, detune = 0 }) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.detune.value = detune;
+    if (f1) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
+    env(g, t, a, vol, dur);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.05);
+    track(g, dur);
+  }
+  // filtered noise voice: filter sweep q0 -> q1
+  function noise(t, { dur = 0.3, vol = 0.3, a = 0.005, ft = 'bandpass', q0 = 1000, q1, Q = 1, out = sfxBus }) {
+    const s = ctx.createBufferSource(); s.buffer = nb; s.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = ft; f.Q.value = Q; f.frequency.setValueAtTime(q0, t);
+    if (q1) f.frequency.exponentialRampToValueAtTime(Math.max(20, q1), t + dur);
+    const g = ctx.createGain(); env(g, t, a, vol, dur);
+    s.connect(f); f.connect(g); g.connect(out);
+    s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+    track(g, dur);
+  }
+  const note = (n) => 440 * Math.pow(2, (n - 69) / 12);
+  const S = {
+    ui: (t, v) => tone(t, { f0: 1250, f1: 1100, dur: 0.05, vol: 0.12 * v, type: 'triangle' }),
+    select: (t, v) => tone(t, { f0: 640, f1: 760, dur: 0.07, vol: 0.13 * v, type: 'triangle' }),
+    order: (t, v) => { tone(t, { f0: 520, f1: 620, dur: 0.06, vol: 0.12 * v, type: 'square' }); tone(t + 0.06, { f0: 700, dur: 0.06, vol: 0.08 * v, type: 'square' }); },
+    place: (t, v) => { tone(t, { f0: 240, f1: 180, dur: 0.08, vol: 0.25 * v, type: 'triangle' }); noise(t, { dur: 0.06, vol: 0.15 * v, q0: 1800, Q: 3 }); },
+    death: (t, v) => tone(t, { f0: 340 + Math.random() * 80, f1: 110, dur: 0.18, vol: 0.12 * v, type: 'square' }),
+    hit: (t, v) => noise(t, { dur: 0.05, vol: 0.12 * v, ft: 'highpass', q0: 2500 }),
+    hitb: (t, v) => { noise(t, { dur: 0.12, vol: 0.2 * v, ft: 'lowpass', q0: 700 }); tone(t, { f0: 110, f1: 70, dur: 0.12, vol: 0.18 * v }); },
+    shootFire: (t, v) => noise(t, { dur: 0.3, vol: 0.13 * v, q0: 500, q1: 1500, Q: 2, a: 0.03 }),
+    shootBolt: (t, v) => tone(t, { f0: 1400, f1: 500, dur: 0.12, vol: 0.09 * v, type: 'sawtooth' }),
+    fireball: (t, v) => { noise(t, { dur: 0.35, vol: 0.25 * v, ft: 'lowpass', q0: 1200, q1: 200 }); tone(t, { f0: 160, f1: 60, dur: 0.25, vol: 0.18 * v }); },
+    bolt: (t, v) => { tone(t, { f0: 900, f1: 220, dur: 0.15, vol: 0.12 * v, type: 'sawtooth' }); noise(t, { dur: 0.08, vol: 0.1 * v, ft: 'highpass', q0: 3000 }); },
+    raise: (t, v) => { tone(t, { f0: 160, f1: 340, dur: 0.32, vol: 0.2 * v, type: 'triangle', a: 0.04 }); noise(t, { dur: 0.35, vol: 0.12 * v, ft: 'lowpass', q0: 300, q1: 900, a: 0.05 }); },
+    lower: (t, v) => { tone(t, { f0: 330, f1: 140, dur: 0.32, vol: 0.2 * v, type: 'triangle', a: 0.04 }); noise(t, { dur: 0.35, vol: 0.12 * v, ft: 'lowpass', q0: 900, q1: 250, a: 0.05 }); },
+    lightning: (t, v) => {
+      noise(t, { dur: 0.12, vol: 0.5 * v, ft: 'highpass', q0: 4000, a: 0.002 });
+      noise(t + 0.03, { dur: 1.4, vol: 0.45 * v, ft: 'lowpass', q0: 2200, q1: 90, a: 0.01 });
+      tone(t + 0.03, { f0: 70, f1: 35, dur: 1.2, vol: 0.4 * v });
+    },
+    tornado: (t, v) => { noise(t, { dur: 2.4, vol: 0.3 * v, q0: 300, q1: 1100, Q: 4, a: 0.4 }); noise(t + 0.8, { dur: 1.8, vol: 0.2 * v, q0: 1000, q1: 250, Q: 5, a: 0.3 }); },
+    swamp: (t, v) => { for (let i = 0; i < 7; i++) tone(t + i * 0.09 + Math.random() * 0.05, { f0: 140 + Math.random() * 160, f1: 320 + Math.random() * 200, dur: 0.09, vol: 0.13 * v }); noise(t, { dur: 0.9, vol: 0.1 * v, ft: 'lowpass', q0: 400, a: 0.1 }); },
+    quake: (t, v) => { noise(t, { dur: 2.6, vol: 0.55 * v, ft: 'lowpass', q0: 160, q1: 60, a: 0.15 }); tone(t, { f0: 46, f1: 30, dur: 2.4, vol: 0.4 * v, a: 0.2 }); for (let i = 0; i < 3; i++) noise(t + i * 0.7, { dur: 0.3, vol: 0.3 * v, ft: 'lowpass', q0: 500, q1: 120 }); },
+    volcano: (t, v) => { noise(t, { dur: 3.2, vol: 0.6 * v, ft: 'lowpass', q0: 600, q1: 60, a: 0.05 }); tone(t, { f0: 58, f1: 26, dur: 3, vol: 0.5 * v, a: 0.05 }); noise(t + 0.4, { dur: 1.5, vol: 0.2 * v, q0: 900, q1: 300, Q: 2, a: 0.2 }); },
+    built: (t, v) => { tone(t, { f0: note(72), dur: 0.25, vol: 0.16 * v, type: 'triangle' }); tone(t + 0.12, { f0: note(79), dur: 0.4, vol: 0.16 * v, type: 'triangle' }); },
+    destroyed: (t, v) => { noise(t, { dur: 0.9, vol: 0.4 * v, ft: 'lowpass', q0: 1400, q1: 120 }); tone(t, { f0: 90, f1: 40, dur: 0.6, vol: 0.3 * v }); },
+    convert: (t, v) => [76, 79, 83, 88].forEach((n, i) => tone(t + i * 0.07, { f0: note(n), dur: 0.3, vol: 0.1 * v })),
+    trained: (t, v) => { tone(t, { f0: note(57), dur: 0.18, vol: 0.12 * v, type: 'sawtooth' }); tone(t + 0.15, { f0: note(64), dur: 0.3, vol: 0.12 * v, type: 'sawtooth' }); },
+    respawn: (t, v) => { for (let i = 0; i < 6; i++) tone(t + i * 0.06, { f0: note(72 + i * 2), dur: 0.35, vol: 0.08 * v, type: 'sine' }); },
+    defeated: (t, v) => { tone(t, { f0: 110, dur: 2.5, vol: 0.3 * v, a: 0.01 }); tone(t, { f0: 164.8, dur: 2.2, vol: 0.18 * v }); tone(t, { f0: 233, dur: 1.6, vol: 0.08 * v }); },
+    win: (t, v) => [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => tone(t + i * 0.12, { f0: note(n), dur: i === 6 ? 1.2 : 0.35, vol: 0.16 * v, type: 'triangle' })),
+    lose: (t, v) => [69, 65, 62, 57].forEach((n, i) => tone(t + i * 0.32, { f0: note(n), dur: 0.6, vol: 0.18 * v, type: 'triangle' })),
+  };
+  const minGap = { hit: 0.05, hitb: 0.07, death: 0.05, shootFire: 0.06, shootBolt: 0.06, fireball: 0.06, bolt: 0.06, raise: 0.1, lower: 0.1 };
+  // ambience: soft wind + sea wash, slowly modulated
+  let amb = null;
+  function startAmbient() {
+    if (amb) return;
+    const s = ctx.createBufferSource(); s.buffer = nb; s.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; f.Q.value = 0.6;
+    const g = ctx.createGain(); g.gain.value = 0.035;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.09; const lg = ctx.createGain(); lg.gain.value = 0.022;
+    lfo.connect(lg); lg.connect(g.gain);
+    const lfo2 = ctx.createOscillator(); lfo2.frequency.value = 0.05; const lg2 = ctx.createGain(); lg2.gain.value = 220;
+    lfo2.connect(lg2); lg2.connect(f.frequency);
+    s.connect(f); f.connect(g); g.connect(master);
+    s.start(); lfo.start(); lfo2.start();
+    amb = { s, g };
+  }
+  return {
+    ctx,
+    play(name, vol = 1) {
+      const fn = S[name]; if (!fn || ctx.state !== 'running') return;
+      const now = ctx.currentTime;
+      if (now - (lastPlay[name] || -1) < (minGap[name] || 0.03)) return;
+      if (voices > 48) return;
+      lastPlay[name] = now;
+      fn(now + 0.01, Math.max(0.05, Math.min(1, vol)));
+    },
+    setMuted(m) { master.gain.setTargetAtTime(m ? 0 : 0.55, ctx.currentTime, 0.05); },
+    startAmbient,
+  };
+}
 let audio = null, muted = false;
-function ensureAudio() { if (typeof initAudio === 'function' && !audio) audio = initAudio(); if (audio && audio.ctx.state === 'suspended') audio.ctx.resume(); }
-function sfx(name, x, z) { if (!audio || muted) return; let v = 1; if (x !== undefined) { const d = Math.hypot(wrapd(x - cam.x), wrapd(z - cam.z)); v = clamp(1.2 - d / (cam.dist * 1.6 + 20), 0, 1); if (v <= 0.02) return; } audio.play(name, v); }
+function ensureAudio() {
+  try { if (!audio) audio = initAudio(); if (audio && audio.ctx.state === 'suspended') audio.ctx.resume(); if (audio) audio.startAmbient(); } catch (e) { audio = null; }
+}
+function sfx(name, x, z) { if (!audio || muted || (G.demo && name !== 'ui' && name !== 'select')) return; let v = 1; if (x !== undefined) { const d = Math.hypot(wrapd(x - cam.x), wrapd(z - cam.z)); v = clamp(1.2 - d / (cam.dist * 1.6 + 20), 0, 1); if (v <= 0.02) return; } audio.play(name, v); }
 function toggleMute() { muted = !muted; if (audio) audio.setMuted(muted); toast(muted ? '已靜音' : '音效開啟'); }
 
 // ---------------------------------------------------------------------------
-// Pause / game over (expanded later)
+// Start menu, pause, game over
 // ---------------------------------------------------------------------------
 function togglePause(force) {
   if (!G.started || G.over) return;
   G.paused = force !== undefined ? force : !G.paused;
   sim.postMessage({ t: 'pause', v: G.paused });
   $('pause').style.display = G.paused ? 'flex' : 'none';
+  keys.clear();
 }
+const HUD_IDS = ['topbar', 'spellbar', 'buildbar', 'sidepanel', 'minimapwrap'];
+function setHUD(v) { HUD_IDS.forEach(id => $(id).style.display = v ? '' : 'none'); }
+const menuState = { difficulty: 1, seed: 1 + Math.floor(Math.random() * 99999) };
+try { const d = localStorage.getItem('terraforma.difficulty'); if (d !== null) menuState.difficulty = clamp(+d, 0, 2); } catch (e) {}
+function refreshMenu() {
+  document.querySelectorAll('#menu .diff').forEach(el => el.classList.toggle('active', +el.dataset.d === menuState.difficulty));
+  $('seedTxt').textContent = menuState.seed;
+}
+// the menu shows a live AI-vs-AI preview of the selected map behind it
+function showMenu() {
+  $('pause').style.display = 'none'; $('gameover').style.display = 'none'; setHUD(false);
+  $('menu').style.display = 'flex'; refreshMenu();
+  startGame({ demo: true, autoplay: true, seed: menuState.seed, difficulty: 1 });
+}
+function beginGame() {
+  ensureAudio(); sfx('ui');
+  $('menu').style.display = 'none';
+  startGame({ seed: menuState.seed, difficulty: menuState.difficulty });
+}
+document.querySelectorAll('#menu .diff').forEach(el => el.addEventListener('click', () => {
+  menuState.difficulty = +el.dataset.d; try { localStorage.setItem('terraforma.difficulty', menuState.difficulty); } catch (e) {}
+  ensureAudio(); sfx('select'); refreshMenu();
+}));
+$('btnReroll').addEventListener('click', () => { ensureAudio(); sfx('ui'); menuState.seed = 1 + Math.floor(Math.random() * 99999); refreshMenu(); startGame({ demo: true, autoplay: true, seed: menuState.seed, difficulty: 1 }); });
+$('btnStart').addEventListener('click', beginGame);
+window.addEventListener('keydown', (e) => { if ($('menu').style.display === 'flex' && (e.code === 'Enter' || e.code === 'NumpadEnter')) beginGame(); });
+window.__ui = {
+  resume() { sfx('ui'); togglePause(false); },
+  restart() { sfx('ui'); const o = G.opts || {}; startGame({ seed: o.seed, difficulty: o.difficulty, autoplay: o.autoplay }); },
+  menu() { sfx('ui'); showMenu(); },
+};
 function showGameOver(win) {
   const tr = G.tribes[PLAYER] || {};
   $('overTitle').textContent = win ? '勝利！' : '敗北…';
   $('overText').textContent = win ? '所有敵對部落都已臣服於你的神力。' : '你的部落已從這個世界消失。';
-  $('overStats').innerHTML = `遊戲時間 ${fmtTime(G.time)}<br>擊殺 ${tr.kills ?? 0}　摧毀建築 ${tr.razed ?? 0}　轉化 ${tr.converted ?? 0}　施法 ${tr.casts ?? 0}`;
+  $('overStats').innerHTML = `難度：${['簡單', '普通', '困難'][G.difficulty ?? 1]}　遊戲時間 ${fmtTime(G.time)}<br>擊殺 ${tr.kills ?? 0}　摧毀建築 ${tr.razed ?? 0}　轉化 ${tr.converted ?? 0}　施法 ${tr.casts ?? 0}`;
   $('gameover').style.display = 'flex';
   sfx(win ? 'win' : 'lose');
 }
@@ -2989,6 +3636,7 @@ function onSimMessage(ev) {
   const m = ev.data;
   if (m.t === 'ready') {
     G.H.set(m.heights); G.S.set(m.surf); uploadHeights();
+    G.hasAI = m.hasAI; G.difficulty = m.difficulty;
     G.trees = m.trees; G.bases = m.bases; G.spells = m.spells; G.unitInfo = m.unitInfo; G.buildInfo = m.buildInfo;
     G.ready = true;
     centerOn(G.bases[PLAYER][0] + 2, G.bases[PLAYER][1] + 2, true);
@@ -3001,17 +3649,23 @@ function onSimMessage(ev) {
 function startGame(opts = {}) {
   if (sim) sim.terminate();
   sim = createSim(); sim.onmessage = onSimMessage;
-  Object.assign(G, { ready: false, started: false, curr: null, prev: null, firstSnap: false, over: 0, paused: false, selBuilding: 0, armedSpell: -1, armedBuild: -1 });
-  G.selected.clear(); G.buildings.clear(); P.n = 0;
+  Object.assign(G, { ready: false, started: false, curr: null, prev: null, firstSnap: false, over: 0, paused: false, selBuilding: 0, armedSpell: -1, armedBuild: -1, demo: !!opts.demo });
+  G.selected.clear(); G.buildings.clear(); P.n = 0; keys.clear();
+  opts = Object.assign({}, opts, { seed: opts.seed ?? (+params.get('seed') || 20261209), difficulty: opts.difficulty ?? 1 });
   G.opts = opts;
-  sim.postMessage({ t: 'init', seed: opts.seed ?? (+params.get('seed') || 20261209), difficulty: opts.difficulty ?? 1, autoplay: !!opts.autoplay });
+  $('gameover').style.display = 'none'; $('pause').style.display = 'none';
+  if (!opts.demo) $('loading').style.display = 'flex';
+  sim.postMessage({ t: 'init', seed: opts.seed, difficulty: opts.difficulty, autoplay: !!opts.autoplay, noAI: params.get('noai') === '1' });
   G.onReady = () => {
+    if (G.demo) { cam.tdist = cam.dist = 62; centerOn(G.bases[PLAYER][0] + 16, G.bases[PLAYER][1] + 16, true); return; }
     G.started = true;
-    ['topbar', 'spellbar', 'buildbar', 'sidepanel', 'minimapwrap'].forEach(id => $(id).style.display = '');
-    $('gameover').style.display = 'none'; $('pause').style.display = 'none';
+    setHUD(true);
+    toast(`${['簡單', '普通', '困難'][opts.difficulty]}難度・你是藍色部落，消滅其他三個部落！`, '#ffe9a8');
   };
 }
-startGame({ difficulty: +(params.get('difficulty') ?? 1), autoplay: params.get('autoplay') === '1' });
+// boot: URL parameters (seed / difficulty / autoplay / play) skip the menu, otherwise show it
+if (['seed', 'difficulty', 'autoplay', 'play'].some(k => params.has(k))) startGame({ difficulty: +(params.get('difficulty') ?? 1), autoplay: params.get('autoplay') === '1' });
+else showMenu();
 
 // test / debug hooks
 window.__tf = {

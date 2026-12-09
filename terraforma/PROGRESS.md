@@ -34,7 +34,7 @@
     在任何硬體 GPU 上 820 單位都可輕鬆 60fps。高 DPI 螢幕（devicePixelRatio ≥ 2）預設關閉 MSAA 以節省填充率。
 
 ## 進行中
-- P3：Utility AI
+- P3：Utility AI（完成初版，已能擴張、出兵、進攻、施法）、開始畫面／暫停／勝敗、WebAudio 音效（已整合，待 P3 瀏覽器測試）
 
 ## 下一步
 - P3：Utility AI、難度、開始畫面/暫停/勝敗畫面、WebAudio 音效

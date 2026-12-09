@@ -79,7 +79,7 @@ async function testP1() {
 
 
 async function testP2() {
-  const { browser, page, logs } = await openGame();
+  const { browser, page, logs } = await openGame("?noai=1");   // player mechanics only; the AI has its own P3 checks
   await page.waitForTimeout(400);
   // HUD present
   const hud = await page.evaluate(() => ({

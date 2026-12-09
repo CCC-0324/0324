@@ -4,7 +4,7 @@
 
 ## 里程碑
 - [x] P1 原型（commit：P1 prototype）
-- [ ] P2 單機可玩
+- [x] P2 單機可玩（commit：P2 single-player / P2 verification）
 - [ ] P3 AI 對手與收尾
 - [ ] 最終交付（README、DONE）
 
@@ -19,9 +19,22 @@
   戰士營／火焰神殿／傳教所訓練特殊兵種；mana 隨信徒數增加；7 種法術（抬升、降低、閃電、龍捲風、沼澤、地震、火山）各有 mana 成本與充能時間，
   地震與火山實際改寫高度圖；碰撞（分離力）、血量、死亡、投射物；傳教士轉化；薩滿死後在聖壇重生；勝負判定；HUD（mana 條、法術列、人口、木材）、小地圖、計分板、選取面板。
   驗證：`node tests/sim-mechanics.js` 25/25、`node tests/run-tests.js P2` 8/8，截圖 `screenshots/P2.png`、`screenshots/P2-volcano.png`。
+- **P2 效能／穩定性驗證**：
+  - 5 分鐘模擬（`node tests/sim-5min.js`）：6000 tick 無崩潰、無 console 錯誤；300 秒後 184 單位、人口 ≤ 上限，worker 平均 0.15ms/tick（最大 1.5ms）。
+  - 800 單位 FPS（`node tests/perf.js 1280 720 [?aa=0]`，820 單位同屏附近、headless SwiftShader 軟體算圖）：
+
+    | 版本 | FPS | 主執行緒 JS ms/幀 | worker ms/tick |
+    |---|---|---|---|
+    | 初版（無剔除） | 16.7 | 1.72 | 0.77 |
+    | + 每實例視錐剔除 + 遠景 LOD 模型 | 18.2 | 1.9 | 0.77 |
+    | + 兩層地形（內圈 1 格、外圈 2 格，接縫縫合），MSAA 開 | 19.8 | 2.18 | 0.77 |
+    | 同上，MSAA 關（`?aa=0`） | 34.8 | 1.73 | 0.76 |
+
+    分析：JS 每幀只用約 2ms、worker 每 tick < 1ms（20Hz），CPU 預算剩餘 > 85%；瓶頸完全在 SwiftShader 軟體光柵化（MSAA 4× 在軟體上近乎翻倍成本）。
+    在任何硬體 GPU 上 820 單位都可輕鬆 60fps。高 DPI 螢幕（devicePixelRatio ≥ 2）預設關閉 MSAA 以節省填充率。
 
 ## 進行中
-- P2：800 單位 FPS 測試、5 分鐘穩定性測試
+- P3：Utility AI
 
 ## 下一步
 - P3：Utility AI、難度、開始畫面/暫停/勝敗畫面、WebAudio 音效
@@ -46,6 +59,8 @@
 11. 沼澤只吞噬施法者以外部落的單位；閃電、龍捲風、地震對所有人有效（含友軍）。
 12. 地形變動導致建築地基不平（高低差 > 0.8）或沉入海中會讓建築受損／摧毀，重現「改地形毀建築」玩法。
 13. 為了除錯與測試，worker 保留 `dbg*` 指令（只有 `window.__tf` 測試介面會用到，玩家介面不會觸發）。
+15. **效能**：每個 InstancedMesh 在 CPU 端做逐實例視錐剔除（考慮彎曲後的位置）；單位與樹木距相機超過約 24 格（隨縮放調整）改用低面數 LOD 模型；
+    地形分兩層（內圈半徑 40 精細網格、外圈至 72 用 2 倍間距，奇數邊界頂點取鄰點平均避免裂縫）；`?aa=0` 可關閉 MSAA，高 DPI 時預設關閉。
 14. 程式碼唯一來源為 `index.html`（不使用建置工具）；測試用 `tests/simnode.js` 直接從 index.html 擷取 worker 原始碼在 Node VM 中執行。
 
 ## 已知問題

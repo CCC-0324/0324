@@ -682,8 +682,8 @@ const MAX_POP = 320;
 // difficulty modifiers for AI tribes: [easy, normal, hard]
 // think: seconds between AI decisions, aim: spell targeting error, waveCd: rest after a wave, playerBias: how much AIs prefer to attack the player
 const DIFF = [
-  { mana: 0.7, spawn: 0.75, think: 2.4, attackAt: 14, firstAttack: 270, castChance: 0.45, armyFrac: 0.22, aim: 2.2, waveCd: 120, playerBias: 0.85 },
-  { mana: 1.0, spawn: 1.0, think: 1.4, attackAt: 12, firstAttack: 180, castChance: 0.8, armyFrac: 0.3, aim: 0.9, waveCd: 80, playerBias: 1.1 },
+  { mana: 0.7, spawn: 0.75, think: 2.4, attackAt: 14, firstAttack: 330, castChance: 0.45, armyFrac: 0.22, aim: 2.2, waveCd: 130, playerBias: 0.75 },
+  { mana: 1.0, spawn: 1.0, think: 1.4, attackAt: 12, firstAttack: 220, castChance: 0.8, armyFrac: 0.3, aim: 0.9, waveCd: 85, playerBias: 1.0 },
   { mana: 1.35, spawn: 1.25, think: 0.8, attackAt: 10, firstAttack: 120, castChance: 1.0, armyFrac: 0.38, aim: 0.3, waveCd: 50, playerBias: 1.3 },
 ];
 
@@ -1712,6 +1712,7 @@ function handleCmd(m) {
     case 'dbgMana': tribes[m.owner || 0].mana = m.v; if (m.wood !== undefined) tribes[m.owner || 0].wood = m.wood; break;
     case 'dbgCast': { const t = tribes[m.owner]; t.cd[m.spell] = 0; t.mana = Math.max(t.mana, SPELLS[m.spell].cost); castSpell(m.owner, m.spell, m.x, m.z); break; }
     case 'dbgTeleport': { const u = unitMap.get(m.id); if (u) { u.x = wrapc(m.x); u.z = wrapc(m.z); goIdle(u, 3); } break; }
+    case 'dbgEliminate': { for (let i = 0; i < MAXU; i++) { const u = units[i]; if (u && u.owner === m.owner) killUnit(u); } for (const b of buildings.slice()) if (b.owner === m.owner) destroyBuilding(b); break; }
     case 'dbgAttack': { for (const id of m.ids) { const u = unitMap.get(id); const b = buildingMap.get(m.building); if (u && b) { startAttack(u, null, b); u.forced = true; } } break; }
   }
 }
@@ -2056,7 +2057,7 @@ function aiArmy(tr, ai, s) {
     if (findPath(w.rx, w.rz, w.goal.x, w.goal.z)) {
       w.stage = 'march'; w.stageT = simTime; w.units.forEach((u, i) => aiMove(u, w.goal.x, w.goal.z, 0.7, i)); aiLog(ai, 'bridge done, march'); return;
     }
-    if (simTime - w.stageT > 70 || !tr.shaman) {
+    if (simTime - w.stageT > 90 || !tr.shaman) {
       ai.unreachable[w.target] = simTime + 240; ai.nextAttack = simTime + 20;
       aiEndWave(ai, { x: tr.bx, z: tr.bz }); aiLog(ai, 'bridge failed, give up target'); return;
     }
@@ -2148,24 +2149,51 @@ function aiIssueCast(tr, ai, sh, sp, x, z) {
   ai.castIssued = simTime;
   return true;
 }
+// flood fill of the walkable region containing node n (same step rules as the pathfinder)
+const regionMark = new Uint32Array(NN); let regionStamp = 0;
+function floodRegion(n, stamp) {
+  const st = [n]; regionMark[n] = stamp; const out = [n];
+  while (st.length) {
+    const a = st.pop(), x = NX(a), y = NY(a);
+    for (let k = 0; k < 8; k++) {
+      const b = I(x + DXS[k], y + DYS[k]);
+      if (regionMark[b] === stamp || !canStep(a, b)) continue;
+      if ((k & 1) && !diagOk(a, b, I(x + DXS[k], y), I(x, y + DYS[k]))) continue;   // same corner rule as the pathfinder
+      regionMark[b] = stamp; st.push(b); out.push(b);
+    }
+  }
+  return out;
+}
+function closestIn(list, x, z) { let best = -1, bd = 1e9; for (const n of list) { const d = dist2(NX(n), NY(n), x, z); if (d < bd) { bd = d; best = n; } } return best; }
+// land bridge: find where the army's region comes closest to the target's region and
+// raise the sea (or lower a cliff) along that gap, one cast per think
 function aiBridge(tr, ai, sh) {
   const w = ai.wave; const g = w.goal; if (!g) return;
-  // walk from the rally point toward the goal; first water cell on the way gets raised
-  const dx = wrapd(g.x - w.rx), dz = wrapd(g.z - w.rz), L = Math.hypot(dx, dz);
-  let water = null, lastLand = { x: w.rx, z: w.rz };
-  for (let k = 1; k < L; k += 0.8) {
-    const x = wrapc(w.rx + dx / L * k), z = wrapc(w.rz + dz / L * k);
-    const n = nodeAt(x, z);
-    if (H[n] < SEA + 0.4) { water = towards(x, z, g.x, g.z, 1.2); break; }
-    if (walk[n]) lastLand = { x, z };
+  const a0 = nearestWalkable(nodeAt(w.rx, w.rz), 4), b0 = nearestWalkable(nodeAt(g.x, g.z), 6);
+  if (a0 < 0 || b0 < 0) return;
+  const ra = floodRegion(a0, ++regionStamp), rb = floodRegion(b0, ++regionStamp);
+  if (regionMark[a0] === regionStamp) return;   // already connected
+  // closest pair, refined twice
+  let fa = closestIn(ra, NX(b0), NY(b0)), fb = closestIn(rb, NX(fa), NY(fa));
+  fa = closestIn(ra, NX(fb), NY(fb)); fb = closestIn(rb, NX(fa), NY(fa));
+  const ax = NX(fa), az = NY(fa), dx = wrapd(NX(fb) - ax), dz = wrapd(NY(fb) - az), L = Math.hypot(dx, dz) || 1;
+  // first blocking cell walking from the army side
+  let gap = null;
+  for (let k = 0.7; k < L; k += 0.5) {
+    const x = wrapc(ax + dx / L * k), z = wrapc(az + dz / L * k), n = nodeAt(x, z);
+    if (!walk[n] || regionMark[n] !== regionStamp - 1) { gap = { x, z, n }; break; }
   }
-  if (!water) {    // no water on the straight line: the gap is a cliff, lower it
-    const mid = towards(w.rx, w.rz, g.x, g.z, L * 0.5);
-    if (tr.mana >= SPELLS[SP.lower].cost && tr.cd[SP.lower] <= 0) aiIssueCast(tr, ai, sh, SP.lower, mid.x, mid.z);
+  if (!gap) return;
+  if (dist2(sh.x, sh.z, gap.x, gap.z) > 14 * 14) {
+    if (!(sh.state === ST.MOVE && dist2(sh.gx, sh.gz, ax, az) < 9)) { orderMove(sh, ax, az, false); sh.hold = 0; }
     return;
   }
-  if (dist2(sh.x, sh.z, water.x, water.z) > 15 * 15) { if (sh.state !== ST.MOVE || dist2(sh.gx, sh.gz, lastLand.x, lastLand.z) > 9) { orderMove(sh, lastLand.x, lastLand.z, false); sh.hold = 0; } return; }
-  if (tr.mana >= SPELLS[SP.raise].cost && tr.cd[SP.raise] <= 0) { castSpell(tr.id, SP.raise, water.x, water.z); ai.bridgeT++; if (ai.bridgeT % 6 === 1) aiLog(ai, `raise land @${water.x | 0},${water.z | 0}`); }
+  const spell = H[gap.n] < SEA + 0.4 ? SP.raise : SP.lower;
+  const px = gap.x + dx / L * 0.8, pz = gap.z + dz / L * 0.8;    // aim slightly into the gap
+  if (tr.mana >= SPELLS[spell].cost && tr.cd[spell] <= 0 && castSpell(tr.id, spell, px, pz)) {
+    ai.bridgeT++;
+    if (ai.bridgeT % 5 === 1) aiLog(ai, `${spell === SP.raise ? 'raise land' : 'lower cliff'} @${px | 0},${pz | 0} (gap ${L.toFixed(1)})`);
+  }
 }
 function aiShaman(tr, ai, s) {
   const sh = tr.shaman; if (!sh || sh.dead) return;
@@ -3424,6 +3452,7 @@ function spawnMarker(x, z) { markers.push({ x, z, t: 0 }); }
 // ---------------------------------------------------------------------------
 // Procedural sound effects (WebAudio synthesis, no audio files)
 // ---------------------------------------------------------------------------
+const SFX_NAMES = [];
 function initAudio() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
@@ -3495,6 +3524,7 @@ function initAudio() {
     win: (t, v) => [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => tone(t + i * 0.12, { f0: note(n), dur: i === 6 ? 1.2 : 0.35, vol: 0.16 * v, type: 'triangle' })),
     lose: (t, v) => [69, 65, 62, 57].forEach((n, i) => tone(t + i * 0.32, { f0: note(n), dur: 0.6, vol: 0.18 * v, type: 'triangle' })),
   };
+  SFX_NAMES.push(...Object.keys(S));
   const minGap = { hit: 0.05, hitb: 0.07, death: 0.05, shootFire: 0.06, shootBolt: 0.06, fireball: 0.06, bolt: 0.06, raise: 0.1, lower: 0.1 };
   // ambience: soft wind + sea wash, slowly modulated
   let amb = null;
@@ -3680,6 +3710,9 @@ window.__tf = {
   fps() { return fpsHist.length; },
   cpuMs() { return cpuMsAvg; },
   unitPos, centerOn, pickGround, selectShaman, startGame, project, scene, renderer,
+  audioState() { return audio ? audio.ctx.state : 'none'; },
+  sfx(name) { if (!audio) return false; audio.play(name, 1); return true; },
+  sfxNames: SFX_NAMES,
 };
 </script>
 </body>

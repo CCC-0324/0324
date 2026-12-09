@@ -156,11 +156,94 @@ async function testP2() {
   await browser.close();
 }
 
+// centre the camera on the largest AI army cluster and let it play in real time for a screenshot
+async function shotBattle(page) {
+  await page.evaluate(() => {
+    const G = __tf.state; let best = null, bn = 0;
+    const pts = []; for (const [, r] of G.rp) { const o = r * 6; const t = G.rpData[o + 2], ow = G.rpData[o + 3]; if (t >= 1 && t <= 4) pts.push([G.rpData[o], G.rpData[o + 1], ow]); }
+    for (const p of pts) { if (p[2] === 0) continue; let n = 0; for (const q of pts) if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 9) n++; if (n > bn) { bn = n; best = p; } }
+    if (best) { __tf.centerOn(best[0], best[1], true); __tf.cam.tdist = 32; }
+  });
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: path.join(ROOT, 'screenshots', 'P3.png') });
+}
+
+async function testP3() {
+  // 1. start menu with a live AI-vs-AI preview behind it
+  const { browser, page, logs } = await launch();
+  await page.goto(fileUrl('', { menu: true }));
+  await page.waitForFunction(() => window.__tf && __tf.state.ready && __tf.state.demo && __tf.state.curr, null, { timeout: 45000 });
+  await page.waitForTimeout(1200);
+  const menu = await page.evaluate(() => ({
+    menu: getComputedStyle(document.getElementById('menu')).display, hud: getComputedStyle(document.getElementById('topbar')).display,
+    diffs: document.querySelectorAll('#menu .diff').length, title: document.querySelector('#menu .logo').textContent, demoAI: __tf.state.hasAI,
+  }));
+  check('start menu shown over a live preview', menu.menu === 'flex' && menu.hud === 'none' && menu.diffs === 3 && menu.demoAI, menu);
+  await page.screenshot({ path: path.join(ROOT, 'screenshots', 'P3-menu.png') });
+  // 2. choose hard difficulty and start
+  await page.click('#menu .diff[data-d="2"]');
+  await page.click('#btnStart');
+  await page.waitForFunction(() => __tf.ready && !__tf.state.demo && __tf.state.rp.size > 0, null, { timeout: 45000 });
+  const started = await page.evaluate(() => ({ diff: __tf.state.difficulty, hasAI: __tf.state.hasAI, menu: getComputedStyle(document.getElementById('menu')).display, hud: getComputedStyle(document.getElementById('topbar')).display }));
+  check('game starts with the chosen difficulty and AI opponents', started.diff === 2 && started.hasAI && started.menu === 'none' && started.hud !== 'none', started);
+  // 3. procedural audio: context created on the click, every effect synthesises without errors
+  const audio = await page.evaluate(async () => { const names = __tf.sfxNames.slice(); for (const n of names) { __tf.sfx(n); await new Promise(r => setTimeout(r, 15)); } return { state: __tf.audioState(), n: names.length, names }; });
+  check('WebAudio effects synthesised (no audio files)', audio.state === 'running' && audio.n >= 25, { state: audio.state, n: audio.n });
+  // 4. pause overlay freezes the simulation, resume continues
+  await page.keyboard.press('KeyP');
+  const t0 = await page.evaluate(() => __tf.state.time); await page.waitForTimeout(800);
+  const p1 = await page.evaluate(() => ({ t: __tf.state.time, shown: getComputedStyle(document.getElementById('pause')).display }));
+  await page.click('#pause .btn >> nth=0');
+  await page.waitForTimeout(600);
+  const p2 = await page.evaluate(() => ({ t: __tf.state.time, shown: getComputedStyle(document.getElementById('pause')).display }));
+  check('pause stops time, resume continues', p1.shown === 'flex' && Math.abs(p1.t - t0) < 0.11 && p2.shown === 'none' && p2.t > p1.t, { t0, p1, p2 });
+  // 5. AI behaviour over 5 minutes on hard: builds, trains, attacks, casts
+  const tl = [];
+  for (let k = 0; k < 3; k++) { const r = await page.evaluate(() => __tf.step(1000)); tl.push(r.stats); }
+  await shotBattle(page);
+  for (let k = 0; k < 3; k++) { const r = await page.evaluate(() => __tf.step(1000)); tl.push(r.stats); }
+  const st = tl[tl.length - 1];
+  const ai = st.tribes.slice(1);
+  const grew = ai.filter((t, i) => t.buildings > 3 || t.pop > 30).length;
+  const mil = ai.reduce((a, t) => a + t.counts[1] + t.counts[2] + t.counts[3], 0);
+  const casts = ai.reduce((a, t) => a + t.casts, 0);
+  const fights = st.tribes.reduce((a, t) => a + t.kills, 0);
+  check('AI tribes expand (huts, population)', grew >= 2, ai.map(t => ({ b: t.buildings, pop: t.pop })));
+  check('AI trains an army and fights', mil + fights > 10, { mil, kills: fights });
+  check('AI shamans cast spells', casts > 0, { casts });
+  // 6. win screen after the other tribes are gone (fresh game), then restart, defeat and back to the menu
+  await page.evaluate(() => __ui.restart());
+  await page.waitForFunction(() => __tf.ready && __tf.state.rp.size > 0 && __tf.state.time < 5 && __tf.state.over === 0, null, { timeout: 45000 });
+  await page.evaluate(async () => { for (let o = 1; o < 4; o++) __tf.cmd({ c: 'dbgEliminate', owner: o }); await __tf.step(40); });
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('gameover')).display === 'flex', null, { timeout: 10000 }).catch(() => {});
+  const win = await page.evaluate(() => ({ shown: getComputedStyle(document.getElementById('gameover')).display, title: document.getElementById('overTitle').textContent, stats: document.getElementById('overStats').textContent }));
+  check('victory screen when all rival tribes are destroyed', win.shown === 'flex' && win.title.includes('勝利'), win);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(ROOT, 'screenshots', 'P3-win.png') });
+  await page.click('#gameover .btn >> nth=0');
+  await page.waitForFunction(() => __tf.ready && __tf.state.rp.size > 0 && __tf.state.time < 5, null, { timeout: 45000 });
+  const rs = await page.evaluate(() => ({ over: __tf.state.over, shown: getComputedStyle(document.getElementById('gameover')).display, diff: __tf.state.difficulty }));
+  check('restart starts a fresh game', rs.over === 0 && rs.shown === 'none' && rs.diff === 2, rs);
+  // defeat screen
+  await page.evaluate(async () => { __tf.cmd({ c: 'dbgEliminate', owner: 0 }); await __tf.step(40); });
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('gameover')).display === 'flex', null, { timeout: 10000 }).catch(() => {});
+  const lose = await page.evaluate(() => ({ shown: getComputedStyle(document.getElementById('gameover')).display, title: document.getElementById('overTitle').textContent }));
+  check('defeat screen when the player tribe is destroyed', lose.shown === 'flex' && lose.title.includes('敗北'), lose);
+  await page.click('#gameover .btn >> nth=1');
+  await page.waitForFunction(() => __tf.state.demo && __tf.state.ready, null, { timeout: 45000 });
+  const back = await page.evaluate(() => getComputedStyle(document.getElementById('menu')).display);
+  check('main menu button returns to the start screen', back === 'flex', { menu: back });
+  const errs = errorsOf(logs);
+  check('no console errors (P3)', errs.length === 0, errs.slice(0, 5));
+  await browser.close();
+}
+
 (async () => {
   fs.mkdirSync(path.join(ROOT, 'screenshots'), { recursive: true });
   try {
     if (which === 'P1' || which === 'ALL') await testP1();
     if ((which === 'P2' || which === 'ALL') && typeof testP2 === 'function') await testP2();
+    if (which === 'P3' || which === 'ALL') await testP3();
   } catch (e) { check('test run threw', false, String(e && e.stack || e)); }
   const failed = results.filter(r => !r.ok).length;
   console.log(`\n${results.length - failed}/${results.length} checks passed`);

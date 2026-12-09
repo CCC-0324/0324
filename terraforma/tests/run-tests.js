@@ -14,7 +14,7 @@ function errorsOf(logs) { return logs.filter(l => l.type === 'error' || l.type =
 async function openGame(query = '') {
   const env = await launch();
   await env.page.goto(fileUrl(query));
-  await env.page.waitForFunction(() => window.__tf && window.__tf.ready && __tf.state.renderPos && __tf.state.renderPos.size > 0, null, { timeout: 45000 });
+  await env.page.waitForFunction(() => window.__tf && window.__tf.ready && __tf.state.rp && __tf.state.rp.size > 0, null, { timeout: 45000 });
   return env;
 }
 
@@ -32,18 +32,17 @@ async function testP1() {
   // shaman click-move via real mouse events
   const r = await page.evaluate(async () => {
     const G = __tf.state; __tf.selectShaman(true); await new Promise(r => setTimeout(r, 600));
-    const id = G.tribes[0].shaman; const p0 = G.renderPos.get(id).slice(0, 2);
+    const id = G.tribes[0].shaman; const p0 = __tf.unitPos(id).slice(0, 2);
     return { id, p0 };
   });
   await page.mouse.click(820, 470, { button: 'right' });
   await page.evaluate(() => __tf.step(160));
-  const p1 = await page.evaluate((id) => __tf.state.renderPos.get(id).slice(0, 2), r.id);
-  await page.waitForTimeout(200);
-  const p1b = await page.evaluate((id) => { const u = __tf.state.curr.units; for (let k = 0; k < u.length; k += 9) if (u[k + 1] === id) return [u[k + 4], u[k + 5]]; }, r.id);
+    await page.waitForTimeout(200);
+  const p1b = await page.evaluate((id) => { const u = __tf.state.curr.units; for (let k = 0; k < u.length; k += 10) if (u[k + 1] === id) return [u[k + 4], u[k + 5]]; }, r.id);
   check('shaman moves on right-click', Math.hypot(p1b[0] - r.p0[0], p1b[1] - r.p0[1]) > 1.5, { from: r.p0, to: p1b });
   // braves wander
   const wander = await page.evaluate(async () => {
-    const G = __tf.state; const snap = (s) => { const m = new Map(); const u = s.units; for (let k = 0; k < u.length; k += 9) if (u[k + 2] === 0) m.set(u[k + 1], [u[k + 4], u[k + 5]]); return m; };
+    const G = __tf.state; const snap = (s) => { const m = new Map(); const u = s.units; for (let k = 0; k < u.length; k += 10) if (u[k + 2] === 0) m.set(u[k + 1], [u[k + 4], u[k + 5]]); return m; };
     const a = snap(G.curr); await __tf.step(200); const b = snap(G.curr);
     let moved = 0; for (const [id, p] of a) { const q = b.get(id); if (q && Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.3) moved++; }
     return { moved, total: a.size };
@@ -52,7 +51,7 @@ async function testP1() {
   // raise land turns sea into land
   const terra = await page.evaluate(async () => {
     const G = __tf.state, N = 128; const tr = G.tribes[0];
-    const sh = (() => { const u = G.curr.units; for (let k = 0; k < u.length; k += 9) if (u[k + 1] === tr.shaman) return [u[k + 4], u[k + 5]]; })();
+    const sh = (() => { const u = G.curr.units; for (let k = 0; k < u.length; k += 10) if (u[k + 1] === tr.shaman) return [u[k + 4], u[k + 5]]; })();
     let sea = null, bd = 1e9;
     for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const h = G.H[z * N + x]; if (h > -0.6 || h < -2.2) continue;
       let dx = x - sh[0], dz = z - sh[1]; dx -= N * Math.round(dx / N); dz -= N * Math.round(dz / N); const d = dx * dx + dz * dz; if (d < bd && d > 25) { bd = d; sea = [x, z]; } }
@@ -75,6 +74,85 @@ async function testP1() {
   await page.screenshot({ path: path.join(ROOT, 'screenshots', 'P1.png') });
   const errs = errorsOf(logs);
   check('no console errors (P1)', errs.length === 0, errs.slice(0, 5));
+  await browser.close();
+}
+
+
+async function testP2() {
+  const { browser, page, logs } = await openGame();
+  await page.waitForTimeout(400);
+  // HUD present
+  const hud = await page.evaluate(() => ({
+    spells: document.querySelectorAll('#spellbar .btn').length,
+    builds: document.querySelectorAll('#buildbar .btn').length,
+    minimap: !!document.getElementById('minimap') && getComputedStyle(document.getElementById('minimapwrap')).display !== 'none',
+    mana: document.getElementById('manaTxt').textContent, pop: document.getElementById('popTxt').textContent,
+  }));
+  check('HUD: 7 spells, 4 buildings, minimap, mana & population', hud.spells === 7 && hud.builds === 4 && hud.minimap && hud.pop.includes('／'), hud);
+  // build a hut through the UI: press Z, hover valid ground, click
+  await page.evaluate(() => { __tf.cmd({ c: 'dbgMana', owner: 0, v: 300, wood: 80 }); const b = __tf.state.bases[0]; __tf.centerOn(b[0] + 6, b[1] + 6, true); __tf.cam.tdist = 22; });
+  await page.waitForTimeout(600);
+  const target = await page.evaluate(() => {
+    // search the screen for a point where the local placement check passes
+    for (let y = 300; y < 560; y += 20) for (let x = 360; x < 920; x += 20) { const p = __tf.pickGround(x, y); if (!p) continue;
+      const X = Math.round(p.x), Z = Math.round(p.z); let lo = 1e9, hi = -1e9, ok = true;
+      for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const h = __tf.state.H[(((Z + dz) & 127) << 7) | ((X + dx) & 127)]; if (h < 0.4) ok = false; lo = Math.min(lo, h); hi = Math.max(hi, h); }
+      for (const b of __tf.state.buildings.values()) { let dx = b.x - X, dz = b.z - Z; if (Math.abs(dx) <= 4 && Math.abs(dz) <= 4) ok = false; }
+      if (ok && hi - lo < 1.0) return [x, y]; }
+    return null; });
+  const nb0 = await page.evaluate(() => [...__tf.state.buildings.values()].filter(b => b.owner === 0).length);
+  await page.keyboard.press('KeyZ');
+  await page.mouse.move(target[0], target[1]); await page.waitForTimeout(200);
+  await page.mouse.click(target[0], target[1]);
+  await page.evaluate(() => __tf.step(4));
+  const nb1 = await page.evaluate(() => [...__tf.state.buildings.values()].filter(b => b.owner === 0).length);
+  check('place a hut via build button + click', nb1 === nb0 + 1, { nb0, nb1, target });
+  await page.evaluate(() => __tf.step(20 * 45));
+  const built = await page.evaluate(() => [...__tf.state.buildings.values()].filter(b => b.owner === 0 && b.type === 1 && b.progress >= 1).length);
+  check('braves finish the hut', built >= 3, { completedHuts: built });
+  // minimap click moves the camera
+  const before = await page.evaluate(() => [__tf.cam.tx, __tf.cam.tz]);
+  const box = await page.locator('#minimap').boundingBox();
+  await page.mouse.click(box.x + box.width * 0.75, box.y + box.height * 0.75);
+  const after = await page.evaluate(() => [__tf.cam.tx, __tf.cam.tz]);
+  check('minimap click moves the camera', Math.hypot(after[0] - before[0], after[1] - before[1]) > 10, { before, after });
+  // selecting a unit and issuing an attack order through right-click
+  const battle = await page.evaluate(async () => {
+    const G = __tf.state; const E = G.bases[1];
+    const hut = [...G.buildings.values()].find(b => b.owner === 1 && b.type === 1);
+    __tf.cmd({ c: 'dbgSpawn', type: 1, owner: 0, n: 10, x: hut.x - 7, z: hut.z - 4, r: 2 });
+    __tf.cmd({ c: 'dbgSpawn', type: 2, owner: 0, n: 6, x: hut.x - 9, z: hut.z - 6, r: 2 });
+    __tf.cmd({ c: 'dbgSpawn', type: 3, owner: 0, n: 2, x: hut.x - 8, z: hut.z - 2, r: 1 });
+    __tf.cmd({ c: 'dbgTeleport', id: G.tribes[0].shaman, x: hut.x - 10, z: hut.z - 8 });
+    await __tf.step(2);
+    __tf.centerOn(hut.x - 4, hut.z - 3, true); __tf.cam.tdist = 20; __tf.cam.tyaw = 0.9;
+    return { hut: hut.id, hx: hut.x, hz: hut.z };
+  });
+  await page.waitForTimeout(500);
+  // box-select everything around the screen centre then right-click the enemy hut
+  await page.mouse.move(200, 150); await page.mouse.down(); await page.mouse.move(1100, 650, { steps: 5 }); await page.mouse.up();
+  const nsel = await page.evaluate(() => __tf.state.selected.size);
+  check('box selection selects own units', nsel >= 10, { selected: nsel });
+  const hutScreen = await page.evaluate((b) => __tf.project(b.hx, b.hz, 0.9), battle);
+  await page.mouse.click(hutScreen[0], hutScreen[1], { button: 'right' });
+  const hp0 = await page.evaluate((id) => __tf.state.buildings.get(id).hp, battle.hut);
+  await page.evaluate(() => __tf.step(20 * 6));
+  const hp1 = await page.evaluate((id) => (__tf.state.buildings.get(id) || { hp: 0 }).hp, battle.hut);
+  check('right-click attack damages an enemy building', hp1 < hp0, { hp0, hp1 });
+  // let it run in real time with spells for the screenshot
+  await page.evaluate((b) => { __tf.cmd({ c: 'dbgSpawn', type: 1, owner: 1, n: 5, x: b.hx - 3, z: b.hz - 3, r: 1.5 }); __tf.cmd({ c: 'dbgSpawn', type: 0, owner: 1, n: 6, x: b.hx - 2, z: b.hz - 4, r: 2 }); __tf.cmd({ c: 'dbgCast', owner: 0, spell: 3, x: b.hx + 3, z: b.hz + 2 }); __tf.cmd({ c: 'dbgCast', owner: 0, spell: 4, x: b.hx + 5, z: b.hz - 3 }); }, battle);
+  await page.waitForTimeout(1500);
+  await page.evaluate((b) => { __tf.cmd({ c: 'dbgCast', owner: 0, spell: 2, x: b.hx + 1, z: b.hz + 4 }); }, battle);
+  await page.waitForTimeout(120);
+  await page.screenshot({ path: path.join(ROOT, 'screenshots', 'P2.png') });
+  // volcano and earthquake visuals
+  await page.evaluate(() => { const b = __tf.state.bases[2]; __tf.centerOn(b[0], b[1] + 3, true); __tf.cam.tdist = 30; __tf.cmd({ c: 'dbgCast', owner: 0, spell: 6, x: b[0] + 2, z: b[1] + 2 }); __tf.cmd({ c: 'dbgCast', owner: 0, spell: 5, x: b[0] - 6, z: b[1] + 6 }); });
+  await page.waitForTimeout(3500);
+  await page.screenshot({ path: path.join(ROOT, 'screenshots', 'P2-volcano.png') });
+  const fps = await page.evaluate(() => ({ fps: __tf.fps(), cpuMs: __tf.cpuMs(), tick: __tf.state.perf }));
+  check('frame loop running', fps.fps > 5, fps);
+  const errs = errorsOf(logs);
+  check('no console errors (P2)', errs.length === 0, errs.slice(0, 5));
   await browser.close();
 }
 

@@ -2326,6 +2326,72 @@ float terrainH(vec2 p) {
   if (t.x + t.y < 1.0) return a + (b - a) * t.x + (cc - a) * t.y;
   return d + (cc - d) * (1.0 - t.x) + (b - d) * (1.0 - t.y);
 }
+// [ART-TERRAIN] begin: world-space noise and terrain self-shadow helpers (pure functions, no new uniforms)
+// Integer hash (pcg2d) -> [0,1). Stable on every GPU, unlike fract(sin()) hashes.
+float tfHash(vec2 c) {
+  uvec2 v = uvec2(ivec2(c)) * 1664525u + 1013904223u;
+  v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u;
+  v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u;
+  return float((v.x ^ v.y) >> 8u) * (1.0 / 16777216.0);
+}
+// Smooth value noise in [0,1]; 'cells' lattice cells per 128 world units, so it tiles with the
+// 128x128 torus (world xz may lie outside [0,128) around the camera and still matches).
+float tfNoise(vec2 p, float cells) {
+  vec2 q = p * (cells / 128.0);
+  vec2 i = floor(q), f = q - i;
+  f = f * f * (3.0 - 2.0 * f);
+  float a = tfHash(mod(i, cells)), b = tfHash(mod(i + vec2(1.0, 0.0), cells));
+  float c = tfHash(mod(i + vec2(0.0, 1.0), cells)), d = tfHash(mod(i + vec2(1.0, 1.0), cells));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+// Heightmap node / bilinear terrain height like hAt() / terrainH(), but wrapping with an integer AND
+// instead of float mod(): the shadow march calls these up to 56 times per vertex.
+float tfH(ivec2 c) { return texelFetch(uHeight, c & 127, 0).r; }
+float tfTerrainH(vec2 p) {
+  vec2 f = floor(p); vec2 t = p - f; ivec2 c = ivec2(f);
+  float a = tfH(c), b = tfH(c + ivec2(1, 0)), cc = tfH(c + ivec2(0, 1)), d = tfH(c + ivec2(1, 1));
+  if (t.x + t.y < 1.0) return a + (b - a) * t.x + (cc - a) * t.y;
+  return d + (cc - d) * (1.0 - t.x) + (b - d) * (1.0 - t.y);
+}
+// Terrain self-shadow at surface point p (flat world, before curveWorld) for any sun direction.
+// Marches the heightmap towards the sun's azimuth (spacing growing as t^1.5: dense near p, sparse
+// far away), keeps the highest horizon slope and compares its elevation angle with the sun's:
+// 1 = lit, 0 = occluded, soft over a +-0.06 rad penumbra. Sun below the horizon -> 0; sun at the
+// zenith -> 1. The march spans the distance past which even the highest possible terrain
+// (sim HMAX = 14) cannot reach the ray, capped at 40 cells, and stops early once fully occluded.
+// coarse = false: 14 steps on the bilinear surface (4 texelFetch each), for the fine terrain ring.
+// coarse = true: 12 steps on the nearest heightmap node (1 texelFetch each), ~4.7x cheaper; used
+// by the 2-cell far ring and the water, whose vertices are 2 cells apart and mostly far away.
+float tfTerrainShadow(vec3 p, vec3 sun, bool coarse) {
+  const float W = 0.06, HTOP = 14.0, REACH = 40.0;
+  vec3 L = normalize(sun);
+  float lxz = length(L.xz);
+  if (lxz < 1e-4) return L.y > 0.0 ? 1.0 : 0.0;
+  float el = atan(L.y, lxz);
+  if (el < -W) return 0.0;
+  vec2 dir = L.xz / lxz;
+  float reach = clamp((HTOP - p.y) / tan(clamp(el - W, 0.05, 1.5)), 1.0, REACH);
+  float sFull = tan(min(el + W, 1.5));
+  float sMax = -1e3;
+  int n = coarse ? 12 : 14;
+  for (int i = 1; i <= n; i++) {
+    float t = float(i) / float(n);
+    float d = reach * t * sqrt(t);
+    vec2 q = p.xz + dir * d;
+    float th = coarse ? tfH(ivec2(floor(q + 0.5))) : tfTerrainH(q);
+    sMax = max(sMax, (th - p.y) / d);
+    if (sMax > sFull) break;
+  }
+  return smoothstep(-W, W, el - atan(sMax));
+}
+// True when a vertex can affect visible pixels: in front of the camera, inside the frustum with half a
+// screen of margin (triangles crossing the screen edge still interpolate the right values) and not
+// lost in the fog. Used to skip per-vertex work (shadow march, foam setup) for the ~half of the
+// terrain grid that is behind or beside the camera.
+bool tfOnScreen(vec4 clip, float depth) {
+  return clip.w > 0.0 && abs(clip.x) < 1.5 * clip.w && abs(clip.y) < 1.5 * clip.w && depth < uFog.y + 4.0;
+}
+// [ART-TERRAIN] end
 `;
 const GLSL_SHADE = /* glsl */`
 vec3 shade(vec3 base, vec3 wp) {
@@ -2335,8 +2401,33 @@ vec3 shade(vec3 base, vec3 wp) {
   vec3 sky = mix(vec3(0.80, 0.86, 1.0), vec3(1.0, 0.98, 0.92), n.y * 0.5 + 0.5);
   return base * (sky * 0.48 + vec3(1.0, 0.96, 0.88) * d * 0.72);
 }
+// [ART-TERRAIN] begin: shade() with a cast-shadow factor sh (1 = lit, 0 = in terrain shadow).
+// Shadow removes the direct sun and tints the remaining skylight cool blue (never black).
+// sh = 1 gives exactly the 2-argument shade() above.
+vec3 shade(vec3 base, vec3 wp, float sh) {
+  vec3 n = normalize(cross(dFdx(wp), dFdy(wp)));
+  if (dot(n, cameraPosition - wp) < 0.0) n = -n;
+  float d = max(dot(n, normalize(uSun)), 0.0);
+  vec3 sky = mix(vec3(0.80, 0.86, 1.0), vec3(1.0, 0.98, 0.92), n.y * 0.5 + 0.5);
+  float o = 1.0 - sh;
+  vec3 amb = sky * 0.48 * mix(vec3(1.0), vec3(0.80, 0.90, 1.12), o) + vec3(0.03, 0.06, 0.13) * o;
+  return base * (amb + vec3(1.0, 0.96, 0.88) * d * 0.72 * sh);
+}
+// [ART-TERRAIN] end
 vec3 fogIt(vec3 c, float depth) { return mix(c, uFogColor, smoothstep(uFog.x, uFog.y, depth)); }
 `;
+// [ART-TERRAIN] begin: A/B switches for the terrain/water art pass: ?tshadow=0 (terrain self-shadow),
+// ?foam=0 (shore foam). Compiled in as #defines (no uniforms), so a disabled effect costs nothing.
+// Performance trade-off: both effects are per-vertex heightmap reads (shadow march: up to 56 texelFetch
+// per visible terrain vertex, 12 per water vertex; foam: 25 per visible water vertex, then 4 per water
+// pixel near land only). Measured with 2600 units and the full forest at 1280x720 on Chromium's CPU
+// software renderer (SwiftShader), where vertex texture reads are unusually expensive: 16.9 fps before,
+// 13.3 fps with both on (14.1 shadow only, 15.0 foam only), unchanged with both off. On GPU hardware
+// these ~0.3M reads per frame should cost well under 1 ms (not measured here). Smooth colours, beach
+// noise and the lava change cost nothing measurable and are always on.
+const TF_DEFS_TSHADOW = params.get('tshadow') === '0' ? {} : { TF_TSHADOW: 1 };
+const TF_DEFS_WATER = Object.assign(params.get('foam') === '0' ? {} : { TF_FOAM: 1 }, TF_DEFS_TSHADOW);
+// [ART-TERRAIN] end
 
 // --- terrain ---------------------------------------------------------------
 // Two terrain levels: a fine grid (1 cell) near the camera target and a coarse
@@ -2360,9 +2451,14 @@ function makeGrid(r, step, hole) {
 }
 const makeTerrainMat = (stitch) => new THREE.ShaderMaterial({
   uniforms: Object.assign({ uStitch: { value: stitch ? INNER_R : 0 } }, U),
+  // [ART-TERRAIN] begin
+  defines: Object.assign({}, TF_DEFS_TSHADOW),
+  // [ART-TERRAIN] end
   vertexShader: GLSL_COMMON + /* glsl */`
     uniform vec2 uOrigin; uniform float uStitch;
-    flat varying vec3 vColor; flat varying float vEmit;
+    // [ART-TERRAIN] begin: colours interpolate smoothly across triangles (lighting stays flat via dFdx/dFdy normals)
+    varying vec3 vColor; varying float vEmit; varying float vShadow;
+    // [ART-TERRAIN] end
     varying vec3 vWorld; varying float vDepth;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     void main() {
@@ -2379,13 +2475,31 @@ const makeTerrainMat = (stitch) => new THREE.ShaderMaterial({
       float slope = max(max(abs(hx - h), abs(hz - h)), max(abs(hx2 - h), abs(hz2 - h)));
       float rnd = hash(mod(w, 128.0));
       vec3 col;
+      // [ART-TERRAIN] begin: noisy biome bands. Low-frequency world noise (tiles with the 128 torus)
+      // shifts the beach line and the grass/rock/stone/snow boundaries, so shores and tree lines
+      // are irregular instead of contour lines; neighbouring bands blend over a short height range.
+      // The beach is a height threshold (0.38 +- 0.25) that disappears on steep coasts (slope 0.45..0.8),
+      // where grass or, past slope 1, rock reaches the waterline instead. Underwater colours unchanged.
+      float n1 = tfNoise(w, 16.0), n2 = tfNoise(w, 40.0);   // 8- and 3.2-cell features
+      float nB = n1 * 0.65 + n2 * 0.35 - 0.5;
       if (h < -0.05) col = mix(vec3(0.80, 0.74, 0.52), vec3(0.30, 0.40, 0.42), clamp(-h / 3.0, 0.0, 1.0));
-      else if (h < 0.38) col = vec3(0.90, 0.83, 0.58);
-      else if (h < 3.6) col = mix(vec3(0.46, 0.70, 0.32), vec3(0.30, 0.54, 0.26), clamp((h - 0.38) / 3.2, 0.0, 1.0));
-      else if (h < 6.4) col = mix(vec3(0.56, 0.51, 0.37), vec3(0.50, 0.47, 0.43), (h - 3.6) / 2.8);
-      else if (h < 8.8) col = vec3(0.58, 0.57, 0.58);
-      else col = vec3(0.95, 0.96, 0.98);
-      if (slope > 1.0 && h > 0.38 && h < 8.8) col = mix(col, vec3(0.55, 0.48, 0.40), clamp((slope - 1.0) * 1.4, 0.0, 0.85));
+      else {
+        float g = h + nB * 0.9;
+        col = mix(vec3(0.46, 0.70, 0.32), vec3(0.30, 0.54, 0.26), clamp((h - 0.38) / 3.2, 0.0, 1.0));
+        col = mix(col, mix(vec3(0.56, 0.51, 0.37), vec3(0.50, 0.47, 0.43), clamp((h - 3.6) / 2.8, 0.0, 1.0)), smoothstep(3.45, 3.75, g));
+        col = mix(col, vec3(0.58, 0.57, 0.58), smoothstep(6.25, 6.55, g));
+        col = mix(col, vec3(0.95, 0.96, 0.98), smoothstep(8.7, 8.9, g));
+        float beachTop = 0.38 + nB * 0.5;
+        float sand = (1.0 - smoothstep(beachTop - 0.04, beachTop + 0.04, h)) * (1.0 - smoothstep(0.45, 0.8, slope));
+        col = mix(col, vec3(0.90, 0.83, 0.58), sand);
+        if (slope > 1.0 && g < 8.8) col = mix(col, vec3(0.55, 0.48, 0.40), clamp((slope - 1.0) * 1.4, 0.0, 0.85));
+      }
+      // patchy low-frequency tint (brightness +-6%, sun-dried patches) from the same two noise samples,
+      // evaluated per vertex: the pattern is >= 3 cells wide, so the smooth varying reproduces it and the
+      // fragment shader stays as cheap as before
+      col *= 0.94 + n2 * 0.12;
+      col = mix(col, col * vec3(1.05, 1.0, 0.86), smoothstep(0.6, 0.85, n1) * 0.4);
+      // [ART-TERRAIN] end
       vEmit = 0.0;
       if (hs.g > 0.5 && hs.g < 1.5) col = vec3(0.20, 0.27, 0.13) + rnd * vec3(0.05, 0.08, 0.03);
       else if (hs.g > 1.5 && hs.g < 2.5) { col = mix(vec3(1.0, 0.30, 0.04), vec3(1.0, 0.68, 0.16), rnd * (0.6 + 0.4 * sin(uTime * 3.0 + rnd * 6.0))); vEmit = 1.0; }
@@ -2397,13 +2511,29 @@ const makeTerrainMat = (stitch) => new THREE.ShaderMaterial({
       vec4 mv = viewMatrix * vec4(p, 1.0);
       vDepth = -mv.z;
       gl_Position = projectionMatrix * mv;
+      // [ART-TERRAIN] begin: per-vertex terrain self-shadow (?tshadow=0 compiles it out). Performance: only
+      // vertices that can reach the screen march; the fine ring (6.6k vertices) does 14 bilinear steps, the
+      // coarse far ring (3.8k vertices, towards the fogged horizon) 12 nearest-node steps. Nothing runs per
+      // fragment, so the cost does not grow with resolution or with the units and trees on screen.
+      vShadow = 1.0;
+      #ifdef TF_TSHADOW
+      if (tfOnScreen(gl_Position, vDepth)) vShadow = tfTerrainShadow(vec3(w.x, h, w.y), uSun, uStitch == 0.0);
+      #endif
+      // [ART-TERRAIN] end
     }`,
   fragmentShader: GLSL_COMMON + GLSL_SHADE + /* glsl */`
-    flat varying vec3 vColor; flat varying float vEmit;
+    // [ART-TERRAIN] begin: smooth colour, cast shadow, HDR lava
+    varying vec3 vColor; varying float vEmit; varying float vShadow;
+    // [ART-TERRAIN] end
     varying vec3 vWorld; varying float vDepth;
     void main() {
-      vec3 c = shade(vColor, vWorld);
-      c = mix(c, vColor * 1.15, vEmit);
+      // [ART-TERRAIN] begin
+      vec3 c = shade(vColor, vWorld, vShadow);
+      // lava (hs.g == 2) is emissive and deliberately above 1.0 (luminance ~1.1-1.7, was 0.45-0.9) so an HDR
+      // bloom pass with a threshold around 1 picks it out. Most of the gain is on red, which clips first on the
+      // LDR canvas, so there it still shows red-orange to yellow instead of flattening to one yellow.
+      c = mix(c, vColor * vec3(4.0, 1.45, 1.2), vEmit);
+      // [ART-TERRAIN] end
       gl_FragColor = vec4(fogIt(c, vDepth), 1.0);
     }`,
 });
@@ -2417,9 +2547,15 @@ scene.add(terrainFar);
 // --- water -------------------------------------------------------------------
 const waterMat = new THREE.ShaderMaterial({
   uniforms: U, transparent: true, depthWrite: false,
+  // [ART-TERRAIN] begin
+  defines: TF_DEFS_WATER,
+  // [ART-TERRAIN] end
   vertexShader: GLSL_COMMON + /* glsl */`
     uniform vec2 uOrigin;
     flat varying vec4 vCol; varying vec3 vWorld; varying float vDepth;
+    // [ART-TERRAIN] begin
+    varying float vWaterY; varying float vShadow; flat varying float vNearLand; varying float vFoamN;
+    // [ART-TERRAIN] end
     void main() {
       vec2 w = uOrigin + position.xz;
       float depth = 0.0 - hAt(ivec2(floor(w + 0.5)));
@@ -2431,16 +2567,71 @@ const waterMat = new THREE.ShaderMaterial({
       vec4 mv = viewMatrix * vec4(p, 1.0);
       vDepth = -mv.z;
       gl_Position = projectionMatrix * mv;
+      // [ART-TERRAIN] begin
+      // flat-world water height, for the per-pixel shore depth in the fragment shader
+      vWaterY = -0.07 + wave;
+      bool vis = tfOnScreen(gl_Position, vDepth);
+      // terrain shadow on the water, taken from the land surface where this vertex lies under land
+      // (so coasts get no dark rim from rays starting inside the ground)
+      vShadow = 1.0;
+      #ifdef TF_TSHADOW
+      if (vis) vShadow = tfTerrainShadow(vec3(w.x, max(vWaterY, -depth), w.y), uSun, true);
+      #endif
+      // highest terrain node within 2 cells. A water triangle (2-cell legs) and the heightmap nodes its
+      // pixels interpolate all lie within 2 cells of any of its vertices, so the provoking vertex's
+      // value tells the fragment shader whether foam is possible at all (25 fetches per water vertex
+      // instead of 4 per water pixel for open sea)
+      vNearLand = -1e3; vFoamN = 0.5;
+      #ifdef TF_FOAM
+      if (vis) {
+        ivec2 c0 = ivec2(floor(w + 0.5));
+        for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) vNearLand = max(vNearLand, tfH(c0 + ivec2(i, j)));
+        // drifting 4-cell noise that breaks the foam band up; low frequency, so per vertex is enough
+        vFoamN = tfNoise(w + mod(vec2(uTime * 0.9, uTime * 0.6), 128.0), 32.0);
+      }
+      #endif
+      // [ART-TERRAIN] end
     }`,
   fragmentShader: GLSL_COMMON + GLSL_SHADE + /* glsl */`
     flat varying vec4 vCol; varying vec3 vWorld; varying float vDepth;
+    // [ART-TERRAIN] begin: shoreline foam (?foam=0 disables) and terrain shadow on water
+    varying float vWaterY; varying float vShadow; flat varying float vNearLand; varying float vFoamN;
+    // Foam amount for water depth d (world units): a bright line where water meets land plus a band
+    // out to ~0.35 deep whose width breathes and whose ripples roll in towards the shore, broken up by
+    // the drifting low-frequency noise n. All edges are smoothsteps; ripples fade to their average
+    // where they would get thinner than a pixel (steep shores, far away).
+    float tfFoam(float d, float n, float t) {
+      float wdt = 0.35 * (0.78 + 0.22 * sin(t * 1.2 + n * 6.2832));
+      float band = 1.0 - smoothstep(wdt * 0.3, wdt, d);
+      float line = 1.0 - smoothstep(0.0, 0.06, d);
+      float ph = d * 30.0 - t * 2.4 + n * 5.0;
+      float rip = smoothstep(0.2, 0.85, 0.5 + 0.5 * sin(ph));
+      rip = mix(rip, 0.5, smoothstep(0.8, 2.0, fwidth(ph)));
+      float f = max(line * (0.75 + 0.25 * n), band * rip * (0.45 + 0.55 * n));
+      return clamp(f, 0.0, 1.0) * smoothstep(-0.4, -0.15, d);
+    }
+    // [ART-TERRAIN] end
     void main() {
       vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
       if (n.y < 0.0) n = -n;
       vec3 v = normalize(cameraPosition - vWorld);
       float spec = pow(max(dot(reflect(-uSun, n), v), 0.0), 60.0) * 0.6;
-      vec3 c = shade(vCol.rgb, vWorld) + spec;
-      gl_FragColor = vec4(fogIt(c, vDepth), vCol.a);
+      // [ART-TERRAIN] begin
+      vec3 lit = shade(vec3(1.0), vWorld, vShadow);   // shade() is linear in base: light once, reuse for foam
+      vec3 c = vCol.rgb * lit + spec * vShadow;
+      float a = vCol.a;
+      #ifdef TF_FOAM
+      // foam needs terrain within ~0.35 of the water line (wave +-0.09): skip open water entirely.
+      // vNearLand is flat, i.e. constant over the primitive and so over every pixel quad, which keeps
+      // the fwidth() inside tfFoam well defined under this branch
+      if (vNearLand > -0.6) {
+        float f = tfFoam(vWaterY - tfTerrainH(vWorld.xz), vFoamN, uTime);
+        c = mix(c, vec3(0.93, 0.96, 0.98) * lit, f);
+        a = mix(a, 0.95, f);
+      }
+      #endif
+      gl_FragColor = vec4(fogIt(c, vDepth), a);
+      // [ART-TERRAIN] end
     }`,
 });
 const water = new THREE.Mesh(makeGrid(TERRAIN_R, 2), waterMat);

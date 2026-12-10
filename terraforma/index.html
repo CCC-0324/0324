@@ -8,6 +8,10 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
   body { background: linear-gradient(180deg, #5e9fd6 0%, #9fcbe8 45%, #d4ebf3 70%, #e8f3f2 100%); color: #f4f1e8; }
+  /* [ART-FX] begin: with the WebGL sky dome on (default) the canvas is opaque and the gradient above is never seen;
+     this flat horizon colour only shows until the first frame. ?sky=0 removes the class and keeps the gradient. */
+  body.art-sky { background: #abd4e2; }
+  /* [ART-FX] end */
   #view { position: fixed; inset: 0; display: block; }
   .panel { position: fixed; background: rgba(26, 30, 38, 0.74); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; backdrop-filter: blur(4px); box-shadow: 0 4px 18px rgba(0,0,0,0.25); }
   #topbar { top: 10px; left: 10px; padding: 8px 12px; font-size: 13px; line-height: 1.55; min-width: 330px; }
@@ -2246,9 +2250,11 @@ function aiTick(tr, dt) {
 }
 </script>
 
+<!-- [ART-FX] begin: "three/addons/" mapping (EffectComposer + UnrealBloomPass, loaded on demand) -->
 <script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js" } }
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/" } }
 </script>
+<!-- [ART-FX] end -->
 
 <!-- ===================================================================== -->
 <!-- Main thread: rendering, input, HUD, audio                              -->
@@ -2292,7 +2298,25 @@ function createSim() {
 const canvas = $('view');
 // MSAA: on by default at 1x DPI; high-DPI screens already supersample, so skip it there (override with ?aa=0 / ?aa=1)
 const AA = params.has('aa') ? params.get('aa') !== '0' : window.devicePixelRatio < 1.75;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: AA, alpha: true, powerPreference: 'high-performance' });
+// [ART-FX] begin — URL switches for before/after comparison: ?sky=0 (CSS gradient, original sun & fog), ?bloom=0 (no post-processing)
+// Bloom is on by default on a GPU. Software WebGL (SwiftShader, llvmpipe: no GPU or a blocklisted driver) cannot
+// afford full-screen post-processing (measured ~3.5x slower frames), so there it starts off; ?bloom=1 forces it.
+const ART_SOFTWARE = (() => {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) return false;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+    return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+  } catch (e) { return false; }
+})();
+const ART_SKY = params.get('sky') !== '0', ART_BLOOM = params.get('bloom') === '1' || (params.get('bloom') !== '0' && !ART_SOFTWARE);
+// The sky dome covers the whole background, so the canvas no longer needs to be transparent (opaque is cheaper to
+// composite and keeps bloom's alpha clean). With bloom the scene is drawn into the composer's own multisampled
+// target, so the canvas itself skips MSAA (it would only resolve a full-screen copy).
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: AA && !ART_BLOOM, alpha: !ART_SKY, powerPreference: 'high-performance' });
+// [ART-FX] end
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setClearColor(0x000000, 0);
@@ -2314,6 +2338,88 @@ const U = {
   uHeight: { value: heightTex },
   uOrigin: { value: new THREE.Vector2() },
 };
+// [ART-FX] begin — atmosphere: lower sun, horizon / fog colour, shader sky dome
+// Sun lowered to ~38° elevation (was ~54°), same azimuth: grazing light gives slopes more relief.
+const ART_SUN_ELEV = 38 * Math.PI / 180, ART_SUN_AZ = Math.atan2(0.35, 0.45);
+// Every visible sky pixel looks *below* true horizontal (the ground is bent down by uCurve), so the sky gradient is
+// measured from the visible, curved horizon instead: 0 at the horizon, zenith colour at ART_SKY_SPAN radians above it.
+// The sun keeps its real azimuth; its elevation is scaled into the visible band (38° → ~9° above the visible horizon).
+const ART_SKY_SPAN = 0.5, ART_SUN_SPAN = 0.36;
+// These shaders write colours straight to the canvas, so a "raw" hex is exactly the colour seen on screen.
+const artRaw = (hex) => new THREE.Color().setHex(hex, THREE.LinearSRGBColorSpace);
+Object.assign(U, {
+  uHDR: { value: ART_BLOOM ? 1 : 0 },               // with bloom on, glow sources are pushed above 1.0 so only they pass the threshold
+  uSkyMid: { value: artRaw(0x95c6e8) },
+  uSkyZenith: { value: artRaw(0x4a89cf) },
+  uSunTint: { value: artRaw(0xffe3b8) },
+  uSunApp: { value: new THREE.Vector3(0, 1, 0) },    // direction the sun disc is drawn in (artSkyUpdate)
+});
+let artSky = null;
+if (ART_SKY) {
+  U.uSun.value.set(Math.cos(ART_SUN_ELEV) * Math.cos(ART_SUN_AZ), Math.sin(ART_SUN_ELEV), Math.cos(ART_SUN_ELEV) * Math.sin(ART_SUN_AZ));
+  U.uFogColor.value.set(0xd6ebf2);
+  document.body.classList.add('art-sky');
+  // first paint = horizon colour (an opaque canvas would otherwise show black until the world is ready)
+  const f = U.uFogColor.value;
+  renderer.setClearColor(new THREE.Color().setRGB(f.r, f.g, f.b, THREE.SRGBColorSpace), 1);
+  renderer.clear();
+  artSky = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), new THREE.ShaderMaterial({
+    uniforms: U, side: THREE.BackSide, depthWrite: false,
+    // centred on the camera every frame and never passed through curveWorld(); drawn on the far plane
+    // Below the visible horizon the dome would only paint uFogColor, which is also the clear colour, so vertices
+    // further than ~3.4° under the horizon are pulled up to that line: the dome then only covers the sky band
+    // (less fill on weak / software renderers; the sky pixels themselves are unchanged).
+    vertexShader: /* glsl */`
+      uniform vec3 uTarget; uniform float uCurve;
+      varying vec3 vDir; varying float vH;
+      void main() {
+        vec3 d = normalize(position);
+        float l = length(d.xz), phi = uv.x * 6.2831853;
+        vec2 u = l > 1e-4 ? d.xz / l : vec2(-cos(phi), sin(phi));        // poles: azimuth from the uv seam
+        vec2 e = cameraPosition.xz - uTarget.xz;
+        float cc = max(cameraPosition.y - uTarget.y + uCurve * dot(e, e), 0.0);
+        float hz = atan(-2.0 * uCurve * dot(e, u) - 2.0 * sqrt(uCurve * cc));   // visible horizon in this azimuth
+        float el = max(atan(d.y, l), hz - 0.06);
+        vH = (el - hz) / ${ART_SKY_SPAN.toFixed(3)};   // 0 at the visible horizon, 1 at the top of the gradient
+        vDir = vec3(u.x * cos(el), sin(el), u.y * cos(el)) * 100.0;
+        vec4 p = projectionMatrix * modelViewMatrix * vec4(vDir, 1.0); gl_Position = p.xyww;
+      }`,
+    fragmentShader: /* glsl */`
+      uniform vec3 uFogColor; uniform float uHDR;
+      uniform vec3 uSkyMid; uniform vec3 uSkyZenith; uniform vec3 uSunTint; uniform vec3 uSunApp;
+      varying vec3 vDir; varying float vH;
+      // the horizon maths (atan, sqrt) runs per vertex and the halo powers are plain multiplications: per pixel this
+      // is a handful of multiply-adds, which matters on software renderers
+      void main() {
+        float h = clamp(vH, 0.0, 1.0);
+        vec3 col = mix(uFogColor, uSkyMid, smoothstep(0.0, 0.55, h));
+        col = mix(col, uSkyZenith, smoothstep(0.35, 1.0, h));
+        float s = max(dot(normalize(vDir), uSunApp), 0.0), fade = smoothstep(0.0, 0.15, h);   // fade: horizon stays exactly uFogColor
+        float s2 = s * s, s4 = s2 * s2, s14 = s4 * s4 * s4 * s2, s224 = s14 * s14;
+        s224 *= s224; s224 *= s224; s224 *= s224;                                             // s^14 and s^224
+        col += uSunTint * (s14 * 0.24 + s224 * 0.32) * fade;
+        col += uSunTint * smoothstep(0.99968, 0.99984, s) * (0.85 + 0.75 * uHDR) * fade;
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+  }));
+  // last in the opaque pass with depth test: only pixels that nothing else covered run the sky shader (GPUs reject
+  // covered pixels before shading), and the dome itself stops just under the horizon.
+  // Trade-off: the sky band is still one extra fill of the top of the screen. On a GPU that is negligible; in software
+  // WebGL (SwiftShader, 1280x720, 4x MSAA) it is ~5 ms per frame, about -13% fps with 2600 units (?sky=0 removes it).
+  artSky.frustumCulled = false; artSky.renderOrder = 1000;
+  scene.add(artSky);
+}
+function artSkyUpdate() {
+  if (!artSky) return;
+  artSky.position.copy(camera.position);
+  // same horizon maths as the shader, evaluated once for the sun's azimuth
+  const s = U.uSun.value, t = U.uTarget.value, c = U.uCurve.value, cp = camera.position;
+  const hl = Math.hypot(s.x, s.z) || 1, ux = s.x / hl, uz = s.z / hl, ex = cp.x - t.x, ez = cp.z - t.z;
+  const cc = Math.max(cp.y - t.y + c * (ex * ex + ez * ez), 0);
+  const el = Math.atan(-2 * c * (ex * ux + ez * uz) - 2 * Math.sqrt(c * cc)) + Math.asin(s.y) / (Math.PI / 2) * ART_SUN_SPAN;
+  U.uSunApp.value.set(ux * Math.cos(el), Math.sin(el), uz * Math.cos(el));
+}
+// [ART-FX] end
 
 const GLSL_COMMON = /* glsl */`
 uniform vec3 uTarget; uniform float uCurve; uniform vec3 uSun; uniform vec3 uFogColor; uniform vec2 uFog; uniform float uTime;
@@ -2901,9 +3007,25 @@ const buildMat = makeObjMaterial();
 const buildMeshes = BUILD_MODEL_KEYS.map((k) => makeInstanced(MODELS[k](), buildMat, 260));
 const scaffoldMesh = makeInstanced(MODELS.scaffold(), buildMat, 120);
 const projMesh = makeInstanced(MODELS.spark(), makeObjMaterial({ unlit: true }), 600);
-const partMat = makeObjMaterial({ unlit: true });
-const partMesh = makeInstanced(MODELS.cube(), partMat, 5000);
-const tornadoMesh = makeInstanced(MODELS.funnel(), makeObjMaterial({ transparent: true, alpha: '0.62' }), 12, false);
+// [ART-FX] begin — partMesh / partMat now live in the particle block (camera-facing soft dots).
+// Tornado: dusty, darker funnel; transparency swirls upward, fades at both ends and is thicker at the rim than
+// facing the camera, so it reads as a volume of dust (normal blending, never bright enough to bloom).
+const tornadoMesh = makeInstanced(MODELS.funnel(), makeObjMaterial({
+  transparent: true,
+  vertexPars: 'varying vec3 vTwP;',
+  vertexMod: 'vTwP = pos; vCol *= 0.8;',
+  fragPars: /* glsl */`
+    varying vec3 vTwP;
+    float artTwAlpha() {
+      float y = vTwP.y / 5.2, a = atan(vTwP.z, vTwP.x);
+      float b1 = 0.5 + 0.5 * sin(a * 3.0 + vTwP.y * 2.4 - uTime * 9.0), b2 = 0.5 + 0.5 * sin(a * 5.0 - vTwP.y * 1.3 - uTime * 6.0);
+      vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+      float rim = mix(1.0, 0.5, abs(dot(n, normalize(cameraPosition - vWorld))));
+      return 0.8 * smoothstep(0.0, 0.12, y) * (1.0 - smoothstep(0.72, 1.0, y)) * rim * (0.5 + 0.32 * b1 + 0.18 * b2);
+    }`,
+  alpha: 'artTwAlpha()',
+}), 12, false);
+// [ART-FX] end
 tornadoMesh.renderOrder = 4;
 // [ART-OBJ] begin — unit animation, tree sway, building wobble, blob shadows (units / trees / buildings)
 // URL switches for before/after comparison: ?uanim=0 keeps the original unit/tree/building motion,
@@ -3099,8 +3221,59 @@ markerMesh.renderOrder = 3;
 const boltMat = new THREE.ShaderMaterial({
   uniforms: Object.assign({ uA: { value: 1 } }, U), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: GLSL_COMMON + `varying float vD; void main(){ vec3 p = curveWorld((modelMatrix * vec4(position,1.0)).xyz); vec4 mv = viewMatrix * vec4(p,1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
-  fragmentShader: `uniform float uA; void main(){ gl_FragColor = vec4(0.82, 0.9, 1.0, uA); }`,
+  // [ART-FX] begin — with bloom on (uHDR = 1) the bolt is pushed above 1.0 so it is one of the few things that bloom.
+  // DoubleSide: spawnBolt winds the ribbon's triangles away from the camera, so with the default FrontSide every
+  // bolt was back-face culled and never visible (clone() in spawnBolt copies this setting)
+  side: THREE.DoubleSide,
+  fragmentShader: `uniform float uA; uniform float uHDR; void main(){ gl_FragColor = vec4(vec3(0.82, 0.9, 1.0) * (1.0 + 1.6 * uHDR), uA); }`,
+  // [ART-FX] end
 });
+// [ART-FX] begin — lightning ground flash: a short additive glow draped over the terrain where the bolt lands
+const ART_FLASH_MAX = 8, ART_FLASH_LIFE = 0.42, artFlashes = [];
+const artFlashMesh = (() => {
+  const g = new THREE.PlaneGeometry(2, 2, 20, 20); g.rotateX(-Math.PI / 2);
+  const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({
+    uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: GLSL_COMMON + /* glsl */`
+      varying vec2 vL; varying vec3 vC; varying float vDepth;
+      void main() {
+        vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
+        vec3 p = curveWorld(vec3(wp.x, max(terrainH(wp.xz), 0.0) + 0.12, wp.z));
+        vL = position.xz; vC = instanceColor;
+        vec4 mv = viewMatrix * vec4(p, 1.0); vDepth = -mv.z;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: GLSL_COMMON + /* glsl */`
+      varying vec2 vL; varying vec3 vC; varying float vDepth;
+      void main() {
+        float r2 = dot(vL, vL);
+        float a = (exp(-r2 * 3.2) + 0.35 * exp(-r2 * 28.0)) * (1.0 - smoothstep(0.7, 1.0, r2));
+        gl_FragColor = vec4(vC * a * (1.0 - smoothstep(uFog.x, uFog.y, vDepth)), 1.0);
+      }`,
+  }), ART_FLASH_MAX);
+  m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(ART_FLASH_MAX * 3), 3);
+  m.count = 0; m.frustumCulled = false; m.renderOrder = 3.5;
+  scene.add(m);
+  return m;
+})();
+function artGroundFlash(wx, gy, wz) {
+  if (artFlashes.length >= ART_FLASH_MAX) artFlashes.shift();
+  artFlashes.push({ x: wx, y: gy, z: wz, t: 0, seed: Math.random() * 10 });
+}
+function artFlashK(f) { const k = 1 - f.t / ART_FLASH_LIFE; return k * k * (0.78 + 0.22 * Math.sin(f.t * 75 + f.seed)); }
+function artUpdateFlashes(dt) {
+  const m = artFlashMesh.instanceMatrix.array, c = artFlashMesh.instanceColor.array;
+  let k = 0;
+  for (let i = artFlashes.length - 1; i >= 0; i--) if ((artFlashes[i].t += dt) >= ART_FLASH_LIFE) artFlashes.splice(i, 1);
+  for (const f of artFlashes) {
+    const s = 4.2 + 2.2 * f.t / ART_FLASH_LIFE, g = artFlashK(f) * (1.1 + 0.9 * U.uHDR.value);
+    writeMat(m, k * 16, f.x, 0, f.z, 0, s, 1, s);
+    c[k * 3] = 0.72 * g; c[k * 3 + 1] = 0.84 * g; c[k * 3 + 2] = 1.0 * g;
+    k++;
+  }
+  artFlashMesh.count = k; artFlashMesh.instanceMatrix.needsUpdate = true; artFlashMesh.instanceColor.needsUpdate = true;
+}
+// [ART-FX] end
 const bolts = [];
 function spawnBolt(x, z) {
   const wx = nearX(x), wz = nearZ(z), gy = Math.max(heightAt(x, z), SEA);
@@ -3119,6 +3292,9 @@ function spawnBolt(x, z) {
   const mat = boltMat.clone(); mat.uniforms = Object.assign({ uA: { value: 1 } }, U);
   const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 7; scene.add(m);
   bolts.push({ m, t: 0 });
+  // [ART-FX] begin
+  artGroundFlash(wx, gy, wz);
+  // [ART-FX] end
 }
 function updateBolts(dt) {
   for (let i = bolts.length - 1; i >= 0; i--) {
@@ -3126,23 +3302,60 @@ function updateBolts(dt) {
     b.m.material.uniforms.uA.value = Math.max(0, 1 - b.t / 0.45) * (0.6 + 0.4 * Math.sin(b.t * 60));
     if (b.t > 0.45) { scene.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); bolts.splice(i, 1); }
   }
+  // [ART-FX] begin
+  artUpdateFlashes(dt);
+  // [ART-FX] end
 }
 
 // ---------------------------------------------------------------------------
 // Particles
 // ---------------------------------------------------------------------------
+// [ART-FX] begin — particles as camera-facing soft dots, sorted by what they are:
+//   PM_GLOW  fire, lava, lightning, spells (cast sparkle, explosions, conversion, respawn) — additive; with bloom on
+//            they are pushed a little above 1.0, so dense clusters bloom while single sparks just glow;
+//   PM_DUST  earth, rubble, wood chips, mud, battle debris, tornado dust — normal blending, darkened, never glow;
+//   PM_SOFT  water splash, spawn / training / building sparkles — normal blending, original colour.
+// The purpose comes from the event being handled (handleEvent wrapper below); spell casts mix both kinds
+// (a volcano throws lava and dark rock), so for them, and for direct emitP calls, the colour decides.
+// Performance: two instanced draws (one per blend mode), 8 floats per particle, only the live range is uploaded.
 const PMAX = 5000;
 const P = { n: 0, x: new Float32Array(PMAX), y: new Float32Array(PMAX), z: new Float32Array(PMAX), vx: new Float32Array(PMAX), vy: new Float32Array(PMAX), vz: new Float32Array(PMAX),
-  life: new Float32Array(PMAX), max: new Float32Array(PMAX), size: new Float32Array(PMAX), r: new Float32Array(PMAX), g: new Float32Array(PMAX), b: new Float32Array(PMAX), grav: new Float32Array(PMAX) };
+  life: new Float32Array(PMAX), max: new Float32Array(PMAX), size: new Float32Array(PMAX), r: new Float32Array(PMAX), g: new Float32Array(PMAX), b: new Float32Array(PMAX), grav: new Float32Array(PMAX),
+  al: new Float32Array(PMAX), mode: new Uint8Array(PMAX) };
+const P_ARRAYS = Object.values(P).filter((a) => ArrayBuffer.isView(a));
+const PM_SOFT = 0, PM_DUST = 1, PM_GLOW = 2;
+const ART_GLOW_COLORS = new Set([0xff6a1a, 0xffc040, 0xff7a1a, 0xff3a10, 0xffa030, 0xffe08a, 0xbfe0ff, 0xfff0a0, 0x9fe8ff, 0x8fe9ff, 0xbff4ff, 0xffe27a]);
+const ART_DUST_COLORS = new Set([0xc9b27a, 0x8a7a5a, 0x6aa84f, 0x5a7a2a, 0x3f5a1f, 0x8aa84a, 0x9a8a70, 0x6a5a48, 0x3a2a20, 0xcfcac0, 0x9a948a,
+  0x8a6239, 0xb08a5a, 0x5a4a3a, 0x9b958a, 0xb9b3a8, 0x5a3a2a, 0xd9a67a]);
+const ART_EVENT_PMODE = { destroyed: PM_DUST, hitb: PM_DUST, sink: PM_DUST, explode: PM_GLOW, convert: PM_GLOW, respawn: PM_GLOW, lava: PM_GLOW,
+  built: PM_SOFT, trained: PM_SOFT, spawn: PM_SOFT, enter: PM_SOFT };
+let artPMode = -1, artPGlowPal = false;       // purpose of the current event (-1: by colour); white sparks glow in a glowing palette
+function artColorMode(color) {
+  if (ART_GLOW_COLORS.has(color) || (artPGlowPal && color === 0xffffff)) return PM_GLOW;
+  return ART_DUST_COLORS.has(color) ? PM_DUST : PM_SOFT;
+}
+if (typeof handleEvent === 'function') {
+  const artHandleEvent0 = handleEvent;
+  // wraps the event handler (its code is untouched) only to know which event a burst belongs to
+  handleEvent = function (e) {
+    const m = e.e === 'death' ? (e.c === 1 ? PM_SOFT : PM_DUST) : ART_EVENT_PMODE[e.e];
+    artPMode = m ?? -1;
+    try { artHandleEvent0(e); } finally { artPMode = -1; }
+  };
+}
 const _pc = new THREE.Color();
-function emitP(x, y, z, vx, vy, vz, life, size, color, grav = 6) {
+function emitP(x, y, z, vx, vy, vz, life, size, color, grav = 6, mode, alpha = 1) {
   if (P.n >= PMAX) return;
   const i = P.n++;
   P.x[i] = x; P.y[i] = y; P.z[i] = z; P.vx[i] = vx; P.vy[i] = vy; P.vz[i] = vz; P.life[i] = life; P.max[i] = life; P.size[i] = size; P.grav[i] = grav;
-  _pc.set(color); P.r[i] = _pc.r; P.g[i] = _pc.g; P.b[i] = _pc.b;
+  const md = mode ?? (artPMode >= 0 ? artPMode : artColorMode(color));
+  const k = md === PM_DUST ? 0.58 + Math.random() * 0.17 : 1;      // dust: darker, slightly uneven
+  _pc.set(color); P.r[i] = _pc.r * k; P.g[i] = _pc.g * k; P.b[i] = _pc.b * k;
+  P.mode[i] = md; P.al[i] = alpha;
 }
 function burst(x, z, n, color, opt = {}) {
   if (!onScreenish(x, z)) return;
+  artPGlowPal = Array.isArray(color) ? color.some((c) => ART_GLOW_COLORS.has(c)) : ART_GLOW_COLORS.has(color);
   const y0 = (opt.y ?? Math.max(heightAt(x, z), SEA)) + (opt.dy ?? 0.3);
   for (let i = 0; i < n; i++) {
     const a = Math.random() * 6.283, s = (opt.speed ?? 2) * (0.4 + Math.random() * 0.8);
@@ -3150,30 +3363,91 @@ function burst(x, z, n, color, opt = {}) {
     emitP(x + (Math.random() - 0.5) * (opt.spread ?? 0.3), y0, z + (Math.random() - 0.5) * (opt.spread ?? 0.3), Math.cos(a) * s, (opt.up ?? 3) * (0.5 + Math.random()), Math.sin(a) * s,
       (opt.life ?? 0.8) * (0.6 + Math.random() * 0.8), (opt.size ?? 0.12) * (0.6 + Math.random() * 0.8), col, opt.grav ?? 6);
   }
+  artPGlowPal = false;
 }
+// simulation only (skipped while paused); drawing happens every frame in artFlushParticles()
 function updateParticles(dt) {
-  const m = partMesh.instanceMatrix.array, c = partMesh.instanceColor.array;
-  let k = 0;
   for (let i = 0; i < P.n; i++) {
     P.life[i] -= dt;
     if (P.life[i] <= 0) { // swap-remove
       const j = --P.n;
-      for (const key of ['x', 'y', 'z', 'vx', 'vy', 'vz', 'life', 'max', 'size', 'r', 'g', 'b', 'grav']) P[key][i] = P[key][j];
+      for (const a of P_ARRAYS) a[i] = a[j];
       i--; continue;
     }
     P.vy[i] -= P.grav[i] * dt;
     P.x[i] += P.vx[i] * dt; P.y[i] += P.vy[i] * dt; P.z[i] += P.vz[i] * dt;
     const g = Math.max(heightAt(P.x[i], P.z[i]), SEA);
     if (P.y[i] < g && P.grav[i] > 0) { P.y[i] = g; P.vy[i] *= -0.3; P.vx[i] *= 0.6; P.vz[i] *= 0.6; }
-    const s = P.size[i] * Math.min(1, P.life[i] / P.max[i] * 2);
-    const o = k * 16;
-    m[o] = s; m[o + 1] = 0; m[o + 2] = 0; m[o + 3] = 0; m[o + 4] = 0; m[o + 5] = s; m[o + 6] = 0; m[o + 7] = 0; m[o + 8] = 0; m[o + 9] = 0; m[o + 10] = s; m[o + 11] = 0;
-    m[o + 12] = nearX(P.x[i]); m[o + 13] = P.y[i]; m[o + 14] = nearZ(P.z[i]); m[o + 15] = 1;
-    c[k * 3] = P.r[i]; c[k * 3 + 1] = P.g[i]; c[k * 3 + 2] = P.b[i];
-    k++;
   }
-  partMesh.count = k; partMesh.instanceMatrix.needsUpdate = true; partMesh.instanceColor.needsUpdate = true;
 }
+// one-frame glow billboards (projectile heads, shaman gems, lightning impact), world coordinates near the camera
+const ART_SPRITES = 128, artSprites = new Float32Array(ART_SPRITES * 8); let artSpriteN = 0;
+function artSprite(wx, y, wz, size, r, g, b, a) {
+  if (artSpriteN >= ART_SPRITES) return;
+  const o = artSpriteN++ * 8;
+  artSprites[o] = wx; artSprites[o + 1] = y; artSprites[o + 2] = wz; artSprites[o + 3] = size;
+  artSprites[o + 4] = r; artSprites[o + 5] = g; artSprites[o + 6] = b; artSprites[o + 7] = a;
+}
+const ART_PCAP = PMAX + ART_SPRITES;
+function artMakeParticleMesh(glow) {
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), 3));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  for (const name of ['iPos', 'iCol']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(ART_PCAP * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); }
+  g.instanceCount = 0;
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    uniforms: U, transparent: true, depthWrite: false, blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending,
+    vertexShader: GLSL_COMMON + /* glsl */`
+      attribute vec4 iPos; attribute vec4 iCol;     // iPos: centre + diameter, iCol: colour + opacity
+      varying vec2 vUv; varying vec4 vC; varying float vFog;
+      void main() {
+        vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+        vec4 mv = viewMatrix * vec4(curveWorld(iPos.xyz) + (right * position.x + up * position.y) * iPos.w, 1.0);
+        vUv = position.xy * 2.0; vC = iCol; vFog = smoothstep(uFog.x, uFog.y, -mv.z);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: GLSL_COMMON + /* glsl */`
+      uniform float uHDR;
+      varying vec2 vUv; varying vec4 vC; varying float vFog;
+      void main() {
+        float r2 = dot(vUv, vUv); if (r2 > 1.0) discard;
+        ${glow
+          ? 'gl_FragColor = vec4(vC.rgb * (1.0 + 0.35 * uHDR) * (1.0 - vFog), (exp(-r2 * 4.5) - 0.011) * vC.a);'
+          : 'gl_FragColor = vec4(mix(vC.rgb, uFogColor, vFog), (1.0 - smoothstep(0.2, 1.0, r2)) * vC.a);'}
+      }`,
+  }));
+  m.frustumCulled = false; m.visible = false; m.renderOrder = glow ? 4.4 : 4.2;
+  scene.add(m);
+  return m;
+}
+const partMesh = artMakeParticleMesh(false);      // PM_SOFT + PM_DUST
+const partGlowMesh = artMakeParticleMesh(true);   // PM_GLOW + sprites
+const partMat = partMesh.material;
+function artUpload(mesh, n) {
+  mesh.visible = n > 0; mesh.geometry.instanceCount = n;
+  if (!n) return;   // (an empty update range would upload the whole buffer)
+  for (const name of ['iPos', 'iCol']) { const a = mesh.geometry.attributes[name]; a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; }
+}
+function artFlushParticles() {
+  const dp = partMesh.geometry.attributes.iPos.array, dc = partMesh.geometry.attributes.iCol.array;
+  const gp = partGlowMesh.geometry.attributes.iPos.array, gc = partGlowMesh.geometry.attributes.iCol.array;
+  let nd = 0, ng = 0;
+  for (let i = 0; i < P.n; i++) {
+    const lf = P.life[i] / P.max[i], shrink = Math.min(1, lf * 2);
+    let p, c, o, size, a;
+    if (P.mode[i] === PM_GLOW) { p = gp; c = gc; o = ng++ * 4; size = P.size[i] * 2.6 * (0.55 + 0.45 * shrink); a = Math.min(1, lf * 2.5); }
+    else { p = dp; c = dc; o = nd++ * 4; size = P.size[i] * 1.7 * shrink; a = Math.min(1, lf * 3) * 0.92; }
+    p[o] = nearX(P.x[i]); p[o + 1] = P.y[i]; p[o + 2] = nearZ(P.z[i]); p[o + 3] = size;
+    c[o] = P.r[i]; c[o + 1] = P.g[i]; c[o + 2] = P.b[i]; c[o + 3] = a * P.al[i];
+  }
+  for (let s = 0; s < artSpriteN; s++) {
+    const o = ng++ * 4, q = s * 8;
+    for (let t = 0; t < 4; t++) { gp[o + t] = artSprites[q + t]; gc[o + t] = artSprites[q + 4 + t]; }
+  }
+  artSpriteN = 0;
+  artUpload(partMesh, nd); artUpload(partGlowMesh, ng);
+}
+// [ART-FX] end
 
 // ---------------------------------------------------------------------------
 // Game state mirrored from the worker
@@ -3513,14 +3787,21 @@ function renderProjectiles(now, dt) {
   const c = G.curr; if (!c) return;
   const pa = c.proj, m = projMesh.instanceMatrix.array, col = projMesh.instanceColor.array;
   let k = 0;
+  // [ART-FX] begin — projectile heads move smoothly between snapshots (like units), glow (HDR core + halo sprite)
+  // and leave a trail: embers and a little smoke behind fireballs, cold sparks behind the shaman's bolt
+  artProjSync(c);
+  const pp = G.prev ? G.prev.proj : null, alpha = clamp((now - G.recvTime) / G.interval, 0, 1), hdr = 1 + 1.0 * U.uHDR.value;
   for (let i = 0; i < pa.length && k < 600; i += 4) {
-    const x = pa[i], y = pa[i + 1], z = pa[i + 2], kind = pa[i + 3];
-    const s = kind === 1 ? 0.32 : 0.22;
-    writeMat(m, k * 16, nearX(x), y, nearZ(z), now * 0.01, s, s, s);
-    if (kind === 1) col.set([1.0, 0.55, 0.12], k * 3); else col.set([0.6, 0.95, 1.0], k * 3);
-    if (Math.random() < 0.5) emitP(x, y, z, (Math.random() - 0.5) * 0.4, 0.4, (Math.random() - 0.5) * 0.4, 0.35, 0.09, kind === 1 ? 0xffa030 : 0xbff4ff, 0);
+    let x = pa[i], y = pa[i + 1], z = pa[i + 2]; const kind = pa[i + 3], j = artProjMatch[i >> 2];
+    if (pp && j >= 0) { x = wrapc(pp[j] + wrapd(x - pp[j]) * alpha); y = pp[j + 1] + (y - pp[j + 1]) * alpha; z = wrapc(pp[j + 2] + wrapd(z - pp[j + 2]) * alpha); }
+    const s = kind === 1 ? 0.32 : 0.22, wx = nearX(x), wz = nearZ(z);
+    writeMat(m, k * 16, wx, y, wz, now * 0.01, s, s, s);
+    if (kind === 1) col.set([1.0 * hdr, 0.48 * hdr, 0.1 * hdr], k * 3); else col.set([0.6 * hdr, 0.95 * hdr, 1.0 * hdr], k * 3);
+    if (kind === 1) artSprite(wx, y, wz, 0.9, 1.0, 0.42, 0.08, 0.75); else artSprite(wx, y, wz, 0.7, 0.4, 0.85, 1.0, 0.75);
+    if (!G.paused) artTrail(i >> 2, x, y, z, kind);
     k++;
   }
+  // [ART-FX] end
   projMesh.count = k; projMesh.instanceMatrix.needsUpdate = true; projMesh.instanceColor.needsUpdate = true;
   // tornadoes
   const ta = c.tornadoes, tm = tornadoMesh.instanceMatrix.array; let tk = 0;
@@ -3528,6 +3809,9 @@ function renderProjectiles(now, dt) {
     const x = ta[i], z = ta[i + 1], age = ta[i + 2], life = ta[i + 3];
     const grow = Math.min(1, age * 2, (life - age) * 1.5);
     writeMat(tm, tk * 16, nearX(x), Math.max(heightAt(x, z), SEA) - 0.2, nearZ(z), now * 0.006, grow, grow, grow);
+    // [ART-FX] begin — no new dust while paused (the particles are frozen then)
+    if (!G.paused)
+    // [ART-FX] end
     for (let j = 0; j < 3; j++) { const a = Math.random() * 6.283, r = 0.3 + Math.random() * 1.3 * grow; emitP(x + Math.cos(a) * r, Math.max(heightAt(x, z), SEA) + Math.random() * 4 * grow, z + Math.sin(a) * r, -Math.sin(a) * 4, 1.5, Math.cos(a) * 4, 0.5, 0.1, Math.random() < 0.5 ? 0x8a7a5a : 0xb9b3a8, 0); }
     tk++;
   }
@@ -4068,7 +4352,9 @@ function frame() {
   barBg.count = barCount; barFg.count = barCount;
   barBg.instanceMatrix.needsUpdate = barFg.instanceMatrix.needsUpdate = true; barBg.instanceColor.needsUpdate = barFg.instanceColor.needsUpdate = true;
   hudT += dt; if (hudT > 0.1) { hudT = 0; updateHUD(); }
-  renderer.render(scene, camera);
+  // [ART-FX] begin — sky follows the camera, particles + glow sprites uploaded, then bloom composer (or a plain render)
+  artRender(now, dt);
+  // [ART-FX] end
   const cpu = performance.now() - t0; cpuMsAvg = cpuMsAvg * 0.95 + cpu * 0.05;
 }
 requestAnimationFrame(frame);
@@ -4076,6 +4362,172 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
+
+// [ART-FX] begin — bloom, per-frame render, resize / pixel ratio, shaman gem glow, projectile trails
+// Bloom: EffectComposer + UnrealBloomPass, loaded on demand (?bloom=0 skips the download); until it is ready, or if
+// it fails to load, frames are drawn directly. The bright pass is replaced so that only real light sources bloom:
+// pixels pushed past 1.0 (bolts, glow particles, fireballs, gems, sun disc; with bloom on they get uHDR) and the
+// unlit orange lava. Sunlit snow and sand peak around 1.2 in red with plenty of blue, so the terrain never bleeds.
+// Cost: the scene goes into a half-float target (MSAA x4 when AA is on, replacing the canvas MSAA), the bloom chain
+// runs at half CSS-pixel resolution and below (not scaled by devicePixelRatio), then one copy to the canvas.
+// On a GPU that is well under a millisecond; on very weak or software renderers it is not, so artAdapt() below
+// steps the bloom down (and, if it has to, off) when the frame rate stays low.
+const ART_BRIGHT_PASS = /* glsl */`
+  uniform sampler2D tDiffuse; uniform float luminosityThreshold; uniform float smoothWidth;
+  varying vec2 vUv;
+  void main() {
+    vec4 texel = texture2D(tDiffuse, vUv); vec3 c = texel.rgb;
+    vec3 cc = min(c, vec3(3.0));     // cap: stacked additive sparks stay a glow, not a flare
+    float hot = smoothstep(luminosityThreshold, luminosityThreshold + smoothWidth, max(c.r, max(c.g, c.b)));
+    float lava = smoothstep(1.04, 1.14, c.r) * smoothstep(0.7, 0.95, c.r - c.b);
+    // lava fields are large and already clip red: only a small, strongly red-shifted share blooms, so the halo spills
+    // warm light onto the surroundings while the lava itself stays orange instead of turning yellow-white
+    vec3 o = cc * hot + cc * vec3(1.0, 0.26, 0.07) * (0.2 * lava * (1.0 - hot));
+    gl_FragColor = vec4(o, max(hot, lava) * texel.a);
+  }`;
+let artComposer = null, artBloomPass = null, artBloomScale = 1;
+if (ART_BLOOM) {
+  Promise.all(['postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/UnrealBloomPass.js', 'postprocessing/ShaderPass.js', 'shaders/CopyShader.js']
+    .map((f) => import('three/addons/' + f)))
+    .then(([{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { ShaderPass }, { CopyShader }]) => {
+      const w = window.innerWidth, h = window.innerHeight;
+      const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: AA ? 4 : 0 });   // keeps values above 1.0
+      const composer = new EffectComposer(renderer, rt);
+      // with the sky on, the target is cleared to the raw horizon colour (what the dome paints below the horizon);
+      // a render target takes the clear colour as linear, so the raw value is given as linear here
+      const f = U.uFogColor.value;
+      composer.addPass(ART_SKY ? new RenderPass(scene, camera, null, new THREE.Color().setRGB(f.r, f.g, f.b, THREE.LinearSRGBColorSpace), 1)
+        : new RenderPass(scene, camera));
+      const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.55, 0.35, 1.25);
+      bloom.highPassUniforms.smoothWidth.value = 0.45;
+      bloom.materialHighPassFilter.fragmentShader = ART_BRIGHT_PASS; bloom.materialHighPassFilter.needsUpdate = true;
+      const bloomSetSize = bloom.setSize.bind(bloom);
+      bloom.setSize = (bw, bh) => { const k = artBloomScale / renderer.getPixelRatio(); bloomSetSize(Math.max(1, Math.round(bw * k)), Math.max(1, Math.round(bh * k))); };
+      composer.addPass(bloom);
+      // the shaders already write display-ready colours, so the last pass is a plain copy (no OutputPass sRGB step)
+      composer.addPass(new ShaderPass(CopyShader));
+      composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
+      artComposer = composer; artBloomPass = bloom;
+    })
+    .catch((err) => { U.uHDR.value = 0; console.warn('[ART-FX] bloom unavailable, drawing without it:', err); });
+}
+// Perf floor safety net: if the frame rate stays under 50 fps with bloom on, halve the bloom resolution; if that
+// helped (the GPU is the bottleneck) and it is still slow, switch bloom off (direct rendering, no MSAA). If halving
+// did not help, the bottleneck is elsewhere (simulation, CPU), so full quality comes back and nothing else changes.
+// Trade-off: the canvas is created without MSAA when bloom is on (the scene target has its own), so a device that
+// ends up without bloom also loses antialiasing — it is, by definition, one that cannot afford it. Software WebGL
+// never gets here unless forced (ART_SOFTWARE). Measured with 2600 units + trees in SwiftShader at 1280x720: original
+// ~21 fps; default (bloom off there, sky on) ~18 fps; ?sky=0 ~21 fps; ?bloom=1 ~8 fps until this step-down turns
+// bloom off, then ~30 fps (no MSAA).
+let artAdaptStage = 0, artAdaptT = -5000, artFrameMs = 1000 / 60, artFpsRef = 0, artLastNow = 0;
+function artAdapt(now) {
+  const d = now - artLastNow; artLastNow = now;
+  if (!artComposer || artAdaptStage >= 2 || !(d > 0 && d < 250)) return;
+  artFrameMs += (d - artFrameMs) * 0.05;
+  if ((artAdaptT += d) < 4000) return;                  // judge over a few seconds (first 9 s are warm-up)
+  artAdaptT = 0;
+  const fps = 1000 / artFrameMs, resize = () => artComposer.setSize(window.innerWidth, window.innerHeight);
+  if (artAdaptStage === 0) { if (fps < 50) { artFpsRef = fps; artBloomScale = 0.5; resize(); artAdaptStage = 1; } return; }
+  artAdaptStage = 2;
+  if (fps >= 50) return;                                 // half-resolution bloom is fast enough: keep it
+  if (fps > artFpsRef * 1.08) {
+    for (const pass of artComposer.passes) pass.dispose(); artComposer.dispose(); artComposer = artBloomPass = null;
+    U.uHDR.value = 0;                                    // drawn straight to the canvas now: same colours as ?bloom=0
+    console.info('[ART-FX] bloom switched off to hold the frame rate (' + fps.toFixed(0) + ' fps)');
+  } else { artBloomScale = 1; resize(); }               // no gain: not GPU-bound, restore full quality
+}
+function artRender(now, dt) {
+  artAdapt(now);
+  artSkyUpdate();
+  artShamanGems(now);
+  for (const f of artFlashes) { const k = artFlashK(f); artSprite(f.x, f.y + 0.5, f.z, 1.2 + 3.2 * k, 0.65 * k, 0.78 * k, 1.0 * k, 1); }
+  artFlushParticles();
+  if (artComposer) artComposer.render(dt); else renderer.render(scene, camera);
+}
+// resize: the handler above resizes the canvas; this one follows devicePixelRatio changes (browser zoom, moving the
+// window to another screen) and resizes the composer's targets
+window.addEventListener('resize', () => {
+  const pr = Math.min(window.devicePixelRatio, 2);
+  if (renderer.getPixelRatio() !== pr) { renderer.setPixelRatio(pr); renderer.setSize(window.innerWidth, window.innerHeight); }
+  if (artComposer) { artComposer.setPixelRatio(pr); artComposer.setSize(window.innerWidth, window.innerHeight); }
+});
+(function artWatchDpr() {
+  if (!window.matchMedia) return;
+  matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener('change', () => { window.dispatchEvent(new Event('resize')); artWatchDpr(); }, { once: true });
+})();
+
+// glow on each shaman's staff gem (the gem is part of the unit model; this adds a light source next to it)
+function artShamanGems(now) {
+  const c = G.curr; if (!c || !G.tribes) return;
+  const ua = c.units, pa = G.prev ? G.prev.units : null, alpha = clamp((now - G.recvTime) / G.interval, 0, 1);
+  const viewR2 = Math.pow(Math.min(HALF - 2, cam.dist * 1.6 + 30), 2), pulse = 0.85 + 0.15 * Math.sin(now * 0.004);
+  for (const tr of G.tribes) {
+    const id = tr && tr.shaman, r = id ? G.rp.get(id) : undefined; if (r === undefined) continue;
+    const i = r * USTRIDE; if (ua[i + 1] !== id) continue;
+    let ang = ua[i + 6];
+    if (pa) { const j = prevIndex[ua[i]]; if (j >= 0 && pa[j + 1] === id) { let da = ang - pa[j + 6]; da = Math.atan2(Math.sin(da), Math.cos(da)); ang = pa[j + 6] + da * Math.min(1, alpha * 1.5); } }
+    const x = G.rpData[r * 6], z = G.rpData[r * 6 + 1], anim = G.rpData[r * 6 + 5], wx = nearX(x), wz = nearZ(z);
+    const dx = wx - cam.x, dz = wz - cam.z;
+    if (dx * dx + dz * dz > viewR2 || lodFar(wx, wz)) continue;     // same culling / LOD as the unit itself
+    let y = heightAt(x, z); const ph = now * 0.001 + id * 0.37;     // same bobbing as renderUnits
+    if (anim === 1) y += Math.abs(Math.sin(ph * 14)) * 0.05;
+    else if (anim === 3) y += Math.abs(Math.sin(ph * 11)) * 0.08;
+    else if (anim === 4) y += Math.abs(Math.sin(ph * 4)) * 0.03;
+    else if (anim === 5) y += 1.2 + Math.sin(ph * 7) * 0.4;
+    const gx = 0.22 * UNIT_SCALE;                                   // gem: (0.22, 0.98, 0) in the shaman model
+    artSprite(wx + Math.cos(ang) * gx, y + 0.98 * UNIT_SCALE, wz - Math.sin(ang) * gx, 0.6, 0.3 * pulse, 0.85 * pulse, 1.0 * pulse, 1);
+  }
+}
+
+// projectiles carry no id: match them between the previous and current snapshot (order is kept, new ones are
+// appended) to interpolate the head and to continue each trail from where it was drawn last frame
+let artProjSnap = null, artProjMatch = new Int32Array(0), artProjLast = new Float32Array(0);
+function artProjSync(c) {
+  if (c === artProjSnap) return;
+  const cur = c.proj, prev = G.prev ? G.prev.proj : null, n = cur.length >> 2;
+  const match = new Int32Array(n).fill(-1), last = new Float32Array(n * 4);    // last: trail anchor x, y, z, valid
+  if (prev) {
+    const np = prev.length >> 2, carry = G.prev === artProjSnap; let j = 0;
+    for (let q = 0; q < n; q++) {
+      const b = q * 4;
+      for (let t = j; t < np && t < j + 8; t++) {
+        const a = t * 4;
+        if (prev[a + 3] !== cur[b + 3]) continue;
+        const dx = wrapd(cur[b] - prev[a]), dz = wrapd(cur[b + 2] - prev[a + 2]);
+        if (dx * dx + dz * dz > 2.6) continue;
+        match[q] = a; j = t + 1;
+        if (carry && artProjLast[a + 3]) { last[b] = artProjLast[a]; last[b + 1] = artProjLast[a + 1]; last[b + 2] = artProjLast[a + 2]; last[b + 3] = 1; }
+        break;
+      }
+    }
+  }
+  artProjSnap = c; artProjMatch = match; artProjLast = last;
+}
+function artTrail(q, x, y, z, kind) {
+  const L = artProjLast, o = q * 4;
+  if (o + 3 >= L.length) return;
+  if (L[o + 3]) {
+    const dx = wrapd(x - L[o]), dy = y - L[o + 1], dz = wrapd(z - L[o + 2]);
+    const step = (kind === 1 ? 0.07 : 0.09) * (P.n > PMAX * 0.6 ? 2.5 : 1);   // thinner trails when the pool fills up
+    const n = Math.min(10, Math.floor(Math.hypot(dx, dy, dz) / step));
+    if (!n) return;                                                         // keep the anchor until the head moved a step
+    const rnd = () => Math.random() - 0.5;
+    for (let t = 0; t < n; t++) {
+      const f = (t + Math.random()) / n, px = L[o] + dx * f, py = L[o + 1] + dy * f, pz = L[o + 2] + dz * f;
+      if (kind === 1) {
+        const r = Math.random();
+        emitP(px + rnd() * 0.08, py + rnd() * 0.08, pz + rnd() * 0.08, rnd() * 0.5, 0.25 + Math.random() * 0.4, rnd() * 0.5,
+          0.3 + Math.random() * 0.25, 0.15 + Math.random() * 0.08, r < 0.15 ? 0xffe08a : r < 0.55 ? 0xffa030 : 0xff6a1a, -0.6, PM_GLOW);
+        if (Math.random() < 0.3) emitP(px, py, pz, rnd() * 0.3, 0.5, rnd() * 0.3, 0.5 + Math.random() * 0.3, 0.18, 0x9a9089, -0.8, PM_DUST, 0.5);
+      } else {
+        emitP(px + rnd() * 0.06, py + rnd() * 0.06, pz + rnd() * 0.06, rnd() * 0.4, rnd() * 0.4, rnd() * 0.4,
+          0.18 + Math.random() * 0.12, 0.09 + Math.random() * 0.04, Math.random() < 0.5 ? 0x8fe9ff : 0xbff4ff, 0, PM_GLOW);
+      }
+    }
+  }
+  L[o] = x; L[o + 1] = y; L[o + 2] = z; L[o + 3] = 1;
+}
+// [ART-FX] end
 
 // ---------------------------------------------------------------------------
 // Boot

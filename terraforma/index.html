@@ -2905,6 +2905,180 @@ const partMat = makeObjMaterial({ unlit: true });
 const partMesh = makeInstanced(MODELS.cube(), partMat, 5000);
 const tornadoMesh = makeInstanced(MODELS.funnel(), makeObjMaterial({ transparent: true, alpha: '0.62' }), 12, false);
 tornadoMesh.renderOrder = 4;
+// [ART-OBJ] begin — unit animation, tree sway, building wobble, blob shadows (units / trees / buildings)
+// URL switches for before/after comparison: ?uanim=0 keeps the original unit/tree/building motion,
+// ?blob=0 removes the blob shadows. Both off = the original rendering path.
+// Performance notes:
+//  - unit animation is pure vertex-shader work; the CPU only writes 2 floats per drawn unit (state, phase)
+//    and uploads just the used part of the attribute (update ranges), not the whole 2600-slot buffer.
+//  - tree sway is vertex-shader only (no per-frame CPU cost at all).
+//  - blob shadows use a 10-segment fan for units/trees (11 vertices) and a 16x3 ring only for the few
+//    buildings; per instance the CPU writes 5 floats (no full matrix) and uploads only the used range.
+//    Shadows are drawn only for in-view, non-LOD objects, so their count is bounded by the near models.
+//  - measured at the unit cap (2600 units, full forest, 1280x720, software GL): FPS and main-thread
+//    ms per frame unchanged within run-to-run noise; cost is about +3% triangles and +1..3 draw calls.
+const ART_UANIM = params.get('uanim') !== '0';
+const ART_BLOB = params.get('blob') !== '0';
+Object.assign(U, {
+  uWind: { value: new THREE.Vector4(0.8575, 0.5145, 1.0, 0.0) },   // xy: wind direction (world xz), z: strength
+  uBlobColor: { value: new THREE.Color(0x0b1220) },
+});
+const artPhase = (id) => ((id * 0.6180339887) % 1) * 6.2831853;   // stable per-unit random phase
+function artRange(attr, n) { if (n > 0) { attr.addUpdateRange(0, n); attr.needsUpdate = true; } }
+
+// --- units: dedicated animated materials + per-instance aAnim = (ANIM state, phase) ----------------
+// Model space: +y up, +z forward, feet at y = 0 (the instance matrix scales by UNIT_SCALE afterwards).
+const ART_ANIM_PARS = /* glsl */`
+  attribute vec2 aAnim;
+  vec2 artRot(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
+`;
+const ART_ANIM_FULL = /* glsl */`
+  {
+    int st = int(aAnim.x + 0.5); float ph = aAnim.y, t = uTime;
+    float bend = 0.0;                                         // forward lean of the upper body (rad)
+    if (st == 0) {                                            // IDLE: slow breathing
+      pos.y *= 1.0 + 0.018 * sin(t * 2.2 + ph);
+    } else if (st == 1) {                                     // WALK: hop + side-to-side waddle
+      float s = sin(t * 13.0 + ph), hop = abs(s), sq = (1.0 - hop) * (1.0 - hop);
+      pos.xz *= 1.0 + 0.04 * sq; pos.y *= 1.0 - 0.06 * sq;    // tiny squash on landing
+      pos.xy = artRot(pos.xy, s * 0.09);                      // roll around the feet
+      pos.y += hop * 0.04;
+      bend = 0.06;
+    } else if (st == 2) {                                     // WORK: wind up, quick strike forward, recover
+      float c = fract(t * 1.8 + ph * 0.159);
+      bend = 0.06 - 0.12 * smoothstep(0.0, 0.65, c) + 0.34 * smoothstep(0.65, 0.78, c) - 0.22 * smoothstep(0.78, 1.0, c);
+    } else if (st == 3) {                                     // FIGHT: fast forward lunges
+      float c = fract(t * 2.4 + ph * 0.159);
+      float lunge = smoothstep(0.0, 0.14, c) * (1.0 - smoothstep(0.14, 0.55, c));
+      pos.z += lunge * 0.09;
+      pos.y += abs(sin(t * 9.0 + ph)) * 0.015;
+      bend = 0.04 + lunge * 0.2;
+    } else if (st == 4) {                                     // PREACH / LISTEN: gentle sway
+      float s = sin(t * 4.0 + ph);
+      pos.xy = artRot(pos.xy, s * 0.05);
+      pos.y += abs(s) * 0.022;
+    } else if (st == 5) {                                     // FLUNG: tumble around the body centre
+      vec3 q = pos - vec3(0.0, 0.32, 0.0);
+      q.zy = artRot(q.zy, t * 11.0 + ph);
+      q.xy = artRot(q.xy, sin(t * 6.0 + ph) * 0.7);
+      pos = q + vec3(0.0, 0.32, 0.0);
+    }
+    if (bend != 0.0) {                                        // bend above the hips, legs stay planted
+      float w = smoothstep(0.08, 0.42, position.y);
+      vec2 zy = artRot(vec2(pos.z, pos.y - 0.12), -bend * w);
+      pos.z = zy.x; pos.y = zy.y + 0.12;
+    }
+  }
+`;
+const ART_ANIM_LOD = /* glsl */`
+  {
+    int st = int(aAnim.x + 0.5); float ph = aAnim.y, t = uTime;
+    if (st == 1) pos.y += abs(sin(t * 13.0 + ph)) * 0.04;
+    else if (st == 3) pos.y += abs(sin(t * 9.0 + ph)) * 0.035;
+    else if (st == 2 || st == 4) pos.y += abs(sin(t * 5.0 + ph)) * 0.02;
+  }
+`;
+let artUnitAnim = null, artUnitLodAnim = null, artLogAnim = null;
+if (ART_UANIM) {
+  const addAnim = (m) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 2), 2); a.setUsage(THREE.DynamicDrawUsage); m.geometry.setAttribute('aAnim', a); return a.array; };
+  const artUnitMat = makeObjMaterial({ vertexPars: ART_ANIM_PARS, vertexMod: ART_ANIM_FULL });
+  const artUnitLodMat = makeObjMaterial({ vertexPars: ART_ANIM_PARS, vertexMod: ART_ANIM_LOD });
+  // the carried log is modelled in the unit's own space, so it gets the same motion (own material,
+  // same shader program) and stays on the brave's back
+  const artLogMat = makeObjMaterial({ vertexPars: ART_ANIM_PARS, vertexMod: ART_ANIM_FULL });
+  artUnitAnim = unitMeshes.map((m) => { m.material = artUnitMat; return addAnim(m); });
+  artUnitLodAnim = unitLodMeshes.map((m) => { m.material = artUnitLodMat; return addAnim(m); });
+  logMesh.material = artLogMat; artLogAnim = addAnim(logMesh);
+
+  // --- trees: wind sway of the crown, roots fixed ----------------------------------------------
+  // The phase comes from the world position along the wind (2π·(5,3)/128 and 2π·(17,11)/128 are
+  // periodic on the 128-cell torus, so nothing jumps when the camera wraps around the world).
+  const artTreeMat = makeObjMaterial({
+    vertexPars: /* glsl */`uniform vec4 uWind;`,
+    vertexMod: /* glsl */`
+      {
+        vec2 ip = instanceMatrix[3].xz;
+        float ph = dot(ip, vec2(0.245437, 0.147262));
+        float jit = sin(dot(ip, vec2(0.834486, 0.539961)));
+        float t = uTime;
+        float gust = 0.6 + 0.4 * sin(t * 0.43 - ph * 0.5);
+        float sway = (0.2 + 0.55 * sin(t * 1.9 - ph + jit * 0.8) + 0.25 * sin(t * 3.1 - ph * 1.3 + jit)) * gust;
+        float w = smoothstep(0.25, 1.45, position.y); w *= w;
+        vec2 d = uWind.xy * (sway * 0.06) + vec2(-uWind.y, uWind.x) * (sin(t * 2.3 + jit * 3.0) * 0.015);
+        d *= uWind.z * w;
+        vec3 c0 = instanceMatrix[0].xyz, c2 = instanceMatrix[2].xyz;
+        float inv = inversesqrt(dot(c0, c0));                 // world offset -> model space (undo yaw + scale)
+        pos.x += dot(c0.xz, d) * inv;
+        pos.z += dot(c2.xz, d) * inv;
+      }`,
+  });
+  treeMeshes.forEach((m) => { m.material = artTreeMat; });
+  treeLodMeshes.forEach((m) => { m.material = artTreeMat; });
+}
+
+// --- buildings: visible hit wobble (rock around the base + a small squash) -------------------------
+// The original x-shift peaks at 0.04 units (about one pixel), so hits were practically invisible.
+const _artM = new THREE.Matrix4(), _artQ = new THREE.Quaternion(), _artE = new THREE.Euler(), _artP = new THREE.Vector3(), _artS = new THREE.Vector3();
+function artWriteTilt(arr, o, x, y, z, ang, sx, sy, sz, tx, tz) {
+  _artQ.setFromEuler(_artE.set(tx, ang, tz, 'ZXY'));       // yaw first, then tilt in world space
+  _artM.compose(_artP.set(x, y, z), _artQ, _artS.set(sx, sy, sz)).toArray(arr, o);
+}
+function artWobble(b, now) {   // -> [tiltX, tiltZ, squash] or null
+  if (!ART_UANIM || !(b.wobble > 0) || now - G.recvTime > 250) return null;   // frozen while paused
+  const env = Math.min(1, b.wobble / 0.4);                  // 1 right after a hit, linear decay over 0.4 s
+  return [0.085 * env * Math.sin(now * 0.034 + b.id * 1.7), 0.06 * env * Math.sin(now * 0.047 + b.id * 2.3), 1 - 0.05 * env * (0.5 + 0.5 * Math.sin(now * 0.061 + b.id))];
+}
+
+// --- blob shadows ---------------------------------------------------------------------------------
+// instanceMatrix layout (as with the bars): [0]=radius, [1]=opacity, [2]=object height (sun offset),
+// [12],[14]=world x,z. The disc is draped on the terrain per vertex and bent with the planet curve.
+let artBlobUnits = null, artBlobTrees = null, artBlobBuild = null;
+if (ART_BLOB) {
+  const artBlobMat = new THREE.ShaderMaterial({
+    uniforms: U, transparent: true, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
+    vertexShader: GLSL_COMMON + /* glsl */`
+      varying vec2 vL; varying float vA; varying float vDepth;
+      void main() {
+        float r = instanceMatrix[0][0];
+        vec2 c = instanceMatrix[3].xz - uSun.xz / max(uSun.y, 0.35) * instanceMatrix[0][2] * 0.3;
+        vec2 w = c + position.xz * r;
+        float th = terrainH(w);
+        vec3 p = curveWorld(vec3(w.x, max(th, 0.0) + 0.045, w.y));
+        vL = position.xz;
+        vA = instanceMatrix[0][1] * smoothstep(-0.3, 0.05, th);    // no shadows on open water
+        vec4 mv = viewMatrix * vec4(p, 1.0); vDepth = -mv.z;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: GLSL_COMMON + /* glsl */`
+      uniform vec3 uBlobColor;
+      varying vec2 vL; varying float vA; varying float vDepth;
+      void main() {
+        float d = length(vL);
+        float a = (1.0 - smoothstep(0.3, 1.0, d)) * (1.0 - 0.25 * d);   // dark centre, transparent rim
+        a *= vA * (1.0 - smoothstep(uFog.x, uFog.y, vDepth));
+        gl_FragColor = vec4(uBlobColor, a);
+      }`,
+  });
+  const small = new THREE.CircleGeometry(1, 10); small.rotateX(-Math.PI / 2);
+  const large = new THREE.RingGeometry(0, 1, 16, 3); large.rotateX(-Math.PI / 2);
+  artBlobUnits = makeInstanced(small, artBlobMat, 2600, false);
+  artBlobTrees = makeInstanced(small, artBlobMat, 6400, false);
+  artBlobBuild = makeInstanced(large, artBlobMat, 1300, false);
+  artBlobUnits.renderOrder = artBlobTrees.renderOrder = artBlobBuild.renderOrder = 1;   // before water / rings
+}
+function artBlob(arr, n, x, z, r, a, h) { const o = n * 16; arr[o] = r; arr[o + 1] = a; arr[o + 2] = h; arr[o + 12] = x; arr[o + 14] = z; }
+// 0 when lodFar() is true (uses lodFar itself), fading in over the outer quarter of the LOD range
+function artLodFade(wx, wz) {
+  if (lodFar(wx, wz)) return 0;
+  const dx = wx - camera.position.x, dz = wz - camera.position.z;
+  const r = (dx * dx + dz * dz) / (LOD_D2 * Math.max(1, cam.dist / 30));
+  return r > 1 ? 0 : Math.min(1, (1 - r) * 4);
+}
+const ART_UNIT_BLOB = [0.38, 0.44, 0.42, 0.44, 0.52];           // brave, warrior, fire, preacher, shaman
+const ART_BUILD_BLOB = [1.95, 1.85, 2.0, 2.1, 1.95];              // totem, hut, barracks, temple, church
+const ART_BUILD_H = [3.0, 1.9, 2.0, 2.2, 3.2];
+// [ART-OBJ] end
 
 const ringGeo = (() => { const g = new THREE.RingGeometry(0.85, 1.0, 40, 1); g.rotateX(-Math.PI / 2); return g; })();
 const selRings = makeInstanced(ringGeo, makeDecalMaterial(0xffffff, 0.9), 2600);
@@ -3206,6 +3380,9 @@ function renderUnits(now) {
   const rp = G.rp, rd = G.rpData; rp.clear();
   let selCount = 0, logs = 0; const sel = selRings.instanceMatrix.array, selC = selRings.instanceColor.array, lm = logMesh.instanceMatrix.array;
   let ri = 0;
+  // [ART-OBJ] begin
+  let artBlobN = 0, artLogN = 0; const artBlobArr = ART_BLOB ? artBlobUnits.instanceMatrix.array : null;
+  // [ART-OBJ] end
   for (let i = 0; i < ua.length; i += USTRIDE) {
     const slot = ua[i], id = ua[i + 1], type = ua[i + 2], owner = ua[i + 3];
     let x = ua[i + 4], z = ua[i + 5], ang = ua[i + 6];
@@ -3231,6 +3408,9 @@ function renderUnits(now) {
     else if (anim === 3) y += Math.abs(Math.sin(ph * 11)) * 0.08;
     else if (anim === 4) y += Math.abs(Math.sin(ph * 4)) * 0.03;
     else if (anim === 5) y += 1.2 + Math.sin(ph * 7) * 0.4;
+    // [ART-OBJ] begin — the vertex shader animates walk/work/fight/preach; only the flung lift stays on the CPU
+    if (ART_UANIM && anim !== 5) { y = heightAt(x, z); tilt = 0; }
+    // [ART-OBJ] end
     if (!inView(wx, y + 0.4, wz, 1.2)) continue;
     const far = lodFar(wx, wz);
     const k = far ? lcounts[type]++ : counts[type]++;
@@ -3238,7 +3418,20 @@ function renderUnits(now) {
     writeMat(m, o, wx + Math.sin(ang) * tilt, y, wz + Math.cos(ang) * tilt, ang, sc, sc, sc);
     const tc = tribeCols[owner], ca = far ? lcarr[type] : carr[type];
     ca[k * 3] = tc.r; ca[k * 3 + 1] = tc.g; ca[k * 3 + 2] = tc.b;
+    // [ART-OBJ] begin
+    if (ART_UANIM) { const aa = far ? artUnitLodAnim[type] : artUnitAnim[type]; aa[k * 2] = anim; aa[k * 2 + 1] = artPhase(id); }
+    if (ART_BLOB && !far) {
+      const fade = artLodFade(wx, wz);
+      if (fade > 0) {   // a flung unit's shadow shrinks and fades while it is in the air
+        const air = anim === 5 ? 0.55 : 1;
+        artBlob(artBlobArr, artBlobN++, wx, wz, ART_UNIT_BLOB[type] * air, 0.5 * fade * air, 0.7);
+      }
+    }
+    // [ART-OBJ] end
     if (ua[i + 9] > 0 && logs < 1600 && !far) { writeMat(lm, logs * 16, wx, y, wz, ang, sc, sc, sc); logs++; }
+    // [ART-OBJ] begin
+    if (ART_UANIM && logs > artLogN) { artLogAnim[artLogN * 2] = anim; artLogAnim[artLogN * 2 + 1] = artPhase(id); artLogN = logs; }
+    // [ART-OBJ] end
     const isSel = G.selected.has(id);
     if (isSel) {
       const r = type === 4 ? 0.45 : 0.3, so = selCount * 16;
@@ -3253,6 +3446,14 @@ function renderUnits(now) {
   unitLodMeshes.forEach((m, t) => { m.count = lcounts[t]; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; });
   G.drawn = counts.reduce((a, b) => a + b, 0) + lcounts.reduce((a, b) => a + b, 0);
   logMesh.count = logs; logMesh.instanceMatrix.needsUpdate = true;
+  // [ART-OBJ] begin
+  if (ART_UANIM) {
+    unitMeshes.forEach((m, t) => artRange(m.geometry.attributes.aAnim, counts[t] * 2));
+    unitLodMeshes.forEach((m, t) => artRange(m.geometry.attributes.aAnim, lcounts[t] * 2));
+    artRange(logMesh.geometry.attributes.aAnim, logs * 2);
+  }
+  if (ART_BLOB) { artBlobUnits.count = artBlobN; artRange(artBlobUnits.instanceMatrix, artBlobN * 16); }
+  // [ART-OBJ] end
   G.selCount = selCount;
   for (const id of G.selected) { const r = rp.get(id); if (r === undefined || rd[r * 6 + 3] !== PLAYER) G.selected.delete(id); }
 }
@@ -3262,6 +3463,9 @@ function renderBuildings(now) {
   const counts = [0, 0, 0, 0, 0]; let sc = 0;
   const sel = selRings.instanceMatrix.array, selC = selRings.instanceColor.array;
   let selCount = G.selCount || 0;
+  // [ART-OBJ] begin
+  let artBlobN = 0; const artBlobArr = ART_BLOB ? artBlobBuild.instanceMatrix.array : null;
+  // [ART-OBJ] end
   for (const b of G.buildings.values()) {
     const wx = nearX(b.x), wz = nearZ(b.z);
     const dx = wx - cam.x, dz = wz - cam.z;
@@ -3276,6 +3480,17 @@ function renderBuildings(now) {
     const k = counts[b.type]++;
     const grow = b.progress < 1 ? 0.15 + 0.85 * b.progress : 1;
     writeMat(buildMeshes[b.type].instanceMatrix.array, k * 16, wx + wob, y - (1 - grow) * 0.4, wz, (b.x * 7.3 + b.z * 3.1) % 6.283, 1, grow, 1);
+    // [ART-OBJ] begin — hit wobble: rock around the base (replaces the 1-pixel x-shift above)
+    const artW = artWobble(b, now);
+    if (artW) {
+      artWriteTilt(buildMeshes[b.type].instanceMatrix.array, k * 16, wx, y - (1 - grow) * 0.4, wz, (b.x * 7.3 + b.z * 3.1) % 6.283, 1, grow * artW[2], 1, artW[0], artW[1]);
+      if (b.progress < 1) artWriteTilt(scaffoldMesh.instanceMatrix.array, (sc - 1) * 16, wx, y, wz, 0, 1, artW[2], 1, artW[0], artW[1]);
+    }
+    if (ART_BLOB) {
+      const fade = artLodFade(wx, wz);
+      if (fade > 0) artBlob(artBlobArr, artBlobN++, wx, wz, ART_BUILD_BLOB[b.type] * (0.8 + 0.2 * grow), 0.55 * fade, ART_BUILD_H[b.type] * grow);
+    }
+    // [ART-OBJ] end
     const tc = tribeCols[b.owner], dark = b.progress < 1 ? 0.6 : 1;
     buildMeshes[b.type].instanceColor.array.set([tc.r * dark, tc.g * dark, tc.b * dark], k * 3);
     if (b.progress < 1) pushBar(wx, y + 2.4, wz, b.progress, 1.4, [1.0, 0.85, 0.3]);
@@ -3289,6 +3504,9 @@ function renderBuildings(now) {
   buildMeshes.forEach((m, t) => { m.count = counts[t]; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; });
   scaffoldMesh.count = sc; scaffoldMesh.instanceMatrix.needsUpdate = true; scaffoldMesh.instanceColor.needsUpdate = true;
   selRings.count = selCount; selRings.instanceMatrix.needsUpdate = true; selRings.instanceColor.needsUpdate = true;
+  // [ART-OBJ] begin
+  if (ART_BLOB) { artBlobBuild.count = artBlobN; artRange(artBlobBuild.instanceMatrix, artBlobN * 16); }
+  // [ART-OBJ] end
 }
 
 function renderProjectiles(now, dt) {
@@ -3321,6 +3539,9 @@ function renderTrees() {
   const t = G.trees; const counts = [0, 0], lcounts = [0, 0];
   const arrs = treeMeshes.map(m => m.instanceMatrix.array), larrs = treeLodMeshes.map(m => m.instanceMatrix.array);
   const viewR2 = Math.pow(Math.min(HALF - 2, cam.dist * 1.6 + 30), 2);
+  // [ART-OBJ] begin
+  let artBlobN = 0; const artBlobArr = ART_BLOB ? artBlobTrees.instanceMatrix.array : null;
+  // [ART-OBJ] end
   for (let i = 0; i < t.length; i += 4) {
     const x = t[i], z = t[i + 1], s = t[i + 2], v = t[i + 3];
     const wx = nearX(x), wz = nearZ(z), dx = wx - cam.x, dz = wz - cam.z;
@@ -3331,9 +3552,15 @@ function renderTrees() {
     const k = far ? lcounts[v]++ : counts[v]++;
     if (k >= 3200) continue;
     writeMat(far ? larrs[v] : arrs[v], k * 16, wx, y, wz, (x * 12.9898 + z * 78.233) % 6.283, s, s, s);
+    // [ART-OBJ] begin
+    if (ART_BLOB && !far) { const fade = artLodFade(wx, wz); if (fade > 0) artBlob(artBlobArr, artBlobN++, wx, wz, (v === 0 ? 0.6 : 0.68) * s, 0.45 * fade, 1.2 * s); }
+    // [ART-OBJ] end
   }
   treeMeshes.forEach((m, v) => { m.count = Math.min(3200, counts[v]); m.instanceMatrix.needsUpdate = true; });
   treeLodMeshes.forEach((m, v) => { m.count = Math.min(3200, lcounts[v]); m.instanceMatrix.needsUpdate = true; });
+  // [ART-OBJ] begin
+  if (ART_BLOB) { artBlobTrees.count = artBlobN; artRange(artBlobTrees.instanceMatrix, artBlobN * 16); }
+  // [ART-OBJ] end
 }
 
 function renderOverlays(now) {

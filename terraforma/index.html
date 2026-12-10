@@ -2865,44 +2865,14 @@ function buildModel(parts) {
 const C = THREE;
 const SKIN = 0xd9a67a, DARK = 0x4a3826, WHITE = 0xf2efe6, WOOD = 0x8a6239, STONE = 0x9b958a, STRAW = 0xc9a45a;
 const MODELS = {
-  brave: () => buildModel([
-    part(new C.CylinderGeometry(0.05, 0.06, 0.18, 5), DARK, 0, { x: -0.05, y: 0.09 }),
-    part(new C.CylinderGeometry(0.05, 0.06, 0.18, 5), DARK, 0, { x: 0.05, y: 0.09 }),
-    part(new C.CylinderGeometry(0.09, 0.13, 0.26, 6), 0xffffff, 1, { y: 0.31 }),
-    part(new C.IcosahedronGeometry(0.085, 0), SKIN, 0, { y: 0.52 }),
-    part(new C.ConeGeometry(0.09, 0.07, 6), 0x2b1d12, 0, { y: 0.58 }),
-  ]),
-  warrior: () => buildModel([
-    part(new C.CylinderGeometry(0.06, 0.07, 0.2, 5), DARK, 0, { x: -0.06, y: 0.1 }),
-    part(new C.CylinderGeometry(0.06, 0.07, 0.2, 5), DARK, 0, { x: 0.06, y: 0.1 }),
-    part(new C.BoxGeometry(0.28, 0.28, 0.18), 0xffffff, 1, { y: 0.34 }),
-    part(new C.IcosahedronGeometry(0.09, 0), SKIN, 0, { y: 0.56 }),
-    part(new C.ConeGeometry(0.11, 0.14, 6), 0x9aa0a8, 0, { y: 0.66 }),
-    part(new C.BoxGeometry(0.04, 0.42, 0.04), 0x8a8f96, 0, { x: 0.19, y: 0.4, z: 0.08 }),
-    part(new C.CylinderGeometry(0.12, 0.12, 0.03, 7), 0xffffff, 1, { x: -0.18, y: 0.34, rz: Math.PI / 2 }),
-  ]),
-  fire: () => buildModel([
-    part(new C.ConeGeometry(0.16, 0.46, 7), 0xffffff, 1, { y: 0.23 }),
-    part(new C.IcosahedronGeometry(0.085, 0), SKIN, 0, { y: 0.52 }),
-    part(new C.ConeGeometry(0.1, 0.24, 6), 0xd9481c, 0, { y: 0.68 }),
-    part(new C.OctahedronGeometry(0.07, 0), 0xffa21f, 0, { x: 0.17, y: 0.42 }),
-  ]),
-  preacher: () => buildModel([
-    part(new C.ConeGeometry(0.17, 0.5, 7), WHITE, 0, { y: 0.25 }),
-    part(new C.BoxGeometry(0.06, 0.4, 0.2), 0xffffff, 1, { y: 0.27 }),
-    part(new C.IcosahedronGeometry(0.09, 0), SKIN, 0, { y: 0.56 }),
-    part(new C.TorusGeometry(0.06, 0.015, 4, 8), 0xffe27a, 0, { y: 0.69, rx: Math.PI / 2 }),
-  ]),
-  shaman: () => buildModel([
-    part(new C.ConeGeometry(0.2, 0.62, 8), 0xffffff, 1, { y: 0.31 }),
-    part(new C.IcosahedronGeometry(0.1, 0), SKIN, 0, { y: 0.68 }),
-    part(new C.ConeGeometry(0.05, 0.22, 4), 0xfff1c2, 0, { y: 0.85, z: -0.05, rx: -0.3 }),
-    part(new C.ConeGeometry(0.05, 0.2, 4), 0xffffff, 1, { x: 0.07, y: 0.82, z: -0.04, rz: -0.4 }),
-    part(new C.ConeGeometry(0.05, 0.2, 4), 0xffffff, 1, { x: -0.07, y: 0.82, z: -0.04, rz: 0.4 }),
-    part(new C.CylinderGeometry(0.02, 0.025, 0.95, 4), 0x6b4a2b, 0, { x: 0.22, y: 0.47 }),
-    part(new C.OctahedronGeometry(0.08, 0), 0x8fe9ff, 0, { x: 0.22, y: 0.98 }),
-  ]),
-  log: () => buildModel([part(new C.CylinderGeometry(0.05, 0.05, 0.34, 5), WOOD, 0, { y: 0.42, z: -0.12, rz: Math.PI / 2 })]),
+  // [MODEL-UNITS] begin — unit models and the carried log are built in the [MODEL-UNITS] block below MODELS
+  brave: () => muBrave(),
+  warrior: () => muWarrior(),
+  fire: () => muFire(),
+  preacher: () => muPreacher(),
+  shaman: () => muShaman(),
+  log: () => muLog(),
+  // [MODEL-UNITS] end
   pine: () => buildModel([
     part(new C.CylinderGeometry(0.06, 0.09, 0.4, 5), 0x6b4a2b, 0, { y: 0.2 }),
     part(new C.ConeGeometry(0.42, 0.62, 6), 0x2f6b3a, 0, { y: 0.62 }),
@@ -2972,10 +2942,9 @@ const MODELS = {
   ]),
   spark: () => buildModel([part(new C.OctahedronGeometry(0.5, 0), 0xffffff, 1)]),
   // low-detail models for distant instances
-  lodUnit: (h, r, headCol) => buildModel([
-    part(new C.ConeGeometry(r, h, 4, 1, true), 0xffffff, 1, { y: h / 2, ry: Math.PI / 4 }),
-    part(new C.OctahedronGeometry(0.1, 0), headCol, 0, { y: h + 0.05 }),
-  ]),
+  // [MODEL-UNITS] begin — distant unit models, one per unit type (picked by the key LOD_SPEC passes)
+  lodUnit: (h, r, headCol, key) => muLod(key),
+  // [MODEL-UNITS] end
   lodPine: () => buildModel([part(new C.ConeGeometry(0.42, 1.3, 5, 1, true), 0x356f3c, 0, { y: 0.75 })]),
   lodOak: () => buildModel([part(new C.OctahedronGeometry(0.45, 0), 0x5f9c3e, 0, { y: 0.8 }), part(new C.ConeGeometry(0.08, 0.5, 3, 1, true), 0x76522f, 0, { y: 0.25 })]),
   cube: () => buildModel([part(new C.BoxGeometry(0.7, 0.7, 0.7), 0xffffff, 1)]),
@@ -2986,6 +2955,760 @@ const MODELS = {
     return buildModel([part(g, 0xb9b3a8, 0)]);
   },
 };
+
+// [MODEL-UNITS] begin — unit models: brave, warrior, fire mage, preacher, shaman, the carried log and the distant LOD
+// models, plus the unit material / vertex animation (limbs on top of the [ART-OBJ] body motion) and ?gallery=units.
+// Rig: part() / buildModel() build the mesh as before; muModel() then adds per-vertex rig data
+//   aMu    = (part, emissive gain, colour class, visibility mask), aPivot = the joint the part turns around
+//   parts:   0 body, 1 head, 2 left arm (+x), 3 right arm (-x), 4 left leg, 5 right leg,
+//            6 item in the right hand, 7 item in the left hand (held items move rigidly with their arm)
+//   classes: 1 skin, 2 hair, 3 cloth (shade varies per unit), 4 flame (flickers), 5 gem (pulses), 6 cape (billows)
+//   masks:   1 axe (shown while chopping), 2 hammer (while building), 11 / 12 headwear variant (bun / headscarf)
+// and per instance aMuI = (tool code, id hash), written by renderUnits next to [ART-OBJ]'s aAnim = (state, phase).
+// Tool code: 0 none, 1 axe, 2 hammer, 3 carrying a log. The snapshot has no CHOP / BUILD state, only anim and carry,
+// so WORK + an unfinished own building close in front of the brave = hammer, any other WORK = axe (render side only;
+// the simulation is unchanged). The id hash gives every unit its own skin tone, hair colour, cloth shade and headwear.
+// Fake AO is baked into the vertex colours (darker towards the feet, in joint creases, under the chin; lighter on top),
+// then the vertices are welded into an indexed geometry: identical look (lighting comes from dFdx/dFdy), and the GPU
+// runs the vertex shader about 3x less often than for the old non-indexed models.
+// Triangle budgets (counted on the welded geometry; ?gallery=units lists them): brave <= 220, warrior / fire mage /
+// preacher <= 320, shaman <= 600. Colours are given as display values (the object shaders output them unconverted).
+const MU_PI = Math.PI, MU_HIP = 0.17;
+const muRaw = (hex) => new THREE.Color().setHex(hex, THREE.LinearSRGBColorSpace);
+const MU = {
+  skin: 0xc98b62, hair: 0x40281a, eye: 0x1b130f, leather: 0x5a3a22, trousers: 0x6f5c46, wood: 0x8a5f38, darkwood: 0x5a3c25,
+  metal: 0xaab2bb, iron: 0x50565e, white: 0xe4dece, gold: 0xd6a535, fur: 0x8b6b49, bone: 0xece2c6, feather: 0xf1ece2,
+  rust: 0x9a4a2a, crimson: 0x6c1f18, ember: 0x5e1c10, scarf: 0xddd2bb,
+};
+// geometry helpers: own local transform first (part() then applies the placement), vertex warp, back faces
+function muXf(geo, t) {
+  return geo.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(t.x || 0, t.y || 0, t.z || 0),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(t.rx || 0, t.ry || 0, t.rz || 0)), new THREE.Vector3(t.sx || 1, t.sy || 1, t.sz || 1)));
+}
+function muWarp(geo, fn) {
+  const p = geo.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); fn(v); p.setXYZ(i, v.x, v.y, v.z); }
+  return geo;
+}
+function muFlip(geo) {   // the same surface facing the other way (capes, hat brims are seen from both sides)
+  const g = geo.index ? geo.toNonIndexed() : geo.clone(), a = g.attributes.position.array;
+  for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) { const t = a[i + 3 + k]; a[i + 3 + k] = a[i + 6 + k]; a[i + 6 + k] = t; }
+  return g;
+}
+// one rigged piece: the shared part() plus rig data { j part, p pivot, c class, e emissive gain, m mask, chin, ao }
+function MP(geo, color, tint, tf, rig) { const p = part(geo, muRaw(color), tint, tf || {}); p.rig = rig || {}; return p; }
+const muSS = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+function muHand(side, pv, out, d) { return [pv[0] + side * Math.sin(out) * d, pv[1] - Math.cos(out) * d, pv[2]]; }
+// arm hanging from the shoulder pv, tilted out by `out`: sleeve (tribe colour unless given) + hand (+ optional cuff)
+function muArm(side, pv, out, len, rt, rb, hand, o = {}) {
+  const j = side > 0 ? 2 : 3, tf = { x: pv[0], y: pv[1], z: pv[2], rz: side * out }, rig = { j, p: pv };
+  const list = [
+    MP(muXf(new C.CylinderGeometry(rt, rb, len, 5, 1, true), { y: -len / 2 }), o.col ?? 0xffffff, o.col === undefined ? 1 : 0, tf, Object.assign({ c: o.c || 0 }, rig)),
+    MP(muXf(new C.OctahedronGeometry(hand, 0), { y: -(len + hand * 0.75) }), MU.skin, 0, tf, Object.assign({ c: 1 }, rig)),
+  ];
+  if (o.cuff) list.push(MP(muXf(new C.CylinderGeometry(rb + 0.008, rb + 0.008, 0.035, 5, 1, true), { y: -len + 0.02 }), o.cuff, 0, tf, rig));
+  return list;
+}
+function muLeg(side, x, len, rt, rb, seg, color, c) {
+  return MP(new C.CylinderGeometry(rt, rb, len, seg, 1, true), color, 0, { x: side * x, y: len / 2 }, { j: side > 0 ? 4 : 5, p: [side * x, MU_HIP, 0], c });
+}
+// head: low sphere with a flat face at the front, skin (tone varies per unit); chin = y below which it is shaded
+function muHead(y, r, w, h, neck) {
+  return MP(new C.SphereGeometry(r, w, h, MU_PI / 2 + MU_PI / w), MU.skin, 0, { y }, { j: 1, p: neck, c: 1, chin: y - r * 0.45 });
+}
+// two dark eye quads on the front face (6x4 head: the face above the equator leans back; 8x5 head: vertical band)
+function muEyes(y, r, w, neck, dx = 0.031) {
+  const dy = 0.01, z = w === 6 ? r * 0.866 - 0.359 * dy + 0.0022 : r * 0.8787 + 0.0022, rx = w === 6 ? -0.345 : 0;
+  return [1, -1].map((s) => MP(new C.PlaneGeometry(0.016, 0.026), MU.eye, 0, { x: s * dx, y: y + dy, z, rx }, { j: 1, p: neck, ao: 1 }));
+}
+
+// --- assembly: rig attributes, fake AO, weld -------------------------------------------------------------
+function muModel(pieces, o = {}) {
+  const g = buildModel(pieces), H = o.h || 0.62, S = o.s || 1;
+  const pos = g.attributes.position.array, col = g.attributes.aColor.array, tin = g.attributes.aTint.array;
+  const n = pos.length / 3, mu = new Float32Array(n * 4), pv = new Float32Array(n * 3);
+  let v = 0;
+  for (const p of pieces) {
+    const r = p.rig, cnt = p.pos.length / 3, j = r.j || 0, piv = r.p || [0, 0, 0];
+    for (let i = 0; i < cnt; i++, v++) {
+      mu[v * 4] = j; mu[v * 4 + 1] = r.e || 0; mu[v * 4 + 2] = r.c || 0; mu[v * 4 + 3] = r.m || 0;
+      pv[v * 3] = piv[0]; pv[v * 3 + 1] = piv[1]; pv[v * 3 + 2] = piv[2];
+      if (r.e) continue;                                            // light sources are not occluded
+      const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2];
+      let f = 0.7 + 0.36 * muSS(0, H, y);                           // feet 0.70 .. top 1.06
+      if (y < 0.03) f *= 0.86;                                      // ground contact
+      if (j >= 2 && j <= 5) {                                       // armpits / hips, inner side of the limbs
+        const d = Math.hypot(x - piv[0], y - piv[1], z - piv[2]);
+        f *= 0.8 + 0.2 * muSS(0, 0.075, d);
+        if (Math.abs(x) < Math.abs(piv[0]) - 0.006) f *= 0.88;
+      }
+      if (r.chin !== undefined && y < r.chin) f *= 0.84;            // under the chin
+      if (r.ao) f *= r.ao;
+      const cap = tin[v] > 0.5 ? 1.0 : 0.95;                       // keeps lit whites under the bloom threshold
+      for (let k = 0; k < 3; k++) col[v * 3 + k] = Math.min(cap, col[v * 3 + k] * f);
+    }
+  }
+  if (S !== 1) { for (let i = 0; i < pos.length; i++) pos[i] *= S; for (let i = 0; i < pv.length; i++) pv[i] *= S; }
+  g.setAttribute('aMu', new THREE.BufferAttribute(mu, 4));
+  g.setAttribute('aPivot', new THREE.BufferAttribute(pv, 3));
+  return muWeld(g);
+}
+function muWeld(g) {   // merge identical vertices (all attributes equal) and drop degenerate triangles
+  const names = ['position', 'aColor', 'aTint', 'aMu', 'aPivot'], at = names.map((k) => g.attributes[k]);
+  const n = at[0].count, map = new Map(), remap = new Uint32Array(n), out = at.map((a) => new Float32Array(n * a.itemSize));
+  let u = 0;
+  for (let i = 0; i < n; i++) {
+    let key = '';
+    for (const a of at) for (let c = 0; c < a.itemSize; c++) key += Math.round(a.array[i * a.itemSize + c] * 1e4) + ',';
+    let idx = map.get(key);
+    if (idx === undefined) {
+      idx = u++; map.set(key, idx);
+      at.forEach((a, ai) => { for (let c = 0; c < a.itemSize; c++) out[ai][idx * a.itemSize + c] = a.array[i * a.itemSize + c]; });
+    }
+    remap[i] = idx;
+  }
+  const index = [];
+  for (let t = 0; t < n; t += 3) { const a = remap[t], b = remap[t + 1], c = remap[t + 2]; if (a !== b && b !== c && a !== c) index.push(a, b, c); }
+  const ng = new THREE.BufferGeometry();
+  at.forEach((a, ai) => ng.setAttribute(names[ai], new THREE.BufferAttribute(out[ai].slice(0, u * a.itemSize), a.itemSize)));
+  ng.setIndex(index);
+  return ng;
+}
+
+// --- models (model space: +y up, +z forward, feet at y = 0; renderUnits scales by UNIT_SCALE) -------------------
+function muBrave() {   // ~3.1 heads tall: tunic in tribe colour, belt, trousers; bun / headscarf variants; axe + hammer
+  const SL = [0.1, 0.348, 0], SR = [-0.1, 0.348, 0], NECK = [0, 0.38, 0], OUT = 0.21, LEN = 0.13, HR = 0.029;
+  const h = muHand(-1, SR, OUT, LEN + HR * 0.75), tool = { x: h[0], y: h[1], z: h[2], rx: -0.35 };
+  return muModel([
+    muLeg(1, 0.048, 0.18, 0.034, 0.03, 4, MU.trousers, 3), muLeg(-1, 0.048, 0.18, 0.034, 0.03, 4, MU.trousers, 3),
+    MP(new C.CylinderGeometry(0.08, 0.11, 0.2, 6, 1, true), 0xffffff, 1, { y: 0.235 }),
+    MP(new C.SphereGeometry(0.082, 6, 2, MU_PI / 2, MU_PI * 2, 0, MU_PI / 2), 0xffffff, 1, { y: 0.333, sy: 0.45 }),
+    MP(new C.CylinderGeometry(0.103, 0.107, 0.032, 6, 1, true), MU.leather, 0, { y: 0.19 }),
+    ...muArm(1, SL, OUT, LEN, 0.03, 0.026, HR), ...muArm(-1, SR, OUT, LEN, 0.03, 0.026, HR),
+    muHead(0.48, 0.1, 6, 4, NECK), ...muEyes(0.48, 0.1, 6, NECK),
+    MP(new C.SphereGeometry(0.109, 6, 2, 2 * MU_PI / 3, MU_PI * 2, 0, 1.15), MU.hair, 0, { y: 0.486, z: -0.004 }, { j: 1, p: NECK, c: 2 }),
+    MP(new C.OctahedronGeometry(0.036, 0), MU.hair, 0, { y: 0.598, z: -0.045 }, { j: 1, p: NECK, c: 2, m: 11 }),
+    MP(new C.SphereGeometry(0.116, 6, 2, 2 * MU_PI / 3, MU_PI * 2, 0, 1.2), MU.scarf, 0, { y: 0.486, z: -0.004 }, { j: 1, p: NECK, c: 3, m: 12 }),
+    MP(new C.ConeGeometry(0.03, 0.075, 3, 1, true), MU.scarf, 0, { y: 0.47, z: -0.122, rx: -MU_PI / 2 - 0.5 }, { j: 1, p: NECK, c: 3, m: 12 }),
+    MP(muXf(new C.CylinderGeometry(0.011, 0.011, 0.24, 3, 1, true), { rx: MU_PI / 2, z: 0.06 }), MU.wood, 0, tool, { j: 6, p: SR, m: 1 }),
+    MP(muXf(new C.BoxGeometry(0.014, 0.075, 0.06), { z: 0.155, y: -0.03 }), MU.metal, 0, tool, { j: 6, p: SR, m: 1 }),
+    MP(muXf(new C.CylinderGeometry(0.011, 0.011, 0.2, 3, 1, true), { rx: MU_PI / 2, z: 0.05 }), MU.wood, 0, tool, { j: 6, p: SR, m: 2 }),
+    MP(muXf(new C.BoxGeometry(0.036, 0.08, 0.042), { z: 0.135, y: -0.005 }), MU.iron, 0, tool, { j: 6, p: SR, m: 2 }),
+  ], { h: 0.6 });
+}
+function muLog() {   // carried across the shoulders, behind the head (the brave's arms hold it in the carry pose)
+  return muModel([
+    MP(new C.CylinderGeometry(0.045, 0.048, 0.42, 6, 1, true), 0x6e4a2a, 0, { y: 0.405, z: -0.152, rz: MU_PI / 2 }),
+    MP(new C.CircleGeometry(0.045, 6), 0xd8b47c, 0, { x: -0.21, y: 0.405, z: -0.152, ry: -MU_PI / 2 }),
+    MP(new C.CircleGeometry(0.048, 6), 0xd8b47c, 0, { x: 0.21, y: 0.405, z: -0.152, ry: MU_PI / 2 }),
+  ], { h: 0.6 });
+}
+function muWarrior() {   // stocky: broad chest, pauldrons, crested helmet, round shield (left), battle axe (right)
+  const SL = [0.125, 0.355, 0], SR = [-0.125, 0.355, 0], NECK = [0, 0.39, 0], OUT = 0.18, LEN = 0.13, HR = 0.034;
+  const hL = muHand(1, SL, OUT, LEN + HR * 0.75), hR = muHand(-1, SR, OUT, LEN + HR * 0.75);
+  const nx = Math.cos(-0.6), nz = -Math.sin(-0.6), C0 = [hL[0] + 0.05, hL[1] + 0.05, hL[2] + 0.03];   // shield normal / centre
+  const at = (d) => ({ x: C0[0] + nx * d, y: C0[1], z: C0[2] + nz * d });
+  const axe = { x: hR[0], y: hR[1], z: hR[2], rx: -0.9 };
+  const pad = (s) => MP(new C.SphereGeometry(0.068, 5, 2, 0, MU_PI * 2, 0, MU_PI / 2), MU.metal, 0, { x: s * 0.128, y: 0.362, rz: -s * 0.35, sy: 0.8 }, { j: s > 0 ? 2 : 3, p: s > 0 ? SL : SR });
+  const boot = (s) => MP(new C.BoxGeometry(0.07, 0.055, 0.1), MU.leather, 0, { x: s * 0.058, y: 0.027, z: 0.012 }, { j: s > 0 ? 4 : 5, p: [s * 0.058, MU_HIP, 0] });
+  return muModel([
+    muLeg(1, 0.058, 0.17, 0.043, 0.037, 5, 0x4f3d2d, 3), muLeg(-1, 0.058, 0.17, 0.043, 0.037, 5, 0x4f3d2d, 3), boot(1), boot(-1),
+    MP(new C.CylinderGeometry(0.122, 0.1, 0.21, 6, 1, true), 0xffffff, 1, { y: 0.255 }),
+    MP(new C.SphereGeometry(0.124, 6, 2, MU_PI / 2, MU_PI * 2, 0, MU_PI / 2), 0xffffff, 1, { y: 0.36, sy: 0.42 }),
+    MP(new C.CylinderGeometry(0.108, 0.13, 0.075, 6, 1, true), 0x6b4a2e, 0, { y: 0.165 }),
+    MP(new C.CylinderGeometry(0.111, 0.113, 0.03, 6, 1, true), 0x3b2a1c, 0, { y: 0.21 }),
+    pad(1), pad(-1),
+    ...muArm(1, SL, OUT, LEN, 0.037, 0.031, HR, { col: MU.skin, c: 1 }), ...muArm(-1, SR, OUT, LEN, 0.037, 0.031, HR, { col: MU.skin, c: 1 }),
+    muHead(0.49, 0.095, 6, 4, NECK), ...muEyes(0.49, 0.095, 6, NECK, 0.03),
+    MP(new C.SphereGeometry(0.103, 6, 2, 2 * MU_PI / 3, MU_PI * 2, 0, 1.25), 0x8e969f, 0, { y: 0.495, z: -0.005 }, { j: 1, p: NECK }),
+    MP(new C.CylinderGeometry(0.106, 0.109, 0.022, 6, 1, true), 0x666d75, 0, { y: 0.528, z: -0.005 }, { j: 1, p: NECK }),
+    MP(muWarp(new C.BoxGeometry(0.026, 0.07, 0.21), (q) => { if (q.y > 0) q.z = q.z * 0.55 - 0.02; }), 0xffffff, 1, { y: 0.612, z: -0.015 }, { j: 1, p: NECK }),   // crest fin
+    MP(new C.CylinderGeometry(0.13, 0.13, 0.024, 7, 1, false), 0x7d858e, 0, Object.assign(at(0), { ry: -0.6, rz: MU_PI / 2 }), { j: 7, p: SL }),
+    MP(new C.CircleGeometry(0.104, 7), 0xffffff, 1, Object.assign(at(0.0135), { ry: Math.atan2(nx, nz) }), { j: 7, p: SL }),
+    MP(new C.ConeGeometry(0.036, 0.036, 5, 1, true), MU.metal, 0, Object.assign(at(0.026), { ry: -0.6, rz: -MU_PI / 2 }), { j: 7, p: SL }),
+    MP(muXf(new C.CylinderGeometry(0.014, 0.016, 0.36, 4, 1, true), { rx: MU_PI / 2, z: 0.09 }), MU.darkwood, 0, axe, { j: 6, p: SR }),
+    MP(muXf(new C.BoxGeometry(0.016, 0.11, 0.085), { z: 0.225, y: -0.05 }), 0xc3c9d0, 0, axe, { j: 6, p: SR }),
+    MP(muXf(new C.ConeGeometry(0.016, 0.055, 4, 1, true), { z: 0.225, y: 0.035 }), MU.iron, 0, axe, { j: 6, p: SR }),
+  ], { h: 0.64 });
+}
+const MU_FLAME = [-0.141, 0.735, 0.02];
+function muFire() {   // pointed hat, long robe with ember hem, beard, staff with a burning head (emissive, blooms)
+  const SL = [0.092, 0.335, 0], SR = [-0.092, 0.335, 0], NECK = [0, 0.36, 0], OUT = 0.3, LEN = 0.135, HR = 0.028;
+  const F = MU_FLAME, st = { j: 6, p: SR };
+  const hat = muWarp(new C.ConeGeometry(0.098, 0.3, 7, 2, true), (v) => { const k = (v.y + 0.15) / 0.3; v.z -= 0.075 * k * k; v.x += 0.018 * k * k; });
+  const brim = () => new C.ConeGeometry(0.165, 0.032, 8, 1, true);
+  const feet = (s) => MP(new C.BoxGeometry(0.045, 0.03, 0.08), 0x3a2418, 0, { x: s * 0.045, y: 0.015, z: 0.1 }, { j: s > 0 ? 4 : 5, p: [s * 0.045, MU_HIP, 0] });
+  const prong = (a) => MP(new C.ConeGeometry(0.011, 0.08, 3, 1, true), 0x3b2f2a, 0, { x: F[0] + Math.cos(a) * 0.022, y: F[1] - 0.045, z: F[2] + Math.sin(a) * 0.022, ry: -a, rz: -0.45 }, st);
+  return muModel([
+    feet(1), feet(-1),
+    MP(new C.CylinderGeometry(0.078, 0.145, 0.31, 7, 1, true), 0xffffff, 1, { y: 0.175 }),
+    MP(new C.CylinderGeometry(0.147, 0.153, 0.045, 7, 1, true), MU.ember, 0, { y: 0.04 }),
+    MP(new C.SphereGeometry(0.082, 7, 2, MU_PI / 2, MU_PI * 2, 0, MU_PI / 2), 0xffffff, 1, { y: 0.33, sy: 0.45 }),
+    MP(new C.CylinderGeometry(0.104, 0.108, 0.03, 7, 1, true), 0xd08a2a, 0, { y: 0.23 }),
+    ...muArm(1, SL, OUT, LEN, 0.026, 0.05, HR), ...muArm(-1, SR, OUT, LEN, 0.026, 0.05, HR),
+    muHead(0.47, 0.095, 6, 4, NECK), ...muEyes(0.47, 0.095, 6, NECK, 0.03),
+    MP(new C.ConeGeometry(0.055, 0.11, 6, 1, true), 0xd9d4ca, 0, { y: 0.405, z: 0.058, rx: MU_PI }, { j: 1, p: NECK }),
+    MP(brim(), MU.crimson, 0, { y: 0.537 }, { j: 1, p: NECK }), MP(muFlip(brim()), MU.crimson, 0, { y: 0.537 }, { j: 1, p: NECK }),
+    MP(hat, MU.crimson, 0, { y: 0.685 }, { j: 1, p: NECK }),
+    MP(new C.CylinderGeometry(0.095, 0.099, 0.03, 7, 1, true), 0xffffff, 1, { y: 0.552 }, { j: 1, p: NECK }),
+    MP(new C.CylinderGeometry(0.012, 0.015, 0.66, 4, 1, true), MU.darkwood, 0, { x: F[0], y: 0.34, z: F[2] }, st),
+    prong(0), prong(MU_PI * 2 / 3), prong(MU_PI * 4 / 3),
+    MP(new C.OctahedronGeometry(0.048, 0), 0xff8a1e, 0, { x: F[0], y: F[1], z: F[2], sy: 1.25 }, { j: 6, p: SR, c: 4, e: 1.15 }),
+    MP(new C.ConeGeometry(0.035, 0.1, 5, 1, true), 0xffb43c, 0, { x: F[0], y: F[1] + 0.075, z: F[2] }, { j: 6, p: SR, c: 4, e: 1.25 }),
+    MP(new C.OctahedronGeometry(0.027, 0), 0xfff0b4, 0, { x: F[0], y: F[1] + 0.005, z: F[2] }, { j: 6, p: SR, c: 4, e: 1.6 }),
+  ], { h: 0.62 });
+}
+function muPreacher() {   // white robe, tribe-colour stole and collar, gold rope belt, holy book (left), halo
+  const SL = [0.092, 0.335, 0], SR = [-0.092, 0.335, 0], NECK = [0, 0.36, 0], OUT = 0.3, LEN = 0.135, HR = 0.028;
+  const hL = muHand(1, SL, OUT, LEN + HR * 0.75), bk = { j: 7, p: SL };
+  const feet = (s) => MP(new C.BoxGeometry(0.045, 0.025, 0.08), 0x6b4a2e, 0, { x: s * 0.045, y: 0.0125, z: 0.1 }, { j: s > 0 ? 4 : 5, p: [s * 0.045, MU_HIP, 0] });
+  const stole = (s) => MP(new C.BoxGeometry(0.032, 0.27, 0.012), 0xffffff, 1, { x: s * 0.036, y: 0.19, z: 0.102, rx: -0.224 });
+  return muModel([
+    feet(1), feet(-1),
+    MP(new C.CylinderGeometry(0.08, 0.15, 0.31, 7, 1, true), MU.white, 0, { y: 0.175 }),
+    MP(new C.CylinderGeometry(0.152, 0.156, 0.03, 7, 1, true), MU.gold, 0, { y: 0.035 }),
+    MP(new C.SphereGeometry(0.082, 7, 2, MU_PI / 2, MU_PI * 2, 0, MU_PI / 2), MU.white, 0, { y: 0.33, sy: 0.45 }),
+    stole(1), stole(-1),
+    MP(new C.CylinderGeometry(0.084, 0.092, 0.035, 7, 1, true), 0xffffff, 1, { y: 0.335 }),
+    MP(new C.CylinderGeometry(0.108, 0.112, 0.022, 7, 1, true), MU.gold, 0, { y: 0.215 }),
+    ...muArm(1, SL, OUT, LEN, 0.026, 0.05, HR, { col: MU.white }), ...muArm(-1, SR, OUT, LEN, 0.026, 0.05, HR, { col: MU.white }),
+    muHead(0.47, 0.095, 6, 4, NECK), ...muEyes(0.47, 0.095, 6, NECK, 0.03),
+    MP(new C.CylinderGeometry(0.1, 0.098, 0.045, 4, 1, true, MU_PI / 2 + 0.3, MU_PI - 0.6), MU.hair, 0, { y: 0.47 }, { j: 1, p: NECK, c: 2 }),
+    MP(new C.TorusGeometry(0.085, 0.013, 3, 10), 0xffd75a, 0, { y: 0.645, z: -0.02, rx: MU_PI / 2 }, { j: 1, p: NECK, e: 0.35 }),
+    MP(new C.BoxGeometry(0.03, 0.098, 0.074), 0x5c2416, 0, { x: hL[0] + 0.027, y: hL[1] + 0.02, z: hL[2] + 0.02 }, bk),
+    MP(new C.BoxGeometry(0.004, 0.036, 0.024), MU.gold, 0, { x: hL[0] + 0.044, y: hL[1] + 0.025, z: hL[2] + 0.02 }, bk),
+  ], { h: 0.62 });
+}
+// shaman: built at the normal unit size, then scaled 1.2; the staff gem rests at (0.22, 0.98, 0) after scaling
+// (where [ART-FX]'s gem glow expects it with ?uanim=0; with animation artGemPose follows muGemPose below)
+const MU_SH_S = 1.2, MU_GEM = [0.22, 0.98, 0], MU_SH_SL = [0.098, 0.345, 0];
+function muShaman() {   // feather headdress, fur mantle, cape, fang necklace with amulet, gnarled staff with glowing gem
+  const SL = MU_SH_SL, SR = [-0.098, 0.345, 0], NECK = [0, 0.37, 0], LEN = 0.14, HR = 0.031;
+  const G0 = [MU_GEM[0] / MU_SH_S, MU_GEM[1] / MU_SH_S, 0], outL = Math.asin((G0[0] - SL[0]) / (LEN + HR * 0.75));
+  const st = { j: 7, p: SL }, hd = { j: 1, p: NECK };
+  const boot = (s) => MP(new C.CylinderGeometry(0.046, 0.05, 0.065, 5, 1, true), MU.fur, 0, { x: s * 0.05, y: 0.032 }, { j: s > 0 ? 4 : 5, p: [s * 0.05, MU_HIP, 0] });
+  const cape = () => new C.CylinderGeometry(0.112, 0.158, 0.3, 6, 1, true, MU_PI - 1.6, 3.2);
+  const fcol = [MU.rust, MU.feather, 0xffffff, MU.feather, 0xffffff, MU.feather, MU.rust];
+  const feathers = fcol.map((c, i) => {
+    const phi = (i - 3) * 0.42, big = i === 3 ? 1.12 : 1, dx = Math.sin(phi), dy = Math.cos(phi) * Math.cos(0.35), dz = -Math.cos(phi) * Math.sin(0.35), L = 0.088 * big;
+    return MP(new C.OctahedronGeometry(1, 0), c, c === 0xffffff ? 1 : 0, { x: dx * L, y: 0.535 + dy * L, z: -0.075 + dz * L, rx: -0.35, rz: -phi, sx: 0.026, sy: L, sz: 0.008 }, hd);
+  });
+  const arc = 0.6 * MU_PI, fang = (u) => MP(new C.ConeGeometry(0.011, 0.045, 3, 1, true), MU.bone, 0, { x: Math.sin(u) * 0.1, y: 0.39 - Math.cos(u) * 0.1 - 0.02, z: 0.104, rx: MU_PI });
+  const sProng = (a) => MP(new C.ConeGeometry(0.011, 0.09, 3, 1, true), MU.darkwood, 0, { x: G0[0] + Math.cos(a) * 0.03, y: G0[1] - 0.03, z: Math.sin(a) * 0.03, ry: -a, rz: -0.35 }, st);
+  const sFeather = (s, c) => MP(new C.OctahedronGeometry(1, 0), c, c === 0xffffff ? 1 : 0, { x: G0[0] + s * 0.03, y: 0.665, z: 0, rz: s * 0.25, sx: 0.016, sy: 0.048, sz: 0.005 }, st);
+  return muModel([
+    muLeg(1, 0.05, 0.17, 0.04, 0.034, 5, 0x4a3324, 3), muLeg(-1, 0.05, 0.17, 0.04, 0.034, 5, 0x4a3324, 3), boot(1), boot(-1),
+    MP(new C.CylinderGeometry(0.088, 0.13, 0.25, 7, 1, true), 0xffffff, 1, { y: 0.215 }),
+    MP(new C.SphereGeometry(0.09, 7, 2, MU_PI / 2, MU_PI * 2, 0, MU_PI / 2), 0xffffff, 1, { y: 0.34, sy: 0.45 }),
+    MP(new C.TorusGeometry(0.088, 0.032, 3, 8), MU.fur, 0, { y: 0.35, rx: MU_PI / 2 }, { ao: 1.05 }),
+    MP(new C.CylinderGeometry(0.114, 0.118, 0.03, 7, 1, true), 0x3b2618, 0, { y: 0.2 }),
+    MP(cape(), 0x8c8c8c, 1, { y: 0.19 }, { c: 6 }), MP(muFlip(cape()), 0x8c8c8c, 1, { y: 0.19 }, { c: 6 }),
+    ...muArm(1, SL, outL, LEN, 0.034, 0.03, HR, { cuff: MU.fur }), ...muArm(-1, SR, 0.2, LEN, 0.034, 0.03, HR, { cuff: MU.fur }),
+    muHead(0.48, 0.1, 8, 5, NECK), ...muEyes(0.48, 0.1, 8, NECK, 0.032),
+    ...[1, -1].map((s) => MP(new C.PlaneGeometry(0.012, 0.03), 0xffffff, 1, { x: s * 0.032, y: 0.462, z: 0.0902 }, Object.assign({ ao: 1 }, hd))),
+    MP(new C.SphereGeometry(0.106, 8, 2, 5 * MU_PI / 8, MU_PI * 2, 0, 1.1), 0x1f1612, 0, { y: 0.488, z: -0.008 }, Object.assign({ c: 2 }, hd)),
+    ...[1, -1].map((s) => MP(new C.CylinderGeometry(0.02, 0.013, 0.17, 4, 1, true), 0x1f1612, 0, { x: s * 0.088, y: 0.41, z: -0.03 }, Object.assign({ c: 2 }, hd))),
+    MP(new C.CylinderGeometry(0.109, 0.107, 0.03, 8, 1, true), 0xffffff, 1, { y: 0.52 }, hd),
+    ...feathers,
+    MP(new C.TorusGeometry(0.1, 0.006, 3, 6, arc), 0x4a3324, 0, { y: 0.39, z: 0.1, rz: -MU_PI / 2 - arc / 2 }),
+    fang(-0.5), fang(-0.25), fang(0.25), fang(0.5),
+    MP(new C.OctahedronGeometry(0.025, 0), 0x3fd0c0, 0, { y: 0.272, z: 0.108, sy: 1.3 }, { c: 5, e: 0.5 }),
+    MP(muWarp(new C.CylinderGeometry(0.016, 0.021, 0.75, 5, 3, true), (v) => { v.x += 0.007 * Math.sin(v.y * 23); v.z += 0.007 * Math.cos(v.y * 17); }), MU.darkwood, 0, { x: G0[0], y: 0.385 }, st),
+    sProng(0.3), sProng(0.3 + MU_PI * 2 / 3), sProng(0.3 + MU_PI * 4 / 3),
+    MP(new C.CylinderGeometry(0.023, 0.023, 0.035, 5, 1, true), MU.leather, 0, { x: G0[0], y: 0.735 }, st),
+    sFeather(1, MU.feather), sFeather(-1, 0xffffff),
+    MP(new C.OctahedronGeometry(0.048, 0), 0x8fe9ff, 0, { x: G0[0], y: G0[1], z: 0, sy: 1.35 }, { j: 7, p: SL, c: 5, e: 1.0 }),
+  ], { h: 0.66, s: MU_SH_S });
+}
+
+// --- distant LOD models: the same silhouettes from a few primitives (legs kept separate so they still walk) -----
+// Head = two five-sided cones (hair / helmet on top, skin below), body = four-sided frustum + roof, legs = wedges.
+// Every far unit draws one of these, so they stay small: brave 28, warrior 48, fire mage 38, preacher 36 triangles.
+function muLod(key) {
+  const Q = MU_PI / 4, K = 1.15;   // square bodies, front face forward; corners pushed out to keep the round width
+  const leg = (s, x, r, col) => MP(new C.ConeGeometry(r, 0.18, 3, 1, true), col, 0, { x: s * x, y: 0.09, rx: MU_PI }, { j: s > 0 ? 4 : 5, p: [s * x, MU_HIP, 0] });
+  const body = (rt, rb, h, y, col, tint) => [MP(new C.CylinderGeometry(rt * K, rb * K, h, 4, 1, true, Q), col, tint, { y }),
+    MP(new C.ConeGeometry(rt * K, 0.035, 4, 1, true, Q), col, tint, { y: y + h / 2 + 0.0175 })];
+  const cone = (r, h, y, apexDown) => muXf(new C.ConeGeometry(r, h, 5, 1, true, MU_PI / 2), { y: y + (apexDown ? -h / 2 : h / 2), rx: apexDown ? MU_PI : 0 });
+  const head = (y, r, top, split) => {   // ring at the split angle from the crown, blunt chin; thetaStart pi/2 aligns the rings
+    const ry = y + r * Math.cos(split), rr = r * Math.sin(split);
+    return [MP(cone(rr, y + r - ry, ry, false), top, 0, {}, { j: 1 }), MP(cone(rr, ry - (y - 0.8 * r), ry, true), MU.skin, 0, {}, { j: 1 })];
+  };
+  const both = (geo, col, tint, tf, back) => [MP(geo, col, tint, tf), MP(muFlip(geo), back ?? col, 0, tf)];
+  if (key === 'brave') return muModel([
+    leg(1, 0.048, 0.036, MU.trousers), leg(-1, 0.048, 0.036, MU.trousers), ...body(0.085, 0.112, 0.22, 0.235, 0xffffff, 1),
+    ...head(0.48, 0.103, MU.hair, 1.2),
+  ], { h: 0.6 });
+  if (key === 'warrior') {   // same hand / shield / axe placement as muWarrior
+    const SL = [0.125, 0.355, 0], SR = [-0.125, 0.355, 0], hL = muHand(1, SL, 0.18, 0.1555), hR = muHand(-1, SR, 0.18, 0.1555);
+    const nx = Math.cos(-0.6), nz = -Math.sin(-0.6);
+    const tf = { x: hL[0] + 0.05 + nx * 0.012, y: hL[1] + 0.05, z: hL[2] + 0.03 + nz * 0.012, ry: Math.atan2(nx, nz) }, axe = { x: hR[0], y: hR[1], z: hR[2], rx: -0.9 };
+    return muModel([
+      leg(1, 0.058, 0.045, 0x4f3d2d), leg(-1, 0.058, 0.045, 0x4f3d2d), ...body(0.13, 0.105, 0.22, 0.255, 0xffffff, 1),
+      ...head(0.49, 0.1, 0x8e969f, 1.45),
+      MP(new C.ConeGeometry(0.035, 0.19, 3, 1, true), 0xffffff, 1, { y: 0.61, z: -0.02, rx: MU_PI / 2, sx: 0.6 }),
+      ...both(new C.CircleGeometry(0.128, 5, MU_PI / 2), 0xffffff, 1, tf, 0x7d858e),
+      MP(muXf(new C.ConeGeometry(0.017, 0.36, 3, 1, true), { rx: MU_PI / 2, z: 0.09 }), MU.darkwood, 0, axe),
+      ...both(muXf(new C.PlaneGeometry(0.085, 0.11), { z: 0.225, y: -0.05, ry: MU_PI / 2 }), 0xc3c9d0, 0, axe),
+    ], { h: 0.64 });
+  }
+  if (key === 'fire') {   // face = one downward cone (beard point) under the hat brim
+    const F = MU_FLAME, hat = muWarp(new C.ConeGeometry(0.098, 0.3, 5, 1, true), (v) => { const k = (v.y + 0.15) / 0.3; v.z -= 0.075 * k * k; });
+    return muModel([
+      ...body(0.078, 0.145, 0.31, 0.175, 0xffffff, 1),
+      MP(cone(0.097, 0.15, 0.522, true), MU.skin, 0, {}, { j: 1 }),
+      MP(new C.ConeGeometry(0.165, 0.032, 5, 1, true), MU.crimson, 0, { y: 0.537 }), MP(hat, MU.crimson, 0, { y: 0.685 }),
+      MP(new C.ConeGeometry(0.016, 0.66, 3, 1, true), MU.darkwood, 0, { x: F[0], y: 0.34, z: F[2] }),
+      MP(new C.OctahedronGeometry(0.058, 0), 0xff9a2a, 0, { x: F[0], y: F[1] + 0.02, z: F[2], sy: 1.4 }, { e: 1.2 }),
+    ], { h: 0.62 });
+  }
+  if (key === 'preacher') {   // white robe, tribe-colour stole down the front face, halo
+    const zt = 0.08 * K * Math.SQRT1_2, zb = 0.15 * K * Math.SQRT1_2, sl = (zb - zt) / 0.31;
+    return muModel([
+      ...body(0.08, 0.15, 0.31, 0.175, MU.white, 0),
+      MP(new C.PlaneGeometry(0.07, 0.27), 0xffffff, 1, { y: 0.185, z: zb - sl * 0.165 + 0.004, rx: -Math.atan(sl) }),
+      ...head(0.47, 0.097, MU.skin, 1.2),
+      MP(new C.RingGeometry(0.068, 0.1, 6), 0xffd75a, 0, { y: 0.645, z: -0.02, rx: -MU_PI / 2 }, { e: 0.35 }),
+    ], { h: 0.62 });
+  }
+  // shaman (at most a handful on the map): cape, feather crown, staff with the glowing gem
+  const G0 = [MU_GEM[0] / MU_SH_S, MU_GEM[1] / MU_SH_S, 0], cape = () => new C.CylinderGeometry(0.115, 0.16, 0.3, 4, 1, true, MU_PI - 1.6, 3.2);
+  const feather = (i, c, tint) => { const phi = (i - 2) * 0.55, L = 0.09; return MP(new C.OctahedronGeometry(1, 0), c, tint, { x: Math.sin(phi) * L, y: 0.535 + Math.cos(phi) * 0.94 * L, z: -0.075 - Math.cos(phi) * 0.34 * L, rx: -0.35, rz: -phi, sx: 0.03, sy: L, sz: 0.008 }); };
+  return muModel([
+    leg(1, 0.05, 0.042, 0x4a3324), leg(-1, 0.05, 0.042, 0x4a3324), ...body(0.09, 0.13, 0.25, 0.215, 0xffffff, 1),
+    MP(cape(), 0x8c8c8c, 1, { y: 0.19 }), MP(muFlip(cape()), 0x8c8c8c, 1, { y: 0.19 }),
+    ...head(0.48, 0.103, 0x1f1612, 1.2), feather(0, MU.rust, 0), feather(1, MU.feather, 0), feather(2, 0xffffff, 1), feather(3, MU.feather, 0), feather(4, MU.rust, 0),
+    MP(new C.CylinderGeometry(0.109, 0.107, 0.03, 5, 1, true), 0xffffff, 1, { y: 0.52 }),
+    MP(new C.CylinderGeometry(0.018, 0.018, 0.75, 3, 1, true), MU.darkwood, 0, { x: G0[0], y: 0.385 }),
+    MP(new C.OctahedronGeometry(0.05, 0), 0x8fe9ff, 0, { x: G0[0], y: G0[1], sy: 1.35 }, { e: 1.0 }),
+  ], { h: 0.66, s: MU_SH_S });
+}
+
+// --- unit material: per-type rig constants, vertex animation, emissive light sources ------------------------
+// Walk swing (rad) of the legs and of each arm; robes swing less, staff / shield arms swing less.
+const MU_RIG = [
+  { leg: 0.6, al: 0.55, ar: 0.55, s: 1 },                          // brave
+  { leg: 0.6, al: 0.3, ar: 0.55, s: 1 },                           // warrior (shield arm steadier)
+  { leg: 0.35, al: 0.55, ar: 0.25, s: 1, flame: MU_FLAME },        // fire mage (staff arm steadier)
+  { leg: 0.35, al: 0.55, ar: 0.55, s: 1 },                         // preacher
+  { leg: 0.55, al: 0.25, ar: 0.5, s: MU_SH_S, cape: [0.34 * MU_SH_S, 0.3 * MU_SH_S] },   // shaman (staff left)
+];
+// skin tones / hair colours as multipliers of the modelled colour (the vertex colour carries the baked AO)
+const muMul = (hex, base) => { const a = muRaw(hex), b = muRaw(base); return `vec3(${(a.r / b.r).toFixed(3)}, ${(a.g / b.g).toFixed(3)}, ${(a.b / b.b).toFixed(3)})`; };
+const MU_GLSL_PARS = /* glsl */`
+  attribute vec4 aMu; attribute vec3 aPivot;
+  #ifdef MU_ANIM
+  attribute vec2 aAnim;
+  #endif
+  #ifndef MU_LOD
+  attribute vec2 aMuI;
+  #endif
+  varying float vMuEmit;
+  vec2 muRot(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
+  // limb: roll (sideways, around z) then pitch (forward, around x) about the joint
+  vec3 muLimb(vec3 p, vec3 pv, float pitch, float roll) { vec3 q = p - pv; q.xy = muRot(q.xy, roll); q.zy = muRot(q.zy, pitch); return pv + q; }
+  vec3 muSkin(float h) {
+    vec3 a = ${muMul(0xe2a985, MU.skin)}, b = vec3(1.0), c = ${muMul(0xa2683f, MU.skin)}, d = ${muMul(0x704328, MU.skin)};
+    float x = h * 3.0;
+    return x < 1.0 ? mix(a, b, x) : x < 2.0 ? mix(b, c, x - 1.0) : mix(c, d, x - 2.0);
+  }
+  vec3 muHair(float h) {
+    if (h < 0.3) return ${muMul(0x17110e, MU.hair)};
+    if (h < 0.58) return vec3(1.0);
+    if (h < 0.78) return ${muMul(0x6e4524, MU.hair)};
+    if (h < 0.9) return ${muMul(0x8a3a1c, MU.hair)};
+    return ${muMul(0x8f8a84, MU.hair)};
+  }
+  // pose of one unit: arm = (left pitch, left roll out, right pitch, right roll out), leg = (left, right) pitch,
+  // head = (nod down, turn), bend = forward lean of the upper body. Pitch > 0 swings a limb forward / up.
+  void muPose(int st, float ph, float t, float tool, out vec4 arm, out vec2 leg, out vec2 head, out float bend) {
+    arm = vec4(0.0); leg = vec2(0.0); head = vec2(0.0); bend = 0.0;
+    if (st == 0) {                                              // IDLE: arms breathe, now and then a look around
+      float b = sin(t * 2.2 + ph);
+      arm = vec4(0.05 * b, 0.0, -0.05 * b, 0.0);
+      head = vec2(0.03 * b, 0.35 * sin(t * 0.5 + ph * 2.0) * smoothstep(0.2, 0.8, sin(t * 0.23 + ph)));
+    } else if (st == 1) {                                       // WALK: legs and opposite arms swing with the hop
+      float w = t * 13.0 + ph, c = cos(w);
+      leg = vec2(MU_LEG, -MU_LEG) * c;
+      arm = vec4(-MU_ARML * c, 0.08, MU_ARMR * c, 0.08);
+      head.x = 0.05 * sin(2.0 * w);
+      bend = 0.06;
+    } else if (st == 2) {                                       // WORK
+      if (tool > 1.5 && tool < 2.5) {                           // hammer: short quick blows, other hand steadies
+        float c = fract(t * 2.6 + ph * 0.159);
+        arm = vec4(0.85, -0.25, 0.8 + 1.6 * smoothstep(0.0, 0.6, c) - 1.75 * smoothstep(0.6, 0.7, c) + 0.15 * smoothstep(0.7, 1.0, c), 0.0);
+        bend = 0.6 * (0.06 - 0.12 * smoothstep(0.0, 0.6, c) + 0.34 * smoothstep(0.6, 0.7, c) - 0.22 * smoothstep(0.7, 1.0, c));
+        leg = vec2(0.2, -0.15); head.x = 0.12;
+      } else {                                                  // axe: two-handed chop on [ART-OBJ]'s body timing
+        float c = fract(t * 1.8 + ph * 0.159);
+        float r = 0.5 + 2.2 * smoothstep(0.0, 0.65, c) - 2.3 * smoothstep(0.65, 0.78, c) + 0.1 * smoothstep(0.78, 1.0, c);
+        arm = vec4(r * 0.85, -0.3, r, -0.08);
+        bend = 0.06 - 0.12 * smoothstep(0.0, 0.65, c) + 0.34 * smoothstep(0.65, 0.78, c) - 0.22 * smoothstep(0.78, 1.0, c);
+        leg = vec2(0.25, -0.2);
+        head.x = -0.1 * smoothstep(0.0, 0.65, c) + 0.2 * smoothstep(0.65, 0.78, c) - 0.1 * smoothstep(0.78, 1.0, c);
+      }
+    } else if (st == 3) {                                       // FIGHT: strike in time with [ART-OBJ]'s lunge
+      float c = fract(t * 2.4 + ph * 0.159);
+      float lunge = smoothstep(0.0, 0.14, c) * (1.0 - smoothstep(0.14, 0.55, c));
+      float swing = 2.5 - 2.1 * smoothstep(0.0, 0.12, c) + 2.1 * smoothstep(0.45, 0.98, c);
+      leg = vec2(0.35 + 0.25 * lunge, -0.3);
+      bend = 0.04 + lunge * 0.2;
+      #if MU_TYPE == 1
+        arm = vec4(1.15 + 0.2 * lunge, -0.35, swing, 0.1);          // shield forward, axe overhead chop
+      #elif MU_TYPE == 2
+        arm = vec4(0.3 + 1.1 * lunge, -0.2, 2.2 - 1.0 * smoothstep(0.0, 0.1, c) + 1.0 * smoothstep(0.5, 0.95, c), 0.05);   // staff thrust
+      #elif MU_TYPE == 3
+        arm = vec4(0.7, -0.2, swing * 0.8, 0.1);
+      #elif MU_TYPE == 4
+        arm = vec4(2.0 - 0.9 * smoothstep(0.0, 0.1, c) + 0.9 * smoothstep(0.5, 0.95, c), 0.0, 2.5 - 0.4 * lunge, 0.35);   // staff thrust, casting hand up
+      #else
+        float jab = smoothstep(0.4, 0.55, c) * (1.0 - smoothstep(0.55, 0.9, c));
+        arm = vec4(0.3 + 1.3 * jab, -0.15, 0.3 + 1.3 * lunge, -0.15);   // brave: fists
+      #endif
+    } else if (st == 4) {                                       // PREACH / LISTEN: both hands raised
+      float s = sin(t * 4.0 + ph), s2 = sin(t * 4.0 + ph + 1.5);
+      arm = vec4(2.55 + 0.15 * s, 0.45 + 0.1 * s2, 2.55 - 0.15 * s, 0.45 - 0.1 * s2);
+      head.x = -0.15;
+    } else if (st == 5) {                                       // FLUNG: flailing
+      arm = vec4(2.0 + sin(t * 15.0 + ph), 0.7, 2.0 + sin(t * 15.0 + ph + 2.1), 0.7);
+      float k = 0.6 * sin(t * 12.0 + ph);
+      leg = vec2(k, -k);
+    }
+    if (tool > 2.5 && st != 5) arm = vec4(-2.05, 0.12, -2.05, 0.12);   // carrying: both hands hold the log behind the head
+  }
+`;
+const MU_GLSL_MOD = /* glsl */`
+  {
+    int muPart = int(aMu.x + 0.5), muCls = int(aMu.z + 0.5);
+    float muT = uTime, muTool = 0.0, muHs = 0.0;
+    #ifndef MU_LOD
+      muTool = aMuI.x; muHs = aMuI.y;
+      if (aMu.w > 0.5) {                                        // tools by state, headwear variant by id
+        float want = aMu.w < 9.5 ? muTool : 10.0 + floor(fract(muHs * 4096.0) * 3.0);
+        if (abs(aMu.w - want) > 0.5) pos = vec3(0.0);           // collapsed: the triangles draw nothing
+      }
+      if (muCls == 1) vCol *= muSkin(muHs);
+      else if (muCls == 2) vCol *= muHair(fract(muHs * 16.0));
+      else if (muCls == 3) vCol *= 0.8 + 0.34 * fract(muHs * 256.0);
+    #endif
+    vMuEmit = aMu.y;
+    #ifdef MU_ANIM
+      int st = int(aAnim.x + 0.5); float ph = aAnim.y;
+    #else
+      int st = 0; float ph = muHs * 6.2831853;
+    #endif
+    if (muCls == 4) {                                           // flame: flickers and licks upwards
+      float f = 0.5 * sin(muT * 17.0 + ph * 3.0) + 0.5 * sin(muT * 27.0 + ph * 5.0);
+      #ifdef MU_FLAME
+        vec3 q = pos - MU_FLAME;
+        q.y *= 1.0 + 0.22 * f * step(0.0, q.y); q.xz *= 1.0 - 0.08 * f;
+        q.x += max(q.y, 0.0) * 0.3 * sin(muT * 7.0 + ph);
+        pos = MU_FLAME + q;
+      #endif
+      vMuEmit *= 1.0 + 0.18 * f;
+    } else if (muCls == 5) vMuEmit *= 0.85 + 0.15 * sin(muT * 3.0 + ph);
+    #ifdef MU_ANIM
+    {
+      vec4 arm = vec4(0.0); vec2 leg = vec2(0.0), head = vec2(0.0); float bend = 0.0;
+      #ifdef MU_LOD
+        if (st == 1) { float c = cos(muT * 13.0 + ph); leg = vec2(0.5, -0.5) * c; }
+      #else
+        muPose(st, ph, muT, muTool, arm, leg, head, bend);
+      #endif
+      if (muPart == 2 || muPart == 7) pos = muLimb(pos, aPivot, arm.x, arm.y);
+      else if (muPart == 3 || muPart == 6) pos = muLimb(pos, aPivot, arm.z, -arm.w);
+      else if (muPart == 4) pos = muLimb(pos, aPivot, leg.x, 0.0);
+      else if (muPart == 5) pos = muLimb(pos, aPivot, leg.y, 0.0);
+      else if (muPart == 1) { vec3 q = pos - aPivot; q.xz = muRot(q.xz, head.y); q.zy = muRot(q.zy, -head.x); pos = aPivot + q; }
+      #ifdef MU_CAPE_TOP
+        if (muCls == 6) {                                       // cape billows back while walking
+          float a = clamp((MU_CAPE_TOP - position.y) / MU_CAPE_LEN, 0.0, 1.0); a *= a;
+          float k = st == 1 ? 0.06 + 0.02 * sin(2.0 * (muT * 13.0 + ph)) : 0.012 * sin(muT * 1.7 + ph);
+          pos.z -= a * k; pos.y += a * k * 0.35;
+        }
+      #endif
+      if (bend != 0.0 && muPart != 4 && muPart != 5) {          // lean above the hips, legs stay planted
+        float w = muPart == 0 ? smoothstep(0.1 * MU_S, 0.3 * MU_S, position.y) : 1.0;
+        vec2 zy = muRot(vec2(pos.z, pos.y - 0.12 * MU_S), -bend * w);
+        pos.z = zy.x; pos.y = zy.y + 0.12 * MU_S;
+      }
+      // [ART-OBJ] body motion, unchanged: breathing, hop / squash / waddle, lunge, preach sway, flung tumble
+      #ifdef MU_LOD
+        if (st == 1) pos.y += abs(sin(muT * 13.0 + ph)) * 0.04;
+        else if (st == 3) pos.y += abs(sin(muT * 9.0 + ph)) * 0.035;
+        else if (st == 2 || st == 4) pos.y += abs(sin(muT * 5.0 + ph)) * 0.02;
+      #else
+        if (st == 0) pos.y *= 1.0 + 0.018 * sin(muT * 2.2 + ph);
+        else if (st == 1) {
+          float s = sin(muT * 13.0 + ph), hop = abs(s), sq = (1.0 - hop) * (1.0 - hop);
+          pos.xz *= 1.0 + 0.04 * sq; pos.y *= 1.0 - 0.06 * sq;
+          pos.xy = muRot(pos.xy, s * 0.09);
+          pos.y += hop * 0.04;
+        } else if (st == 3) {
+          float c = fract(muT * 2.4 + ph * 0.159);
+          pos.z += smoothstep(0.0, 0.14, c) * (1.0 - smoothstep(0.14, 0.55, c)) * 0.09;
+          pos.y += abs(sin(muT * 9.0 + ph)) * 0.015;
+        } else if (st == 4) {
+          float s = sin(muT * 4.0 + ph);
+          pos.xy = muRot(pos.xy, s * 0.05);
+          pos.y += abs(s) * 0.022;
+        } else if (st == 5) {
+          vec3 q = pos - vec3(0.0, 0.32 * MU_S, 0.0);
+          q.zy = muRot(q.zy, muT * 11.0 + ph);
+          q.xy = muRot(q.xy, sin(muT * 6.0 + ph) * 0.7);
+          pos = q + vec3(0.0, 0.32 * MU_S, 0.0);
+        }
+      #endif
+    }
+    #endif
+  }
+`;
+// emissive parts (flame, gem, halo, amulet) skip the lighting; with bloom on (uHDR = 1) they are pushed past 1.0
+// so the bloom pass picks them up (flame ~2.1, gem ~2.0, halo ~1.3; lit surfaces stay under 1.2)
+const MU_GLSL_FRAG = /* glsl */`
+  uniform float uHDR; varying float vMuEmit;
+  vec3 muShade(vec3 base, vec3 wp) { return vMuEmit > 0.001 ? base * (1.0 + uHDR * vMuEmit) : shade(base, wp); }
+#define shade muShade
+`;
+const muMats = new Map();
+// mode: 'full' (animated near model), 'lod' (animated distant model), 'static' / 'lodstatic' (?uanim=0)
+function muUnitMaterial(t, mode) {
+  const key = t + ':' + mode;
+  if (muMats.has(key)) return muMats.get(key);
+  const r = MU_RIG[Math.max(0, t)], f = (v) => v.toFixed(4);
+  const m = makeObjMaterial({ vertexPars: MU_GLSL_PARS, vertexMod: MU_GLSL_MOD, fragPars: MU_GLSL_FRAG });
+  m.defines = { MU_TYPE: Math.max(0, t), MU_S: f(r.s), MU_LEG: f(r.leg), MU_ARML: f(r.al), MU_ARMR: f(r.ar) };
+  if (mode === 'full' || mode === 'lod') m.defines.MU_ANIM = 1;
+  if (mode === 'lod' || mode === 'lodstatic') m.defines.MU_LOD = 1;
+  if (mode === 'full' && r.flame) m.defines.MU_FLAME = `vec3(${r.flame.map(f).join(', ')})`;
+  if (mode === 'full' && r.cape) { m.defines.MU_CAPE_TOP = f(r.cape[0]); m.defines.MU_CAPE_LEN = f(r.cape[1]); }
+  muMats.set(key, m);
+  return m;
+}
+
+// --- CPU copy of the pose for one point (the shaman's gem glow follows the staff): keep in step with the GLSL ---
+function muPoseJS(type, st, ph, t, tool) {
+  const r = MU_RIG[type], fract = (v) => v - Math.floor(v), ss = muSS;
+  let arm = [0, 0, 0, 0], leg = [0, 0], head = [0, 0], bend = 0;
+  if (st === 0) { const b = Math.sin(t * 2.2 + ph); arm = [0.05 * b, 0, -0.05 * b, 0]; head = [0.03 * b, 0.35 * Math.sin(t * 0.5 + ph * 2) * ss(0.2, 0.8, Math.sin(t * 0.23 + ph))]; }
+  else if (st === 1) { const w = t * 13 + ph, c = Math.cos(w); leg = [r.leg * c, -r.leg * c]; arm = [-r.al * c, 0.08, r.ar * c, 0.08]; head[0] = 0.05 * Math.sin(2 * w); bend = 0.06; }
+  else if (st === 2) {
+    if (tool > 1.5 && tool < 2.5) {
+      const c = fract(t * 2.6 + ph * 0.159);
+      arm = [0.85, -0.25, 0.8 + 1.6 * ss(0, 0.6, c) - 1.75 * ss(0.6, 0.7, c) + 0.15 * ss(0.7, 1, c), 0];
+      bend = 0.6 * (0.06 - 0.12 * ss(0, 0.6, c) + 0.34 * ss(0.6, 0.7, c) - 0.22 * ss(0.7, 1, c)); leg = [0.2, -0.15]; head[0] = 0.12;
+    } else {
+      const c = fract(t * 1.8 + ph * 0.159), a = 0.5 + 2.2 * ss(0, 0.65, c) - 2.3 * ss(0.65, 0.78, c) + 0.1 * ss(0.78, 1, c);
+      arm = [a * 0.85, -0.3, a, -0.08]; bend = 0.06 - 0.12 * ss(0, 0.65, c) + 0.34 * ss(0.65, 0.78, c) - 0.22 * ss(0.78, 1, c); leg = [0.25, -0.2];
+      head[0] = -0.1 * ss(0, 0.65, c) + 0.2 * ss(0.65, 0.78, c) - 0.1 * ss(0.78, 1, c);
+    }
+  } else if (st === 3) {
+    const c = fract(t * 2.4 + ph * 0.159), lunge = ss(0, 0.14, c) * (1 - ss(0.14, 0.55, c)), swing = 2.5 - 2.1 * ss(0, 0.12, c) + 2.1 * ss(0.45, 0.98, c);
+    leg = [0.35 + 0.25 * lunge, -0.3]; bend = 0.04 + lunge * 0.2;
+    if (type === 1) arm = [1.15 + 0.2 * lunge, -0.35, swing, 0.1];
+    else if (type === 2) arm = [0.3 + 1.1 * lunge, -0.2, 2.2 - ss(0, 0.1, c) + ss(0.5, 0.95, c), 0.05];
+    else if (type === 3) arm = [0.7, -0.2, swing * 0.8, 0.1];
+    else if (type === 4) arm = [2.0 - 0.9 * ss(0, 0.1, c) + 0.9 * ss(0.5, 0.95, c), 0, 2.5 - 0.4 * lunge, 0.35];
+    else { const jab = ss(0.4, 0.55, c) * (1 - ss(0.55, 0.9, c)); arm = [0.3 + 1.3 * jab, -0.15, 0.3 + 1.3 * lunge, -0.15]; }
+  } else if (st === 4) {
+    const s = Math.sin(t * 4 + ph), s2 = Math.sin(t * 4 + ph + 1.5);
+    arm = [2.55 + 0.15 * s, 0.45 + 0.1 * s2, 2.55 - 0.15 * s, 0.45 - 0.1 * s2]; head[0] = -0.15;
+  } else if (st === 5) { arm = [2 + Math.sin(t * 15 + ph), 0.7, 2 + Math.sin(t * 15 + ph + 2.1), 0.7]; const k = 0.6 * Math.sin(t * 12 + ph); leg = [k, -k]; }
+  if (tool > 2.5 && st !== 5) arm = [-2.05, 0.12, -2.05, 0.12];
+  return { arm, leg, head, bend };
+}
+function muAnimPoint(type, st, ph, t, tool, p, partId, pv) {
+  const S = MU_RIG[type].s, rot = (u, v, a) => { const c = Math.cos(a), s = Math.sin(a); return [c * u - s * v, s * u + c * v]; };
+  const { arm, leg, bend } = muPoseJS(type, st, ph, t, tool);
+  let [x, y, z] = p;
+  const limb = (pitch, roll) => { let qx = x - pv[0], qy = y - pv[1], qz = z - pv[2]; [qx, qy] = rot(qx, qy, roll); [qz, qy] = rot(qz, qy, pitch); x = pv[0] + qx; y = pv[1] + qy; z = pv[2] + qz; };
+  if (partId === 2 || partId === 7) limb(arm[0], arm[1]);
+  else if (partId === 3 || partId === 6) limb(arm[2], -arm[3]);
+  else if (partId === 4) limb(leg[0], 0);
+  else if (partId === 5) limb(leg[1], 0);
+  if (bend !== 0 && partId !== 4 && partId !== 5) {
+    const w = partId === 0 ? muSS(0.1 * S, 0.3 * S, p[1]) : 1, [z2, y2] = rot(z, y - 0.12 * S, -bend * w); z = z2; y = y2 + 0.12 * S;
+  }
+  if (st === 0) y *= 1 + 0.018 * Math.sin(t * 2.2 + ph);
+  else if (st === 1) {
+    const s = Math.sin(t * 13 + ph), hop = Math.abs(s), sq = (1 - hop) * (1 - hop);
+    x *= 1 + 0.04 * sq; z *= 1 + 0.04 * sq; y *= 1 - 0.06 * sq; [x, y] = rot(x, y, s * 0.09); y += hop * 0.04;
+  } else if (st === 3) {
+    const c = (t * 2.4 + ph * 0.159) % 1; z += muSS(0, 0.14, c) * (1 - muSS(0.14, 0.55, c)) * 0.09; y += Math.abs(Math.sin(t * 9 + ph)) * 0.015;
+  } else if (st === 4) { const s = Math.sin(t * 4 + ph); [x, y] = rot(x, y, s * 0.05); y += Math.abs(s) * 0.022; }
+  else if (st === 5) {
+    let qx = x, qy = y - 0.32 * S, qz = z; [qz, qy] = rot(qz, qy, t * 11 + ph); [qx, qy] = rot(qx, qy, Math.sin(t * 6 + ph) * 0.7);
+    x = qx; y = qy + 0.32 * S; z = qz;
+  }
+  return [x, y, z];
+}
+const MU_GEM_PIVOT = MU_SH_SL.map((v) => v * MU_SH_S);
+function muGemPose(st, ph, t) { return muAnimPoint(4, st, ph, t, 0, MU_GEM, 7, MU_GEM_PIVOT); }
+
+// --- per-instance data (renderUnits) ------------------------------------------------------------------------
+let muInstArr = null, muSites = [], muSitesSnap = null;
+function muHash(id) {   // integer hash of the unit id -> [0, 1)
+  let h = Math.imul(id | 0, 0x9e3779b1) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d) >>> 0; h ^= h >>> 12; h = Math.imul(h, 0x297a2d39) >>> 0; h ^= h >>> 15;
+  return (h >>> 8) / 16777216;
+}
+// a working brave builds when an unfinished building of its tribe is right in front of it, otherwise it chops
+function muBuilding(owner, x, z, ang) {
+  if (muSitesSnap !== G.curr) { muSitesSnap = G.curr; muSites.length = 0; for (const b of G.buildings.values()) if (b.progress < 1) muSites.push(b.x, b.z, b.owner); }
+  const fx = Math.sin(ang), fz = Math.cos(ang);
+  for (let i = 0; i < muSites.length; i += 3) {
+    if (muSites[i + 2] !== owner) continue;
+    const dx = wrapd(muSites[i] - x), dz = wrapd(muSites[i + 1] - z), d2 = dx * dx + dz * dz;
+    if (d2 < 8.4 && dx * fx + dz * fz > 0.35 * Math.sqrt(d2)) return true;
+  }
+  return false;
+}
+function muInst(type, k, id, anim, carry, owner, x, z, ang) {
+  let tool = 0;
+  if (type === 0) tool = carry > 0 ? 3 : anim === 2 ? (muBuilding(owner, x, z, ang) ? 2 : 1) : 0;
+  const a = muInstArr[type]; a[k * 2] = tool; a[k * 2 + 1] = muHash(id);
+}
+// called once the unit meshes exist: per-instance attributes and the static materials ([ART-OBJ] swaps in the
+// animated ones unless ?uanim=0)
+function muInstall() {
+  const add = (m) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 2), 2); a.setUsage(THREE.DynamicDrawUsage); m.geometry.setAttribute('aMuI', a); return a.array; };
+  muInstArr = unitMeshes.map(add);
+  add(logMesh);                                                 // the log has no tools or variants: stays zero
+  unitMeshes.forEach((m) => { m.material = muUnitMaterial(-1, 'static'); });
+  unitLodMeshes.forEach((m) => { m.material = muUnitMaterial(-1, 'lodstatic'); });
+  logMesh.material = muUnitMaterial(-1, 'static');
+}
+
+// --- ?gallery=units: close-up turntable of every unit model and variant --------------------------------------
+// Rows (Up / Down or ?row=0..4, A or ?row=all for all of them): the five units; brave variants (id hash, four tribes);
+// brave states (walk, chop, build, carry, listen, fight, flung); unit actions; near vs LOD models.
+// Drag = orbit, wheel = zoom (?zoom=), Space or ?spin=0 = stop the turntable (?yaw= model angle, ?orbit= / ?pitch= view).
+// The game keeps loading underneath with its scene hidden; this page draws its own scene with the same unit
+// materials, lighting and bloom (the composer's render pass is pointed at it for the frame).
+const MU_GALLERY = params.get('gallery') === 'units';
+function muGallery() {
+  const css = document.createElement('style');
+  css.textContent = `body > *:not(#view):not(.mu-g) { display: none !important; }
+    .mu-g { position: fixed; pointer-events: none; font: 12px/1.35 system-ui, sans-serif; color: #f4f1ea; text-shadow: 0 1px 2px #0008; }
+    .mu-g.lab { transform: translate(-50%, 0); text-align: center; white-space: nowrap; }
+    .mu-g.lab b { font-size: 13px; } .mu-g.lab small { opacity: 0.8; }
+    #muTitle { left: 16px; top: 12px; font-size: 14px; max-width: 70vw; } #muTitle b { font-size: 18px; }`;
+  document.head.appendChild(css);
+  scene.visible = false;
+  const gs = new THREE.Scene(), cam3 = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 200);
+  gs.background = muRaw(0x8fa8b8);
+  const SC = UNIT_SCALE, DX = 1.3, DZ = 2.4, KEYS = ['brave', 'warrior', 'fire', 'preacher', 'shaman'];
+  const NAME = ['信徒', '戰士', '火焰法師', '傳教士', '薩滿'], ST = ['待機', '走路', '工作', '戰鬥', '傳教／聆聽', '被拋飛'];
+  const it = (t, st, o = {}) => Object.assign({ t, st, tool: 0, id: 7 + t * 13, tribe: 0, lod: false }, o);
+  const rows = [
+    { title: '五種單位：近景模型（待機）', items: KEYS.map((k, t) => it(t, 0)) },
+    { title: '信徒變化：依 id 雜湊的膚色、髮色、衣服深淺與頭髮／頭巾；部落色不變', items: [3, 11, 25, 40, 58, 77, 91, 120].map((id, i) => it(0, 0, { id, tribe: i % 4, label: 'id ' + id })) },
+    { title: '信徒狀態：工具依狀態顯示', items: [it(0, 1), it(0, 2, { tool: 1, label: '砍樹（斧頭）' }), it(0, 2, { tool: 2, label: '蓋房（槌子）' }), it(0, 1, { tool: 3, label: '搬木頭' }), it(0, 4, { label: '聆聽傳教' }), it(0, 3), it(0, 5)] },
+    { title: '兵種動作', items: [it(1, 1), it(1, 3), it(2, 1), it(2, 3, { label: '施法' }), it(3, 1), it(3, 4, { label: '傳教' }), it(4, 1), it(4, 3, { label: '施法' })] },
+    { title: '近景與遠景 LOD 對照', items: KEYS.flatMap((k, t) => [it(t, 1), it(t, 1, { lod: true })]) },
+  ];
+  // view state
+  const rp = params.get('row'), v = { row: rp === 'all' ? -1 : clamp(+(rp || 0), 0, rows.length - 1), spin: params.get('spin') !== '0', yaw: +(params.get('yaw') || 0.35),
+    orbit: +(params.get('orbit') || 0), pitch: +(params.get('pitch') || 0.32), zoom: +(params.get('zoom') || 1), item: +(params.get('item') ?? -1), drag: null };
+  // ground, pedestals, models (one instanced mesh per model kind, same materials as the game)
+  const ground = new THREE.InstancedMesh(buildModel([part(new C.CircleGeometry(40, 48), muRaw(0x6f8a52), 0, { rx: -MU_PI / 2, y: -0.1 })]), makeObjMaterial(), 1);
+  ground.setMatrixAt(0, new THREE.Matrix4()); gs.add(ground);
+  const all = []; rows.forEach((r, ri) => r.items.forEach((o, i) => { o.x = (i - (r.items.length - 1) / 2) * DX; o.z = -ri * DZ; o.row = ri; all.push(o); }));
+  const ped = new THREE.InstancedMesh(buildModel([part(new C.CylinderGeometry(0.46, 0.5, 0.1, 18), muRaw(0xb8b0a2), 0, { y: -0.05 })]), makeObjMaterial(), all.length);
+  gs.add(ped);
+  const shown = (o) => v.row < 0 || o.row === v.row;
+  const placePeds = () => { all.forEach((o, i) => ped.setMatrixAt(i, shown(o) ? new THREE.Matrix4().makeTranslation(o.x, 0, o.z) : new THREE.Matrix4().makeScale(0, 0, 0))); ped.instanceMatrix.needsUpdate = true; };
+  const kinds = new Map();
+  const kindOf = (o) => (o.lod ? 'lod' : 'full') + o.t;
+  for (const o of all) { const k = kindOf(o); if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(o); }
+  if (all.some((o) => o.tool === 3)) kinds.set('log', all.filter((o) => o.tool === 3));
+  const meshes = [];
+  for (const [k, list] of kinds) {
+    const t = +k.slice(-1), geo = k === 'log' ? MODELS.log() : k.startsWith('lod') ? MODELS.lodUnit(0, 0, 0, KEYS[t]) : MODELS[KEYS[t]]();
+    const mat = k === 'log' ? logMesh.material : k.startsWith('lod') ? unitLodMeshes[t].material : unitMeshes[t].material;
+    const m = new THREE.InstancedMesh(geo, mat, list.length);
+    m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 3), 3);
+    const an = new Float32Array(list.length * 2), mi = new Float32Array(list.length * 2);
+    list.forEach((o, i) => { m.instanceColor.setXYZ(i, tribeCols[o.tribe].r, tribeCols[o.tribe].g, tribeCols[o.tribe].b); an[i * 2] = o.st; an[i * 2 + 1] = artPhase(o.id); mi[i * 2] = o.tool; mi[i * 2 + 1] = muHash(o.id); });
+    m.geometry.setAttribute('aAnim', new THREE.InstancedBufferAttribute(an, 2));
+    if (!k.startsWith('lod')) m.geometry.setAttribute('aMuI', new THREE.InstancedBufferAttribute(mi, 2));
+    m.frustumCulled = false; gs.add(m); meshes.push({ m, list });
+    if (k !== 'log') list.forEach((o) => { o.tris = geo.index.count / 3; });
+  }
+  // labels
+  const mk = (cls, id) => { const d = document.createElement('div'); d.className = 'mu-g ' + cls; if (id) d.id = id; document.body.appendChild(d); return d; };
+  const title = mk('', 'muTitle');
+  const BUDGET = [220, 320, 320, 320, 600];
+  for (const o of all) {
+    o.el = mk('lab');
+    o.el.innerHTML = `<b>${NAME[o.t]}</b>${o.lod ? '（遠景）' : ''}<br><small>${o.label || ST[o.st]} · ${o.tris} 面${o.lod ? '' : ' / ≤' + BUDGET[o.t]}</small>`;
+  }
+  const cur = { x: 0, y: 0.42, z: 0, d: 6, orbit: v.orbit, pitch: v.pitch };
+  const frame = () => {
+    const one = v.row >= 0 && rows[v.row].items[v.item];
+    if (one) return { x: one.x, y: one.t === 4 ? 0.62 : 0.5, z: one.z, d: 0.8 / Math.tan(cam3.fov * MU_PI / 360) / v.zoom };
+    const items = v.row < 0 ? all : rows[v.row].items, xs = items.map((o) => o.x), w = Math.max(...xs) - Math.min(...xs) + DX;
+    const zc = v.row < 0 ? -(rows.length - 1) * DZ / 2 : -v.row * DZ, span = v.row < 0 ? Math.max(w, rows.length * DZ * 1.3) : w;
+    return { x: (Math.max(...xs) + Math.min(...xs)) / 2, y: 0.42, z: zc, d: (span / 2) / Math.tan(cam3.fov * MU_PI / 360) / cam3.aspect * 1.08 / v.zoom + 0.6 };
+  };
+  const setTitle = () => {
+    placePeds();
+    title.innerHTML = `<b>單位模型展示</b>　?gallery=units<br>${v.row < 0 ? '全部' : rows[v.row].title}<br><small>↑↓ 切換列　←→ 單一模型特寫（Esc 返回）　A 全部　空白鍵 暫停轉檯　拖曳 旋轉視角　滾輪 縮放</small>`;
+  };
+  setTitle();
+  Object.assign(cur, frame());                                  // start framed (no fly-in)
+  const block = (e) => { e.stopPropagation(); };
+  addEventListener('keydown', (e) => {
+    block(e);
+    if (e.code === 'ArrowDown') { v.row = v.row < 0 ? 0 : Math.min(rows.length - 1, v.row + 1); v.item = -1; }
+    else if (e.code === 'ArrowUp') { v.row = v.row < 0 ? 0 : Math.max(0, v.row - 1); v.item = -1; }
+    else if (e.code === 'ArrowRight' && v.row >= 0) v.item = Math.min(rows[v.row].items.length - 1, v.item + 1);
+    else if (e.code === 'ArrowLeft' && v.row >= 0) v.item = Math.max(-1, v.item - 1);
+    else if (e.code === 'Escape') v.item = -1;
+    else if (e.code === 'KeyA') { v.row = -1; v.item = -1; }
+    else if (e.code === 'Space') { v.spin = !v.spin; e.preventDefault(); }
+    else if (e.code === 'Equal') v.zoom *= 1.15; else if (e.code === 'Minus') v.zoom /= 1.15;
+    setTitle();
+  }, true);
+  addEventListener('keyup', block, true);
+  addEventListener('pointerdown', (e) => { block(e); v.drag = [e.clientX, e.clientY, v.orbit, v.pitch]; }, true);
+  addEventListener('pointermove', (e) => { block(e); if (v.drag) { v.orbit = v.drag[2] - (e.clientX - v.drag[0]) * 0.008; v.pitch = clamp(v.drag[3] + (e.clientY - v.drag[1]) * 0.005, 0.05, 1.3); } }, true);
+  addEventListener('pointerup', (e) => { block(e); v.drag = null; }, true);
+  addEventListener('wheel', (e) => { block(e); e.preventDefault(); v.zoom = clamp(v.zoom * Math.exp(-e.deltaY * 0.0012), 0.3, 6); }, { capture: true, passive: false });
+  addEventListener('contextmenu', (e) => { block(e); e.preventDefault(); }, true);
+  addEventListener('resize', () => { cam3.aspect = innerWidth / innerHeight; cam3.updateProjectionMatrix(); });
+  const tgt = new THREE.Vector3(), saved = { t: new THREE.Vector3(), f: new THREE.Vector2() }, sp = new THREE.Vector3();
+  let last = performance.now(), turn = v.yaw;
+  function draw(now) {
+    requestAnimationFrame(draw);
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (v.spin) turn += dt * 0.6;
+    const f = frame(), k = 1 - Math.exp(-dt * 6);
+    cur.x += (f.x - cur.x) * k; cur.y += (f.y - cur.y) * k; cur.z += (f.z - cur.z) * k; cur.d += (f.d - cur.d) * k; cur.orbit += (v.orbit - cur.orbit) * k; cur.pitch += (v.pitch - cur.pitch) * k;
+    tgt.set(cur.x, cur.y, cur.z);
+    cam3.position.set(tgt.x + Math.sin(cur.orbit) * Math.cos(cur.pitch) * cur.d, tgt.y + Math.sin(cur.pitch) * cur.d, tgt.z + Math.cos(cur.orbit) * Math.cos(cur.pitch) * cur.d);
+    cam3.lookAt(tgt); cam3.updateMatrixWorld();
+    for (const { m, list } of meshes) {
+      list.forEach((o, i) => { const s = shown(o) ? SC : 0; writeMat(m.instanceMatrix.array, i * 16, o.x, o.st === 5 ? 0.25 : 0, o.z, turn, s, s, s); });
+      m.instanceMatrix.needsUpdate = true;
+    }
+    // shared uniforms: flat world (no planet curve), no fog, this frame's time; restored afterwards for the game
+    saved.t.copy(U.uTarget.value); saved.f.copy(U.uFog.value); const curve = U.uCurve.value;
+    U.uTarget.value.copy(tgt); U.uFog.value.set(400, 800); U.uCurve.value = 0; U.uTime.value = now / 1000;
+    const pass = artComposer && artComposer.passes[0];
+    if (pass) { const s0 = pass.scene, c0 = pass.camera; pass.scene = gs; pass.camera = cam3; artComposer.render(dt); pass.scene = s0; pass.camera = c0; }
+    else renderer.render(gs, cam3);
+    U.uTarget.value.copy(saved.t); U.uFog.value.copy(saved.f); U.uCurve.value = curve;
+    for (const o of all) {
+      sp.set(o.x, -0.12, o.z + 0.5).project(cam3);
+      const vis = sp.z < 1 && Math.abs(sp.x) < 1.1 && Math.abs(sp.y) < 1.1 && shown(o);
+      o.el.style.display = vis ? '' : 'none';
+      if (vis) { o.el.style.left = ((sp.x + 1) / 2 * innerWidth).toFixed(1) + 'px'; o.el.style.top = ((1 - sp.y) / 2 * innerHeight).toFixed(1) + 'px'; }
+    }
+  }
+  requestAnimationFrame(draw);
+  window.__muGallery = { rows, all, view: v };
+}
+// [MODEL-UNITS] end
 
 const UNIT_SCALE = 1.35;
 const UNIT_MODEL_KEYS = ['brave', 'warrior', 'fire', 'preacher', 'shaman'];
@@ -3000,9 +3723,15 @@ function makeInstanced(geo, mat, cap, colored = true) {
 }
 const unitMat = makeObjMaterial();
 const unitMeshes = UNIT_MODEL_KEYS.map((k, t) => makeInstanced(MODELS[k](), unitMat, t === 0 ? 2600 : t === 4 ? 8 : 1400));
-const LOD_SPEC = [[0.5, 0.13, SKIN], [0.55, 0.16, 0x9aa0a8], [0.62, 0.16, 0xd9481c], [0.6, 0.17, WHITE], [0.8, 0.2, 0xfff1c2]];
+// [MODEL-UNITS] begin — the unit key picks the LOD model (size / colour entries are no longer used by lodUnit)
+const LOD_SPEC = [[0.5, 0.13, SKIN, 'brave'], [0.55, 0.16, 0x9aa0a8, 'warrior'], [0.62, 0.16, 0xd9481c, 'fire'], [0.6, 0.17, WHITE, 'preacher'], [0.8, 0.2, 0xfff1c2, 'shaman']];
+// [MODEL-UNITS] end
 const unitLodMeshes = LOD_SPEC.map((s, t) => makeInstanced(MODELS.lodUnit(...s), unitMat, t === 0 ? 2600 : t === 4 ? 8 : 1400));
 const logMesh = makeInstanced(MODELS.log(), unitMat, 1600, false);
+// [MODEL-UNITS] begin — per-instance tool / variant attribute and the unit materials; ?gallery=units page
+muInstall();
+if (MU_GALLERY) setTimeout(muGallery, 0);   // after boot, so its frame runs after the game's in each tick
+// [MODEL-UNITS] end
 const treeMat = makeObjMaterial();
 const treeMeshes = ['pine', 'oak'].map((k) => makeInstanced(MODELS[k](), treeMat, 3200, false));
 const treeLodMeshes = ['lodPine', 'lodOak'].map((k) => makeInstanced(MODELS[k](), treeMat, 3200, false));
@@ -3112,14 +3841,14 @@ const ART_ANIM_LOD = /* glsl */`
 let artUnitAnim = null, artUnitLodAnim = null, artLogAnim = null;
 if (ART_UANIM) {
   const addAnim = (m) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 2), 2); a.setUsage(THREE.DynamicDrawUsage); m.geometry.setAttribute('aAnim', a); return a.array; };
-  const artUnitMat = makeObjMaterial({ vertexPars: ART_ANIM_PARS, vertexMod: ART_ANIM_FULL });
-  const artUnitLodMat = makeObjMaterial({ vertexPars: ART_ANIM_PARS, vertexMod: ART_ANIM_LOD });
-  // the carried log is modelled in the unit's own space, so it gets the same motion (own material,
-  // same shader program) and stays on the brave's back
-  const artLogMat = makeObjMaterial({ vertexPars: ART_ANIM_PARS, vertexMod: ART_ANIM_FULL });
-  artUnitAnim = unitMeshes.map((m) => { m.material = artUnitMat; return addAnim(m); });
-  artUnitLodAnim = unitLodMeshes.map((m) => { m.material = artUnitLodMat; return addAnim(m); });
-  logMesh.material = artLogMat; artLogAnim = addAnim(logMesh);
+  // [MODEL-UNITS] begin — unit materials: the [MODEL-UNITS] rig shader = the ART_ANIM_FULL / ART_ANIM_LOD body motion
+  // above (kept unchanged inside it) plus limb / head / tool / cape animation, one program per unit type and one for
+  // all LOD models. The carried log is modelled in the brave's own space and uses the brave's program, so it moves
+  // with the body and stays between the raised hands.
+  artUnitAnim = unitMeshes.map((m, t) => { m.material = muUnitMaterial(t, 'full'); return addAnim(m); });
+  artUnitLodAnim = unitLodMeshes.map((m) => { m.material = muUnitMaterial(-1, 'lod'); return addAnim(m); });
+  logMesh.material = muUnitMaterial(0, 'full'); artLogAnim = addAnim(logMesh);
+  // [MODEL-UNITS] end
 
   // --- trees: wind sway of the crown, roots fixed ----------------------------------------------
   // The phase comes from the world position along the wind (2π·(5,3)/128 and 2π·(17,11)/128 are
@@ -3723,6 +4452,9 @@ function renderUnits(now) {
       }
     }
     // [ART-OBJ] end
+    // [MODEL-UNITS] begin — tool / pose code and id hash for the near unit shader
+    if (!far) muInst(type, k, id, anim, ua[i + 9], owner, wx, wz, ang);
+    // [MODEL-UNITS] end
     if (ua[i + 9] > 0 && logs < 1600 && !far) { writeMat(lm, logs * 16, wx, y, wz, ang, sc, sc, sc); logs++; }
     // [ART-OBJ] begin
     if (ART_UANIM && logs > artLogN) { artLogAnim[artLogN * 2] = anim; artLogAnim[artLogN * 2 + 1] = artPhase(id); artLogN = logs; }
@@ -3749,6 +4481,9 @@ function renderUnits(now) {
   }
   if (ART_BLOB) { artBlobUnits.count = artBlobN; artRange(artBlobUnits.instanceMatrix, artBlobN * 16); }
   // [ART-OBJ] end
+  // [MODEL-UNITS] begin
+  unitMeshes.forEach((m, t) => artRange(m.geometry.attributes.aMuI, counts[t] * 2));
+  // [MODEL-UNITS] end
   G.selCount = selCount;
   for (const id of G.selected) { const r = rp.get(id); if (r === undefined || rd[r * 6 + 3] !== PLAYER) G.selected.delete(id); }
 }
@@ -4512,6 +5247,9 @@ function artShamanGems(now) {
 // [ART-MERGE] begin — CPU copy of the [ART-OBJ] ART_ANIM_FULL vertex animation, evaluated for one model-space point:
 // the shaman's staff gem (0.22, 0.98, 0). Keep in step with ART_ANIM_FULL. Returns the animated model-space position.
 function artGemPose(st, ph, t) {
+  // [MODEL-UNITS] begin — the gem sits on the [MODEL-UNITS] shaman's staff and follows the arm: muGemPose mirrors the rig shader
+  return muGemPose(st, ph, t);
+  // [MODEL-UNITS] end
   const ss = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
   const rot = (u, v, a) => { const c = Math.cos(a), s = Math.sin(a); return [c * u - s * v, s * u + c * v]; };
   const fract = (v) => v - Math.floor(v);

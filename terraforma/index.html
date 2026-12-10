@@ -2631,6 +2631,9 @@ const makeTerrainMat = (stitch) => new THREE.ShaderMaterial({
     // [ART-TERRAIN] begin: smooth colour, cast shadow, HDR lava
     varying vec3 vColor; varying float vEmit; varying float vShadow;
     // [ART-TERRAIN] end
+    // [ART-MERGE] begin
+    uniform float uHDR;
+    // [ART-MERGE] end
     varying vec3 vWorld; varying float vDepth;
     void main() {
       // [ART-TERRAIN] begin
@@ -2638,7 +2641,13 @@ const makeTerrainMat = (stitch) => new THREE.ShaderMaterial({
       // lava (hs.g == 2) is emissive and deliberately above 1.0 (luminance ~1.1-1.7, was 0.45-0.9) so an HDR
       // bloom pass with a threshold around 1 picks it out. Most of the gain is on red, which clips first on the
       // LDR canvas, so there it still shows red-orange to yellow instead of flattening to one yellow.
-      c = mix(c, vColor * vec3(4.0, 1.45, 1.2), vEmit);
+      // [ART-MERGE] begin — with [ART-FX] bloom on (uHDR = 1) red is held at 1.16 instead of 4.0: that is inside the
+      // bright pass's lava band (red 1.04-1.14+, red-blue > 0.95) and under its 1.25 'hot' threshold, so lava gets the
+      // small red-shifted halo [ART-FX] designed for large lava fields instead of blooming at full strength (red 4.0
+      // would be 'hot' and flood the screen orange). On screen nothing changes: red clips to 1.0 either way, and
+      // green / blue keep the [ART-TERRAIN] gain. Bloom off (uHDR = 0, also after the step-down): exactly [ART-TERRAIN].
+      c = mix(c, vColor * vec3(uHDR > 0.5 ? 1.16 : 4.0, 1.45, 1.2), vEmit);
+      // [ART-MERGE] end
       // [ART-TERRAIN] end
       gl_FragColor = vec4(fogIt(c, vDepth), 1.0);
     }`,
@@ -3159,6 +3168,9 @@ if (ART_BLOB) {
   const artBlobMat = new THREE.ShaderMaterial({
     uniforms: U, transparent: true, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
+    // [ART-MERGE] begin — same switch as the [ART-TERRAIN] terrain shadow (?tshadow=0 compiles both out)
+    defines: Object.assign({}, TF_DEFS_TSHADOW),
+    // [ART-MERGE] end
     vertexShader: GLSL_COMMON + /* glsl */`
       varying vec2 vL; varying float vA; varying float vDepth;
       void main() {
@@ -3169,6 +3181,15 @@ if (ART_BLOB) {
         vec3 p = curveWorld(vec3(w.x, max(th, 0.0) + 0.045, w.y));
         vL = position.xz;
         vA = instanceMatrix[0][1] * smoothstep(-0.3, 0.05, th);    // no shadows on open water
+        // [ART-MERGE] begin — blob x [ART-TERRAIN] cast shadow: a blob stands for the sunlight the object blocks, and
+        // inside a terrain shadow that sunlight is already gone, so only a soft contact shadow (40 %) is left there
+        // instead of stacking the full blob on top of the terrain shadow. Same march (fine, bilinear) as the fine
+        // terrain ring the blobs lie on, per blob vertex (11 for units / trees, 49 for buildings), so the blob fades
+        // exactly where the ground shadow begins. Only in-view, non-LOD objects have blobs (see renderUnits).
+        #ifdef TF_TSHADOW
+        vA *= mix(0.4, 1.0, tfTerrainShadow(vec3(w.x, th, w.y), uSun, false));
+        #endif
+        // [ART-MERGE] end
         vec4 mv = viewMatrix * vec4(p, 1.0); vDepth = -mv.z;
         gl_Position = projectionMatrix * mv;
       }`,
@@ -4470,6 +4491,15 @@ function artShamanGems(now) {
     const dx = wx - cam.x, dz = wz - cam.z;
     if (dx * dx + dz * dz > viewR2 || lodFar(wx, wz)) continue;     // same culling / LOD as the unit itself
     let y = heightAt(x, z); const ph = now * 0.001 + id * 0.37;     // same bobbing as renderUnits
+    // [ART-MERGE] begin — with [ART-OBJ] unit animation the body moves in the vertex shader and renderUnits keeps
+    // only the flung lift: follow the gem through the same pose (artGemPose mirrors ART_ANIM_FULL)
+    if (ART_UANIM) {
+      if (anim === 5) y += 1.2 + Math.sin(ph * 7) * 0.4;
+      const g = artGemPose(anim, artPhase(id), now / 1000), S = UNIT_SCALE, cs = Math.cos(ang), sn = Math.sin(ang);
+      artSprite(wx + (cs * g[0] + sn * g[2]) * S, y + g[1] * S, wz + (cs * g[2] - sn * g[0]) * S, 0.6, 0.3 * pulse, 0.85 * pulse, 1.0 * pulse, 1);
+      continue;
+    }
+    // [ART-MERGE] end
     if (anim === 1) y += Math.abs(Math.sin(ph * 14)) * 0.05;
     else if (anim === 3) y += Math.abs(Math.sin(ph * 11)) * 0.08;
     else if (anim === 4) y += Math.abs(Math.sin(ph * 4)) * 0.03;
@@ -4478,6 +4508,37 @@ function artShamanGems(now) {
     artSprite(wx + Math.cos(ang) * gx, y + 0.98 * UNIT_SCALE, wz - Math.sin(ang) * gx, 0.6, 0.3 * pulse, 0.85 * pulse, 1.0 * pulse, 1);
   }
 }
+
+// [ART-MERGE] begin — CPU copy of the [ART-OBJ] ART_ANIM_FULL vertex animation, evaluated for one model-space point:
+// the shaman's staff gem (0.22, 0.98, 0). Keep in step with ART_ANIM_FULL. Returns the animated model-space position.
+function artGemPose(st, ph, t) {
+  const ss = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+  const rot = (u, v, a) => { const c = Math.cos(a), s = Math.sin(a); return [c * u - s * v, s * u + c * v]; };
+  const fract = (v) => v - Math.floor(v);
+  let px = 0.22, py = 0.98, pz = 0, bend = 0;
+  if (st === 0) py *= 1 + 0.018 * Math.sin(t * 2.2 + ph);
+  else if (st === 1) {
+    const s = Math.sin(t * 13 + ph), hop = Math.abs(s), sq = (1 - hop) * (1 - hop);
+    px *= 1 + 0.04 * sq; pz *= 1 + 0.04 * sq; py *= 1 - 0.06 * sq;
+    [px, py] = rot(px, py, s * 0.09); py += hop * 0.04; bend = 0.06;
+  } else if (st === 2) {
+    const c = fract(t * 1.8 + ph * 0.159);
+    bend = 0.06 - 0.12 * ss(0, 0.65, c) + 0.34 * ss(0.65, 0.78, c) - 0.22 * ss(0.78, 1, c);
+  } else if (st === 3) {
+    const c = fract(t * 2.4 + ph * 0.159), lunge = ss(0, 0.14, c) * (1 - ss(0.14, 0.55, c));
+    pz += lunge * 0.09; py += Math.abs(Math.sin(t * 9 + ph)) * 0.015; bend = 0.04 + lunge * 0.2;
+  } else if (st === 4) {
+    const s = Math.sin(t * 4 + ph);
+    [px, py] = rot(px, py, s * 0.05); py += Math.abs(s) * 0.022;
+  } else if (st === 5) {
+    let qx = px, qy = py - 0.32, qz = pz;
+    [qz, qy] = rot(qz, qy, t * 11 + ph); [qx, qy] = rot(qx, qy, Math.sin(t * 6 + ph) * 0.7);
+    px = qx; py = qy + 0.32; pz = qz;
+  }
+  if (bend !== 0) { const w = ss(0.08, 0.42, 0.98); const [z2, y2] = rot(pz, py - 0.12, -bend * w); pz = z2; py = y2 + 0.12; }
+  return [px, py, pz];
+}
+// [ART-MERGE] end
 
 // projectiles carry no id: match them between the previous and current snapshot (order is kept, new ones are
 // appended) to interpolate the head and to continue each trail from where it was drawn last frame

@@ -80,7 +80,9 @@ async function testP1() {
 
 async function testP2() {
   const { browser, page, logs } = await openGame("?noai=1");   // player mechanics only; the AI has its own P3 checks
-  await page.waitForTimeout(400);
+  // wait for the first HUD refresh instead of a fixed 400 ms: in software WebGL the first frames after 'ready' compile
+  // the shaders (~0.4 s before the art passes, ~0.65 s after), so a fixed delay made this check flaky
+  await page.waitForFunction(() => document.getElementById('popTxt').textContent.includes('／'), null, { timeout: 10000 }).catch(() => {});
   // HUD present
   const hud = await page.evaluate(() => ({
     spells: document.querySelectorAll('#spellbar .btn').length,

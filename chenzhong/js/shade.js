@@ -58,9 +58,9 @@ vec3 mistOver(vec3 col,vec3 wp){
 uniform vec3 uAmb[10]; uniform vec3 uGround[10]; uniform vec3 uSunC[10]; uniform float uUV[10]; uniform float uIR[10];
 uniform vec3 uSunDir; uniform float uSunUp; uniform float uLamp; uniform vec4 uPL[6]; uniform vec3 uPC[6]; uniform mat4 uShM; uniform sampler2D uSh; uniform float uShOn,uShR;
 // 陰影：光從哪來，圖就從哪拍。越深光越漫射，所以影子越軟、越垂直
-float shade(vec3 wp,vec3 N){ if(uShOn<.5) return 1.0; vec4 q=uShM*vec4(wp+N*.22,1.0); vec3 s=q.xyz*.5+.5; vec2 e=abs(q.xy); float f=smoothstep(.98,.8,max(e.x,e.y)); if(f<=0.0||s.z>1.0||s.z<0.0) return 1.0;
+vec3 shN=vec3(0.0); float shade(vec3 wp,vec3 N){ if(uShOn<.5) return 1.0; if(dot(shN,shN)>.1) N=shN; vec4 q=uShM*vec4(wp+N*.22,1.0); vec3 s=q.xyz*.5+.5; vec2 e=abs(q.xy); float f=smoothstep(.98,.8,max(e.x,e.y)); if(f<=0.0||s.z>1.0||s.z<0.0) return 1.0;
  vec3 ld=normalize(vec3(uShM[0][2],uShM[1][2],uShM[2][2])); float nl=clamp(-dot(N,ld),.0,1.0),tn=.5*min(3.5,sqrt(1.0-nl*nl)/max(nl,.05));
- float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832,o=0.0; for(int i=0;i<SHTAP;i++){ float r=sqrt((float(i)+.5)/float(SHTAP)),t=a+float(i)*2.39996; o+=step(s.z-.0008-r*uShR*tn,texture2D(uSh,s.xy+vec2(cos(t),sin(t))*r*uShR).r); } return mix(1.0,mix(1.0,o/float(SHTAP),smoothstep(.02,.22,nl)*.75+.25),f); }
+ float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832,o=0.0; for(int i=0;i<SHTAP;i++){ float r=sqrt((float(i)+.5)/float(SHTAP)),t=a+float(i)*2.39996; o+=step(s.z-.0008-.0003*tn*2.0-r*uShR*tn,texture2D(uSh,s.xy+vec2(cos(t),sin(t))*r*uShR).r); } return mix(1.0,mix(1.0,o/float(SHTAP),smoothstep(.02,.22,nl)*.75+.25),f); }
 vec3 sunAt(float L){ vec3 s=uSunDir; s.xz*=exp2(-max(L,0.0)); return normalize(s); } // 折射：越深，光越直
 vec3 lightAt(vec3 wp,vec3 N,float ao,out float rim){
  float L=max(lvl(wp.y),0.0); float up=N.y*.5+.5; vec3 s=sunAt(L);
@@ -117,12 +117,12 @@ ${o.depth ? 'gl_FragColor=vec4(1.0); return;' : ''}
   W.terrainMat = () => wrap({}, `
 varying vec3 vW,vN; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz; vN=normal; gl_Position=projectionMatrix*viewMatrix*w; }`, G.light + `
 varying vec3 vW,vN; uniform vec3 uRock[10]; uniform vec3 uFloor[10]; uniform float uGrow;
-void main(){ vec3 N=normalize(vN); float dist=length(uCam-vW); float L=max(lvl(vW.y),0.0); float near=1.0-smoothstep(60.0,420.0,dist);
+void main(){ vec3 N=normalize(vN); shN=N; float dist=length(uCam-vW); float L=max(lvl(vW.y),0.0); float near=1.0-smoothstep(60.0,420.0,dist);
  float n1=vn(vW*.035),n2=vn(vW*.21+7.0),n3=near>0.0?vn(vW*1.7+3.0):.5,n4=near>.3?vn(vW*7.0):.5;
  // 凹凸：用噪聲梯度擾動法線
  float wl=1.0-smoothstep(.55,.85,normalize(vN).y); vec3 sc=mix(vec3(.6),vec3(.3,1.25,.3),wl); vec3 q=vW*sc+vec3(0,n1*2.0,0)*wl; float e=.35; vec3 gN=vec3(vn(q+vec3(e,0,0))-vn(q-vec3(e,0,0)),vn(q+vec3(0,e,0))-vn(q-vec3(0,e,0)),vn(q+vec3(0,0,e))-vn(q-vec3(0,0,e)));
- N=normalize(N-gN*mix(.55,.4,wl)*(.25+.75*near));
- float cl=1.0-smoothstep(12.0,90.0,dist); if(cl>0.0){ vec3 q2=vW*mix(vec3(2.9),vec3(1.5,5.5,1.5),wl); float e2=.3; vec3 g2=vec3(vn(q2+vec3(e2,0,0))-vn(q2-vec3(e2,0,0)),vn(q2+vec3(0,e2,0))-vn(q2-vec3(0,e2,0)),vn(q2+vec3(0,0,e2))-vn(q2-vec3(0,0,e2))); N=normalize(N-g2*.42*cl); }
+ N=normalize(N-gN*mix(.2,.4,wl)*(.25+.75*near));
+ float cl=1.0-smoothstep(12.0,90.0,dist); if(cl>0.0){ vec3 q2=vW*mix(vec3(2.9),vec3(1.5,5.5,1.5),wl); float e2=.3; vec3 g2=vec3(vn(q2+vec3(e2,0,0))-vn(q2-vec3(e2,0,0)),vn(q2+vec3(0,e2,0))-vn(q2-vec3(0,e2,0)),vn(q2+vec3(0,0,e2))-vn(q2-vec3(0,0,e2))); N=normalize(N-g2*mix(.24,.42,wl)*cl); }
  float flat_=smoothstep(.62,.86,normalize(vN).y+(n2-.5)*.16);
  // 岩層：越深，同一緣年內落下的塵在本地時間中越密，所以層理每階變細一半
  float fr=.09*exp2(min(L,5.0)*.55); float st=sin((vW.y+n1*22.0+n2*5.0)*fr*6.28)*.5+.5; float st2=vn(vec3(n1*3.0,vW.y*fr*4.0,2.0));

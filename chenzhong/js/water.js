@@ -44,7 +44,7 @@ void main(){ vec3 B=vec3(${B.map(x => x.toFixed(1))}); vec3 s=b.xyz*B; float k=b
  vC=ty==3?am*(1.6+2.6*(.5+.5*sin(t*(.6+k)+k*90.0))):ty==0?vec3(1.0,.75,.5)*am*1.1:am*(ty==2?1.05:.9); vA=(ty==9||ty>9)?0.0:(ty==1?.34:.85)*max(fade,.35)*smoothstep(B.x*.5,B.x*.32,max(abs(p.x),abs(p.z)))*smoothstep(B.y*.5,B.y*.36,abs(p.y))*smoothstep(.4,1.6,D);
  vQ=position.xy; vec4 v=viewMatrix*vec4(w,1.0); if(ty==1){ vec3 up=(viewMatrix*vec4(.04,1.0,.02,0.0)).xyz; vec3 rt=normalize(cross(up,vec3(0,0,1))); v.xyz+=rt*position.x*sz.x+up*position.y*sz.y; } else v.xy+=position.xy*sz; gl_Position=vA<=0.0?vec4(2.0,2.0,2.0,1.0):projectionMatrix*v; }`, `
 varying vec2 vQ; varying vec3 vC; varying float vA; varying vec3 vW; void main(){ float a=max(1.0-dot(vQ,vQ),0.0); gl_FragColor=vec4(mistOver(vC,vW),a*vA); }`, { transparent: true, depthWrite: false });
-    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 30; scene.add(mesh); const f = m.uniforms.uFall.value;
+    W.rainMix = T; W.rainFall = m.uniforms.uFall.value; const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 30; scene.add(mesh); const f = m.uniforms.uFall.value;
     W.systems.push(ld => { const d = Math.min(ld, .4); f.x = (f.x + d * 17) % 90000; f.y = (f.y + d * 1.5) % 90000; f.z = (f.z + d * 1.3) % 60000; f.w = (f.w + d) % 5000; });
   }]);
 

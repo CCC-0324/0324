@@ -43,7 +43,7 @@
   W.C('pylon', 'craft', '繫纜塔', { from: ['bell'], what: '繞著淵口的八座白塔，拉住鐘冠的十六條纜。', why: ['八座，是因為居民以二的次方計數：一階是二分之一，三次減半就是八分之一。八個方位也剛好報八個時辰。', '塔身三道收腰，讓風在不同高度以不同頻率脫離，避免整座塔共振，因為有母鐘在，共振是真實的危險。', '纜用弦木的根編成。塔是緣上唯一不許拆的建築，也是緣人對深處的承諾。'], fact: '高塔確實會改變截面來避免渦流共振。', rej: '' });
 
   // ---- 歸來 ----
-  let away = 0, base = 0; W.systems.push((ld, tau, Lp) => { const y = tau / W.DAY / W.YEAR; if (Lp > 1.5) { if (!away) { away = 1; base = y; } } else if (Lp < .35 && away) { away = 0; const d = y - base; if (d > 1.5) W.toast(d > 45 ? `你離開期間，緣上過了 ${Math.round(d)} 年。這座城多半已不是你認識的那一座。` : `你離開期間，緣上過了 ${d.toFixed(0)} 年。`, 9); } });
+  let away = 0, base = 0; W.systems.push((ld, tau, Lp) => { const y = tau / W.DAY / W.YEAR; if (Lp > 1.5) { if (!away) { away = 1; base = y; } } else if (Lp < .35 && away) { away = 0; const d = y - base; if (d > 1.5) W.toast(d > 28 ? `你離開期間，緣上過了 ${Math.round(d)} 年。這座城多半已不是你認識的那一座。` : `你離開期間，緣上過了 ${d.toFixed(0)} 年。`, 9); } });
 
   // ---- 導覽 ----
   const at = (n, t, f, h, turn, pitch) => { const q = W.floorPoint(n, t, f); return { p: [q[0], Math.max(q[1], W.SEA) + h, q[2]], yaw: Math.atan2(q[0], q[2]) + turn, pitch }; }, look = (p, to) => { const d = [to[0] - p[0], to[1] - p[1], to[2] - p[2]]; return { p, yaw: Math.atan2(-d[0], -d[2]), pitch: Math.atan2(d[1], Math.hypot(d[0], d[2])) }; };

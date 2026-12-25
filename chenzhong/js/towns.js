@@ -70,8 +70,8 @@
     for (let i = 0; i < 19; i++) i9('tent', 92 + (i % 3) * 13, i / 19 * TAU, { id: 'tent', j: .5, r: 2.6, lamp: 1 }); for (let i = 0; i < 22; i++) i9('crate', 82 + R() * 45, R() * TAU, { ry: R() * 6, id: 'crate' }); for (let i = 0; i < 32; i++) if (i < 8 || (i > 14 && i < 19)) i9('ston', 60, i / 32 * TAU, { id: 'ston', r: 1 });
     for (let n = 0; n < 9; n++) if (n !== 4) for (let i = 0; i < 26; i++) { const a = W.va[n] + .035 + i * .0145, p = W.floorPoint(n, a, .5 + .05 * S(i)); if (W.riverD(p[3], a) < 30 || !ok(p, .8)) continue; put('post', n, a, .5 + .05 * S(i), { lamp: 3.6, v: .1 }); }
     for (const k in add) { if (k === 'kite' || k === 'haste') continue; W.scatter(scene, B[k], matB(), add[k], { far: k === 'post' || k === 'crate' ? 500 : 2200 }); }
-    // 緣市會隨緣年新陳代謝：每棟約 40～110 年一輪，屋子的年歲由鐘曆決定
-    const G = []; for (const k of ['kite', 'haste']) { const im = W.instances(B[k], matB(), add[k]); scene.add(im); G.push([im, add[k].map((d, i) => ({ d, life: k === 'haste' ? 130 + (i * 53) % 120 : 38 + (i * 37) % 70, ph: (i * .618) % 1 }))]); }
+    // 緣市會隨緣年新陳代謝：每棟約 21～36 年一輪，平均 28 年，屋子的年歲由鐘曆決定
+    const G = []; for (const k of ['kite', 'haste']) { const im = W.instances(B[k], matB(), add[k]); scene.add(im); G.push([im, add[k].map((d, i) => ({ d, life: k === 'haste' ? 24 + (i * 53) % 13 : 21 + (i * 37) % 15, ph: (i * .618) % 1 }))]); }
     let seen = -1; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), Sc = new THREE.Vector3();
     W.systems.push(() => { const y = Math.floor(W.rimYear() * 2) / 2; if (y === seen) return; seen = y; for (const [im, L] of G) { L.forEach(({ d, life, ph }, i) => { const c = y / life + ph, g = Math.floor(c), f = c - g, r = W.rng(g * 977 + i * 131), up = W.ss(0, .07, f) * (1 - W.ss(.93, 1, f)), s = d.s * (.72 + .6 * r()), tall = .8 + .7 * r(); M.compose(P.set(d.p[0] + (r() - .5) * 5, d.p[1] - .3, d.p[2] + (r() - .5) * 5), Q.setFromEuler(E.set(0, d.ry + r() * 6.28, 0)), Sc.set(s, Math.max(.02, up) * s * tall, s)); im.setMatrixAt(i, M); const a = Math.max(.55, 1.1 - f * .5), h = r(); if (!im.instanceColor) im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(L.length * 3), 3); im.instanceColor.array.set([a * (1 + .2 * h), a * (1.05 - .2 * h), a * (.8 + .5 * r())], i * 3); }); im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); } });
   }]);
@@ -131,7 +131,7 @@
   c('loom', 3, '紡架與霧網（網城）', '立在平台邊緣、四十公尺高的網，用來收霧。', ['霧沿著崖緣湧上來，所以網必須站在最邊上。', '網上的洞是法定的：每十一格留一格不織，讓光塵通過。收光塵等於拆掉時間的坡度，全收就是犯罪。', '一張網要三代紡人接力，因為他們同時得照顧霧的恢復。'], '真實的捕霧網用在智利與摩洛哥的乾旱山區。', '', ['field', 'willow']);
   c('spool', 3, '軸屋', '像紡錘一樣的房子，中段纏著絲。', ['絲一定要慢慢乾，乾得太快會脆，所以就纏在屋身上讓室內的熱氣烘。', '纏滿一屋的絲，就是一戶的存款。'], '');
   c('hang', 4, '懸城', '掛在主索上的環形城，約有兩千人。', ['它是仲裁之城。裁決上下糾紛的人不能屬於任何一岸，於是城就不靠岸。', '城以環狀甲板組成，因為每一圈到主索的距離相同，沒有哪一戶更靠近權力。', '屋頂是紅的：在青綠色的光裡，紅色最顯眼，升降的旅人從很遠就看得到。'], '', '', ['cord', 'field'], 'land');
-  c('court', 4, '仲裁廳', '懸城中央的鐘形大廳，主索與索籠從正中間穿過。', ['跨階的合約都在這裡作證。廳壁包著主索，所有電報會先經過這裡，沒有人能說「我沒收到」。', '廳沒有門，下緣離地七公尺，四面都能走進來。每座經過的索籠也會穿過法庭，籠裡的人不必下來就能旁聽，所以沒有祕密審判。', '廳裡沒有時鐘，只有響數。'], '', '', ['cord', 'bell']);
+  c('court', 4, '仲裁廳', '懸城中央的鐘形大廳，主索與索籠從正中間穿過。', ['跨階的合約都在這裡作證。主索從廳中央穿過，所有電報都會先經過這裡，沒有人能說「我沒收到」。', '廳沒有門，下緣離地七公尺，四面都能走進來。每座經過的索籠也會穿過法庭，籠裡的人不必下來就能旁聽，所以沒有祕密審判。', '廳裡沒有時鐘，只有響數。'], '', '', ['cord', 'bell']);
   c('inverted', 4, '倒塔', '從甲板底下往下長的塔。', ['掛著的建築往下長不需要抵抗重量，只需要抗拉，而索材最擅長的就是拉。', '往下時間較慢，所以倒塔是倉庫與客房：客人睡在下面，醒來時主人已經準備好一切。'], '鐘乳石與懸索橋都是受拉結構。');
   c('podH', 5, '傘下屋（傘村）', '繞著傘木柄往上掛的圓屋。', ['地面終年有流水，所以屋子離地。', '螺旋排列讓每戶的地板都在別人屋頂旁邊，走道就繞著樹，不必另外搭路。', '屋與樹是共生：人替傘木清掉寄生物，傘木替人擋雨。所以傘人不說「我家」，說「我們的樹」。'], '', '', ['umbrella']);
   c('dustH', 6, '掃塵屋（塵寺）', '屋頂極陡的長屋，前後掛著小鐘。', ['乾塵堆起來最陡約 35 度，屋頂做到 65 度，塵就自己滑下去。', '小鐘用來報「塵警」：塵厚到腳踝時敲，全村出來一起掃。掃塵是義務，也是他們的祈禱。'], '顆粒堆積的「安息角」多在 30 到 40 度之間。', '', ['flux']);

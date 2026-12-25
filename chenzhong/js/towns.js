@@ -76,6 +76,13 @@
     W.systems.push(() => { const y = Math.floor(W.rimYear() * 2) / 2; if (y === seen) return; seen = y; for (const [im, L] of G) { L.forEach(({ d, life, ph }, i) => { const c = y / life + ph, g = Math.floor(c), f = c - g, r = W.rng(g * 977 + i * 131), up = W.ss(0, .07, f) * (1 - W.ss(.93, 1, f)), s = d.s * (.72 + .6 * r()), tall = .8 + .7 * r(); M.compose(P.set(d.p[0] + (r() - .5) * 5, d.p[1] - .3, d.p[2] + (r() - .5) * 5), Q.setFromEuler(E.set(0, d.ry + r() * 6.28, 0)), Sc.set(s, Math.max(.02, up) * s * tall, s)); im.setMatrixAt(i, M); const a = Math.max(.55, 1.1 - f * .5), h = r(); if (!im.instanceColor) im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(L.length * 3), 3); im.instanceColor.array.set([a * (1 + .2 * h), a * (1.05 - .2 * h), a * (.8 + .5 * r())], i * 3); }); im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); } });
   }]);
 
+  W.builders.push(['繫住主索的末端', scene => {
+    const g = new Geo(), y = -2140; g.lathe([[0, 9], [6, 9], [8, 7], [12, 3], [13, -3]].reverse(), 24, { at: [0, y, 0], color: (x, yy, z) => W.col('cfd4d2').map(v => v * (.8 + .2 * Math.sign(S(Math.atan2(z, x) * 12)))) });
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.tube([[C(a) * 5.4, y + 22, S(a) * 5.4], [C(a) * 12, y + 9, S(a) * 12], [C(a) * 24, y - 1, S(a) * 24]], .35, 5, { n: 8, color: 'c0a078' }); g.box(1.6, 3, 1.6, { at: [C(a) * 24, y, S(a) * 24], rot: [0, -a, .2], color: '8a7060' }); }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3; g.cyl(.08, .1, 5, 5, { at: [C(a) * 16, y + 2, S(a) * 16], color: '5a4a40' }); g.ball(.4, { at: [C(a) * 16, y + 4.7, S(a) * 16], color: LAMP, em: 4 }); }
+    const m = new THREE.Mesh(g.build(), W.mat()); m.matrixAutoUpdate = false; scene.add(m); W.things.push({ id: 'anchor', p: [0, y + 6, 0], r: 12, far: 170 }); W.solids.push({ x: 0, z: 0, r: 12.5, y: y + 2 });
+  }]);
+
   // ---- 懸城 ----
   W.HANG = -960; const HY = W.HANG;
   W.builders.push(['把懸城掛上主索', scene => {
@@ -104,7 +111,7 @@
     const v = 9, T = 240 * 511 / (v * Math.LN2); W.systems.push((ld, tau) => { for (let i = 0; i < N; i++) { const s = ((tau / T + Math.log2(1 + i / N * 511) / 9 * (i % 2 ? 1 : .77) + i * .37) % 1), dn = i % 2 === 0, L = Math.log2(1 + (dn ? s : 1 - s) * 511), y = Math.max(-240 * L + 20, -2105), o = W.cordOffset(y), c = W.cages[i]; c[0] = o[0] + (dn ? 9 : -9); c[1] = y; c[2] = o[1]; im.setMatrixAt(i, M.makeTranslation(...c)); } im.instanceMatrix.needsUpdate = true; });
     const lamp = mk(g => { g.lathe([[0, 1.5], [.4, 1.3], [.62, .7], [.45, .1], [.2, 0]].reverse(), 9, { color: 'ffb060', em: 5 }); g.lathe([[0, 5.6], [1.2, 5.2], [2.2, 4.1], [2.4, 3.5]].reverse(), 12, { color: 'f0dcc8', em: .5 }); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU; g.tube([[C(a) * .3, 1.4, S(a) * .3], [C(a) * 2.3, 3.6, S(a) * 2.3]], .03, 3, { n: 2, color: 'c0a890' }); } });
     const n = W.q.high ? 900 : 420, R = W.rng(808), L = []; for (let i = 0; i < n; i++) { const a = i % 2 ? W.va[8] - .1 + R() * .7 : R() * TAU, onLand = R() < .72, r = onLand ? W.lerp(W.edge(8, a) + 6, W.edge(7, a) - W.CLIFF - 10, R()) : 240 + R() * 330; L.push({ p: [C(a) * r, 0, S(a) * r], ph: R(), k: onLand ? -1918 : W.SEA, s: .8 + R() * .5 }); }
-    const u = { uLampP: { value: 0 } }, lm = W.instances(lamp, W.mat({ u, side: THREE.DoubleSide, vpre: 'uniform float uLampP;', vert: `float s=fract(uLampP+iA.y); float LL=log2(1.0+s*511.0); float yy=-240.0*LL; float fall=smoothstep(iA.x,iA.x+14.0,yy); p*=fall; float dr=sin(iA.y*40.0+LL*9.0)*3.0; M[3].x+=dr; M[3].z+=cos(iA.y*61.0+LL*7.0)*3.0; M[3].y=yy; if(yy<iA.x) p*=0.0;` }), L, { nocull: true }); scene.add(lm); const TL = 240 * 511 / (4.5 * Math.LN2); W.systems.push((ld, tau) => { u.uLampP.value = (tau / TL) % 1; });
+    const u = { uLampP: { value: 0 } }, lm = W.instances(lamp, W.mat({ u, side: THREE.DoubleSide, vpre: 'uniform float uLampP;', vert: `float s=fract(uLampP+iA.y); float LL=log2(1.0+s*511.0); float yy=-240.0*LL; float fall=smoothstep(iA.x,iA.x+14.0,yy); p*=fall; float dr=sin(iA.y*40.0+LL*9.0)*3.0; M[3].x+=dr; M[3].z+=cos(iA.y*61.0+LL*7.0)*3.0; M[3].y=yy; if(yy<iA.x) p*=0.0;` }), L, { nocull: true }); scene.add(lm); const TL = 240 * 511 / (4.5 * Math.LN2); W.systems.push((ld, tau) => { u.uLampP.value = (tau / TL) % 1; lm.visible = W.time.warp < 90; });
   }]);
 
   // 最近的六盞燈成為真正的光源
@@ -129,9 +136,10 @@
   c('column', 7, '候柱', '排成一列的石柱，柱頂有燈。', ['每一根柱代表一批等待的人。親人不能常來，因為來一趟就會失去緣上好幾年，所以用燈代替探視。'], '');
   c('wall', 8, '名牆（燈野）', '嵌滿小光點的牆，一點一人。', ['拾燈人記下每一盞落燈上的名字。緣上會遺忘，是因為那裡時間太快；記憶就交給慢的地方保管。', '紅點是還沒有人認領的名字。'], '');
   c('keeper', 8, '拾燈人的屋', '低矮、雙層簷的屋。', ['簷做兩層，因為燈會落在屋頂上，需要一個能走上去撿的平台。', '屋子很矮，以免擋住任何一盞燈的落地。'], '');
-  c('grave', 8, '落燈', '落在地上的燈。每一盞是緣上的一次告別。', ['燈是特製的：從紫外到紅外都發光。投燈的人站在緣上，會看它由白變黃、變紅，然後消失。那不是燈滅了，而是它走出了人眼看得見的八度。', '所以緣人說死亡是「走出聽得見的地方」，不是消失。', '到了這裡，燈其實還亮著。'], '', '', ['octave', 'flux'], 'soc');
+  c('grave', 8, '落燈', '落在地上的燈。每一盞是緣上的一次告別。', ['燈芯燒出的光以可見光為主，紫外很少。投燈的人站在緣上，會看它由白變黃、變紅，然後消失。那不是燈滅了，而是它走出了人眼看得見的八度。', '所以緣人說死亡是「走出聽得見的地方」，不是消失。', '到了這裡，燈其實還亮著。'], '', '', ['octave', 'flux'], 'soc');
   c('tent', 9, '初城的帳篷', '傳說中的聖城，其實是一片營地。', ['在緣上，初人是四千年前的神話；對初人來說，這是第八年的探勘行程，帳篷都還沒換。', '我不想做一座白色聖殿。如果規則是真的，最古老的地方就該是最新的地方。', '這是整個世界最重要的反轉：你以為往下走是走進過去，其實過去一直是現在。'], '4096 ÷ 512 = 8。', '最早的草案是宏偉的石造神殿。後來發現它違反規則：八年蓋不完。', ['sink', 'ten']);
   c('crate', 9, '補給箱', '從第 4 階送下來的箱子。', ['初人每天會收到緣上一整年份的來信與物資，他們永遠讀不完。', '箱子堆著沒拆，是這裡最真實的煩惱。'], '', '', ['flux']);
   c('ston', 9, '未完成的石圈', '三十二塊石頭的計畫，目前立了十二塊。', ['初人打算立一圈石碑記下出發時的語言，因為他們發現每次有人下來，說的話都更難懂了一點。', '立一塊約要八個月，所以還差二十塊。'], '', '', ['sink']);
+  c('anchor', 9, '索座', '主索的末端，用十二根斜索與石墩固定在島上。', ['初人下潛時就是沿著這條索下來的，所以它最初只是一條安全繩。後人把它一次次加粗，才成了主索。', '錨點做得簡陋，因為八年前他們只需要它撐十年。整個世界的交通，就繫在一個臨時工程上。', '它被公認是全世界最該重建、也最沒有人敢動的東西。'], '', '', ['cord', 'tent']);
   c('cage', 4, '索籠', '沿主索升降的籠，紅燈在下、黃燈在上。', ['它們以固定的本地速度移動，所以從上面看，往下的籠子越走越慢；坐在籠裡卻感覺不到任何變化。', '從緣到底，坐籠的人約花四小時（你感受到的四分鐘），緣上卻過了將近十四天。', '下行走一側、上行走另一側，兩邊互為配重，省下大部分的力。'], '位置公式：階 = log₂(1 + 進度 × 511)。', '', ['cord', 'sink']);
 }

@@ -34,7 +34,7 @@
       const L = []; let guard = 0; while (L.length < count * hi && guard++ < count * 14) {
         const t = R() * TAU, f = o.f ? W.lerp(o.f[0], o.f[1], R()) : R(); if (W.noise(C(t) * 9 + n, S(t) * 9, f * 2 + n * 3) < (o.clump ?? -.1)) continue; if (W.inTown(n, t) && R() > (o.town ?? .06)) continue;
         const p = o.pos ? o.pos(t, f, R) : W.floorPoint(n, t, f); if (!p) continue; if (!o.pos && W.riverD(p[3], t) < W.riverW(p[3]) * 1.7 + (o.gap || 2)) continue;
-        const s = (o.s || 1) * (.6 + .8 * R() * (o.v ?? 1)), c = .82 + .36 * R(); L.push({ p: [p[0], p[1], p[2]], ry: o.ry != null ? o.ry + R() * .3 : R() * TAU, s: [s, s * (.85 + .4 * R()), s], ph: R(), rx: (R() - .5) * (o.tilt ?? .08), rz: (R() - .5) * (o.tilt ?? .08), c: [c, c * (.94 + .1 * R()), c] });
+        if (!o.pos && W.flatMask(p[0], p[1], p[2]) > .2) continue; const s = (o.s || 1) * (.6 + .8 * R() * (o.v ?? 1)), c = .82 + .36 * R(); L.push({ p: [p[0], p[1], p[2]], ry: o.ry != null ? o.ry + R() * .3 : R() * TAU, s: [s, s * (.85 + .4 * R()), s], ph: R(), rx: (R() - .5) * (o.tilt ?? .08), rz: (R() - .5) * (o.tilt ?? .08), c: [c, c * (.94 + .1 * R()), c] });
       } W.scatter(scene, geo, mat, L, { far: o.far || 1400 }); const T = o.id; if (T) for (let i = 0; i < L.length; i += Math.max(1, Math.floor(L.length / 90))) W.things.push({ id: T, p: [L[i].p[0], L[i].p[1] + (o.h || 6) * .6 * L[i].s[1], L[i].p[2]], r: (o.h || 6) * .5, far: Math.min(260, 60 + (o.h || 6) * 6) });
     };
     const rimPt = (t, f, R) => { const r = W.edge(0, t) + 12 + 1500 * f * f, x = C(t) * r, z = S(t) * r; if (W.riverD(r, t) < 24 || (W.inTown(0, t) && r < W.edge(0, t) + 330)) return null; return [x, W.H(x, z), z, r]; };

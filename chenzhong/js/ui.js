@@ -13,22 +13,22 @@
     $('doc').innerHTML = `<p class="g">${W.groups[c.g]}</p><h2>${esc(c.n)}</h2><p class="w">${esc(c.what)}</p><h3>為什麼這樣設計</h3><ol>${c.why.map(x => `<li>${esc(x)}</li>`).join('')}</ol>${c.fact ? `<h3>依據</h3><p>${esc(c.fact)}</p>` : ''}${c.rej ? `<h3>沒有選的方案</h3><p>${esc(c.rej)}</p>` : ''}${(c.from || []).length ? `<h3>由此推導而來</h3><p class="l">${c.from.map(find).filter(Boolean).map(link).join('')}</p>` : '<h3>由此推導而來</h3><p>沒有。這是世界的根。</p>'}${kids.length ? `<h3>它又導致了</h3><p class="l">${kids.map(link).join('')}</p>` : ''}${c.lv != null ? `<p><button class="go" data-lv="${c.lv}">前往這一階</button></p>` : ''}`;
     $('book').classList.add('one'); open_(true); $('doc').scrollTop = 0;
   };
-  let sayWhy, sayMore, sayFolk;
-  W.say = (who, ages, line, why, more, folk) => { $('who').textContent = who; $('ages').textContent = ages; $('line').textContent = line; sayWhy = why; sayMore = more; sayFolk = folk; $('more').hidden = !more; $('whofolk').hidden = !folk; $('say').classList.add('on'); };
+  let sayTour, sayWhy, sayMore, sayFolk;
+  W.say = (who, ages, line, why, more, folk, mt) => { $('more').textContent = mt || '再聊'; $('whysay').textContent = folk ? '為什麼這樣說' : '設計理由'; $('bye').textContent = folk ? '告辭' : '離開導覽'; sayTour = !folk; $('who').textContent = who; $('ages').textContent = ages; $('line').textContent = line; sayWhy = why; sayMore = more; sayFolk = folk; $('more').hidden = !more; $('whofolk').hidden = !folk; $('say').classList.add('on'); };
   W.unsay = () => $('say').classList.remove('on');
   const list = () => { $('tabs').innerHTML = Object.entries(W.groups).filter(([k]) => W.codex.some(c => c.g === k)).map(([k, n]) => `<button data-g="${k}" aria-pressed="${k === group}">${n}</button>`).join(''); $('items').innerHTML = W.codex.filter(c => c.g === group).map(c => `<button data-go="${c.id}"><b>${esc(c.n)}</b><span>${esc(c.what)}</span></button>`).join(''); $('count').textContent = `${W.codex.length} 則設計，讀過 ${W.codex.filter(c => seen.has(c.id)).length} 則`; };
   const open_ = v => { $('book').classList.toggle('on', v); document.body.classList.toggle('reading', v); if (v) { W.keys = {}; try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { } } };
   W.book = () => { if ($('book').classList.contains('on') && !$('book').classList.contains('one')) return open_(false); $('book').classList.remove('one'); list(); open_(true); };
-  W.sit = v => { W.me.sit = v ? 1 : 0; W.time.warp = v ? 40 : 1; $('sit').setAttribute('aria-pressed', !!v); if (v) W.toast('靜坐中，你的時間以 40 倍流過。移動即可起身。'); };
+  W.sit = v => { W.me.sit = v ? 1 : 0; W.time.warp = v ? 40 : 1; W.sitT = 0; $('sit').setAttribute('aria-pressed', !!v); if (v) W.toast('靜坐中，時間會越流越快。坐得夠久再回到緣上，城會換過一代。移動即可起身。'); };
   const ago = s => { const d = s / W.DAY; if (d < 1) return `${Math.floor(d * 24)} 時`; if (d < W.YEAR) return `${num(+(d < 10 ? d.toFixed(1) : Math.floor(d)))} 日`; const y = Math.floor(d / W.YEAR); return `${num(y)} 年 ${Math.floor(d % W.YEAR)} 日`; };
   const act = {
     walk: () => { if (W.tripping()) return; W.setWalk(!W.me.walk); W.toast(W.me.walk ? '落地行走。空白鍵跳躍。' : '漂浮。空白鍵上升，C 下降。', 2.5); },
     sit: () => W.sit(!W.me.sit), bookb: () => W.book(), light: () => { W.me.lamp ^= 1; $('light').setAttribute('aria-pressed', !!W.me.lamp); },
     snd: () => { W.audio.on ? W.audio.stop() : W.audio.start(); $('snd').setAttribute('aria-pressed', W.audio.on); $('snd').textContent = W.audio.on ? '聲音開' : '聲音關'; }
-    , more: () => sayMore && sayMore(), whysay: () => { W.unsay(); W.card(sayWhy); }, whofolk: () => { W.unsay(); W.card(sayFolk); }, bye: () => W.unsay()
+    , more: () => sayMore && sayMore(), whysay: () => { if (!sayTour) W.unsay(); W.card(sayWhy); }, whofolk: () => { W.unsay(); W.card(sayFolk); }, bye: () => sayTour ? W.tourEnd() : W.unsay(), tourb: () => W.tour(0), drop: () => W.drop(), watch: () => W.follow()
   }; W.act = act;
   W.onMode = w => { $('walk').textContent = w ? '改為漂浮' : '改為行走'; };
-  W.onKey = k => { if (k === 'Escape') { open_(false); W.unsay(); return; } if (k === 'KeyK' || k === 'Tab') return W.book(); if ($('book').classList.contains('on')) return; if (k === 'KeyF') act.walk(); if (k === 'KeyR') act.sit(); if (k === 'KeyL') act.light(); if (k === 'KeyM') act.snd(); if (k === 'KeyE') W.look(); if (/^Digit\d$/.test(k)) W.goLevel(+k[5]); W.onKey2 && W.onKey2(k); };
+  W.onKey = k => { if (k === 'Escape') { open_(false); W.unsay(); return; } if (k === 'KeyK' || k === 'Tab') return W.book(); if ($('book').classList.contains('on')) return; if (k === 'KeyF') act.walk(); if (k === 'KeyR') act.sit(); if (k === 'KeyL') act.light(); if (k === 'KeyQ') W.drop(); if (k === 'KeyG') W.follow(); if (k === 'KeyT') W.tour(0); if (k === 'KeyM') act.snd(); if (k === 'KeyE') W.look(); if (/^Digit\d$/.test(k)) W.goLevel(+k[5]); W.onKey2 && W.onKey2(k); };
   W.goLevel = n => { open_(false); W.unsay(); W.travel(Object.assign({ done: () => { W.toast(`第 ${n} 階・${W.names[n]}　此處 1 日等於緣上 ${num(2 ** n)} 日`); } }, W.view(n))); };
   W.look = () => { if (near) { near.act && near.act() !== undefined || W.card(near.id); } else W.card(W.codex.find(c => c.lv === W.clamp(Math.round(W.levelOf(W.me.p.y)), 0, 9)).id); };
   const v = new THREE.Vector3(), F = new THREE.Vector3(); let pickT = 0, uiT = 0, lastLv = -1;
@@ -39,6 +39,7 @@
   };
   W.onTap = (x, y) => { const t = pick(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, true); if (t) { near = t; W.look(); } };
   W.uiFrame = (dt, L) => {
+    if (W.me.sit) { W.sitT += dt; W.time.warp = Math.min(1200, 40 * Math.pow(1.16, Math.max(0, W.sitT - 4))); }
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('on');
     if ((pickT -= dt) < 0) { pickT = .12; const t = W.started && !W.tripping() ? pick() : null; if (t !== near) { near = t; const e = $('near'); if (t) { e.textContent = (t.verb || '問這是什麼') + '：' + (typeof t.n === 'function' ? t.n() : t.n || find(t.id).n); e.classList.add('on'); } else e.classList.remove('on'); } }
     $('mark').style.top = W.clamp((L + .35) / 9.7, 0, 1) * 100 + '%';

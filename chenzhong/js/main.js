@@ -30,7 +30,7 @@
       const ta = Math.atan2(q.a.z, q.a.x), tb = Math.atan2(q.b.z, q.b.x); let dt_ = Math.atan2(Math.sin(tb - ta), Math.cos(tb - ta));
       const ra = Math.hypot(q.a.x, q.a.z), rb = Math.hypot(q.b.x, q.b.z), y = W.lerp(q.a.y, q.b.y, e), big = Math.abs(q.a.y - q.b.y) > 60 || Math.abs(dt_) * ra > 300;
       // 大幅移動時先離開崖壁，沿虛空走
-      const inner = Math.min(ra, rb, 560), rr = big ? W.lerp(W.lerp(ra, rb, e), inner, Math.sin(Math.PI * e) ** .7) : W.lerp(ra, rb, e), th = ta + dt_ * e;
+      const inner = Math.min(ra, rb, 560), rr = big ? W.lerp(W.lerp(ra, rb, e), inner, Math.max(0, Math.sin(Math.PI * e)) ** .7) : W.lerp(ra, rb, e), th = ta + dt_ * e;
       P.p.set(Math.cos(th) * rr, y, Math.sin(th) * rr); if (rr > 60) P.p.y = Math.max(P.p.y, W.H(P.p.x, P.p.z) + 3); P.v.copy(P.p).sub(old).divideScalar(Math.max(dt, .001));
       P.yaw = q.y0 + q.dy * e; P.pitch = W.lerp(q.p0, q.p1, e); if (s >= 1) { const d = trip.done; trip = null; P.v.set(0, 0, 0); d && d(); } return;
     }
@@ -65,12 +65,12 @@
     for (let i = 0; i < steps.length; i++) { msg.textContent = steps[i][0]; bar.style.width = (i / steps.length * 100) + '%'; await new Promise(r => setTimeout(r, 16)); try { steps[i][1](scene); } catch (e) { console.error('build', steps[i][0], e); } }
     bar.style.width = '100%'; msg.textContent = '對準母鐘的音高'; await new Promise(r => setTimeout(r, 16));
     W.place(0); W.initUI(); const s = W.saved; if (s && s.p) { P.p.fromArray(s.p); P.yaw = s.yaw; P.pitch = s.pitch; W.time.tau = s.tau; W.time.body = s.body; W.time.rimSpent = s.rim; W.setWalk(!!s.walk); }
-    lastBell = Math.floor(W.time.tau / W.DAY - .335); document.body.classList.add('ready'); loop(performance.now());
+    lastBell = Math.floor(W.time.tau / W.DAY - .405); document.body.classList.add('ready'); loop(performance.now());
   };
   let last = 0, acc = 0, frames = 0, lodT = 0; const e = new THREE.Euler(0, 0, 0, 'YXZ');
   const step = W.step = dt => {
-    move(dt); const L = W.levelOf(P.p.y), ld = W.tick(dt, L), T = W.time;
-    const bc = Math.floor(T.tau / W.DAY - .335); if (bc > lastBell) { lastBell = bc; const now = performance.now(); if (!W._lb || now - W._lb > 420) { W._lb = now; W.ringBell(1); } }
+    move(dt); const L = W.lerp(W.levelOf(P.p.y), W.FLAT.L, W.flatMask(P.p.x, P.p.y, P.p.z)), ld = W.tick(dt, L), T = W.time;
+    const bc = Math.floor(T.tau / W.DAY - .405); if (bc > lastBell) { lastBell = bc; const now = performance.now(); if (!W._lb || now - W._lb > 420) { W._lb = now; W.ringBell(1); } }
     W.bellR += dt * 170; shake *= Math.exp(-dt * 1.6);
     W.cordU.value = (T.tau / 60 * Math.PI * 2) % (Math.PI * 200);
     // 太陽：本地一日短於約 20 秒時，太陽融成一圈平均的光

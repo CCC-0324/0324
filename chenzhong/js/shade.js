@@ -28,6 +28,7 @@
 precision highp float; precision highp int;
 #define STEP 240.0
 uniform vec3 uCam; uniform float uCamL; uniform vec3 uMist[10]; uniform float uDens[10];
+float flatM(vec3 p){ float d=atan(p.z,p.x)-5.74; d=abs(atan(sin(d),cos(d))); return (1.0-smoothstep(.122,.17,d))*smoothstep(-545.0,-605.0,p.y)*smoothstep(-1085.0,-1025.0,p.y)*smoothstep(620.0,760.0,length(p.xz)); } // 平崖
 float lvl(float y){ return clamp(-y/STEP,-1.0,9.0); }
 #define PICK(A,L) mix(A[int(clamp(L,0.0,8.0))],A[int(clamp(L,0.0,8.0))+1],clamp(L-floor(clamp(L,0.0,8.0)),0.0,1.0))
 float h31(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
@@ -65,7 +66,7 @@ vec3 lightAt(vec3 wp,vec3 N,float ao,out float rim){
 vec3 finish(vec3 col,float irK,float uvK,vec3 wp){
  float L=lvl(wp.y),Lp=max(L,0.0); float lum=dot(col,vec3(.4,.4,.2));
  float ir=(lum*.6+max(col.r,max(col.g,col.b))*.5)*irK*PICK(uIR,Lp); float uv=(col.b*.5+lum*.4)*uvK*PICK(uUV,Lp)*1.4;
- float d=uCamL-L; vec3 o=octave(col,ir,uv,d*smoothstep(0.0,.55,abs(d))); // 眼睛的白平衡會抵消小幅偏移
+ float fm=flatM(wp); col=mix(col,vec3(lum)*vec3(1.02,1.0,.97),fm*.92); float d=mix(uCamL-L,uCamL-3.4,fm); d*=1.0-fm*.6; vec3 o=octave(col,ir,uv,d*smoothstep(0.0,.55,abs(d))); // 眼睛的白平衡會抵消小幅偏移
  // 高處四階以上：岩壁自身的體溫被升頻到可見光，剩下極淡的暖環
  float th=smoothstep(3.1,4.1,d)*(1.0-smoothstep(4.6,6.0,d)); o+=mix(vec3(.32,.09,.03),vec3(.2,.24,.4),smoothstep(3.6,5.0,d))*th*.5;
  return mistOver(o,wp); }`,

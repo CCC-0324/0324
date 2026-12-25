@@ -32,7 +32,7 @@ window.W = window.W || {};
   // 每 1/4 階保存一個時鐘（雙精度累積、取餘數後送進著色器），避免大數精度崩壞。
   W.NCLOCK = 44;                    // 索引 0 = 階 −1，每格 1/4 階，到階 9.75
   W.clockIdx = L => W.clamp(Math.round((L + 1) * 4), 0, W.NCLOCK - 1);
-  W.time = { tau: W.DAY * .325, year0: 4096, warp: 1, body: 0, rimSpent: 0 };
+  W.time = { tau: W.DAY * .395, year0: 4096, warp: 1, body: 0, rimSpent: 0 };
   W.clocks = new Float32Array(W.NCLOCK);
   W.tick = (dt, camL) => {
     const T = W.time, k = Math.pow(2, camL), d = dt * T.warp;
@@ -49,7 +49,8 @@ window.W = window.W || {};
   W.dayAt = L => {
     const w = 2 * Math.PI / (W.DAY * Math.pow(2, -L)), c = 70, ph = W.time.tau / W.DAY * 2 * Math.PI - Math.PI / 2;
     const f = n => Math.sin(n * ph - Math.atan(n * w * c)) / Math.sqrt(1 + n * n * w * w * c * c);
-    return W.clamp(.52 + .56 * f(1) + .1 * f(3), 0, 1);
+    const real = W.DAY * Math.pow(2, -Math.max(0, W.U ? W.U.uCamL.value : 0)) / W.time.warp, damp = W.ss(2.5, 10, real); // 你感受到的一日短於幾秒時改用平均亮度，避免閃爍
+    return W.clamp(.52 + (.56 * f(1) + .1 * f(3)) * damp, 0, 1);
   };
 
   // ---- 每階的色盤 ----

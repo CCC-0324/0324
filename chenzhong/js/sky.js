@@ -62,7 +62,7 @@ void main(){ vec3 d=normalize(vD); float cl=max(uCamL-.35,0.0)*1.12; float k=exp
 
   // 主索：波沿索而下，頻率（緣時）不變、波速每階減半 → 波長每階減半
   W.buildCord = () => {
-    const TOP = 130, BOT = -2112, R = 5, K = 240 / (900 * Math.LN2) * Math.PI * 2, P = [], C = [], A = [], N = [], I = []; let y = TOP, i = 0;
+    const TOP = 130, BOT = -2136, R = 5, K = 240 / (900 * Math.LN2) * Math.PI * 2, P = [], C = [], A = [], N = [], I = []; let y = TOP, i = 0;
     while (y > BOT) { const L = Math.max(-y / 240, 0), dy = Math.max(1.6, 14 * Math.pow(2, -L * .6)); for (let k = 0; k <= 9; k++) { const a = k / 9 * Math.PI * 2; P.push(Math.cos(a) * R, y, Math.sin(a) * R); N.push(Math.cos(a), 0, Math.sin(a)); C.push(...W.col('d8b98e')); A.push(0, 0, 1, a); } if (y - dy > BOT) for (let k = 0; k < 9; k++) { const b = i * 10 + k; I.push(b, b + 1, b + 10, b + 1, b + 11, b + 10); } y -= dy; i++; }
     const g = new THREE.BufferGeometry(), F = THREE.Float32BufferAttribute; g.setAttribute('position', new F(P, 3)); g.setAttribute('normal', new F(N, 3)); g.setAttribute('color', new F(C, 3)); g.setAttribute('aux', new F(A, 4)); g.setIndex(I);
     W.cordU = { value: 0 }; W.cordK = K;

@@ -51,7 +51,7 @@
   };
   // 依階與扇區切塊，讓遠處可以被剔除
   W.scatter = (parent, geo, mat, list, o = {}) => {
-    const map = new Map(); for (const d of list) { const k = Math.round(-d.p[1] / 240) * 8 + Math.floor((Math.atan2(d.p[2], d.p[0]) / Math.PI + 1) * 3.999); (map.get(k) || map.set(k, []).get(k)).push(d); }
-    const out = []; for (const l of map.values()) { const m = W.instances(geo, mat, l, o); m.userData.far = o.far || 1e9; parent.add(m); out.push(m); (W.lod = W.lod || []).push(m); } return out;
+    const map = new Map(), sec = (o.far || 1e9) < 600 ? 36 : (o.far || 1e9) < 1e4 ? 14 : 8; for (const d of list) { const k = Math.round(-d.p[1] / 240) * 64 + Math.floor((Math.atan2(d.p[2], d.p[0]) / Math.PI + 1) * sec * .4999); (map.get(k) || map.set(k, []).get(k)).push(d); }
+    const out = []; const rs = W.rng(9); for (const l of map.values()) { if ((o.far || 1e9) < 600 && !o.keep) for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rs() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } const m = W.instances(geo, mat, l, o); m.userData.far = o.far || 1e9; m.userData.full = (o.far || 1e9) < 600 && !o.keep ? l.length : 0; parent.add(m); out.push(m); (W.lod = W.lod || []).push(m); } return out;
   };
 }

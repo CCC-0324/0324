@@ -85,7 +85,7 @@
     U.uLamp.value += ((P.lamp ? 1 : 0) - U.uLamp.value) * Math.min(1, dt * 5);
     W.sea.uniforms.uRip.value = W.bellR;
     for (const s of W.systems) s(ld, T.tau, L, dt);
-    if ((lodT -= dt) < 0 || lodP.distanceToSquared(cam.position) > 400) { lodT = .3; lodP.copy(cam.position); for (const m of W.lod || []) { const c = m.boundingSphere; m.visible = c.center.distanceTo(cam.position) - c.radius < m.userData.far; } }
+    if ((lodT -= dt) < 0 || lodP.distanceToSquared(cam.position) > 400) { lodT = .3; lodP.copy(cam.position); for (const m of W.lod || []) { const c = m.boundingSphere; const d = c.center.distanceTo(cam.position) - c.radius, u = m.userData; m.visible = d < u.far; if (u.full) m.count = Math.ceil(u.full * (1 - .7 * W.ss(.25, 1, d / u.far))); } }
     W.uiFrame && W.uiFrame(dt, L); W.audio.frame(L, P.v.length(), dt);
   };
   const loop = t => {

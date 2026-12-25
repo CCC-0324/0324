@@ -98,6 +98,7 @@ void main(){ vec3 p=position,n=normal; vC=color; vA=aux; vO=position; float ph=a
 varying vec3 vW,vN,vC; varying vec4 vA; varying vec3 vO; uniform float uClock[${W.NCLOCK}];
 ${o.fpre || ''}
 void main(){ vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 alb=vC; float em=vA.x,alpha=1.0,ao=1.0;
+ { float D=length(uCam-vW); float m=1.0-smoothstep(25.0,160.0,D); if(m>0.0){ float q=vn(vO*2.3+vA.w*17.0)*.6+vn(vO*8.7)*.4; alb*=mix(1.0,.66+.68*q,m); N=normalize(N+(q-.5)*.5*m*vec3(1.0,.4,-1.0)); } }
  ${o.frag || ''}
  float rim; vec3 li=lightAt(vW,N,ao,rim); vec3 c=alb*li; c+=PICK(uAmb,max(lvl(vW.y),0.0))*rim*.10; c+=alb*em;
  gl_FragColor=vec4(finish(c,vA.z,1.0+em*.3,vW),alpha); }`, Object.assign({ side: o.side ?? THREE.FrontSide }, o.p || {}));

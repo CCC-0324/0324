@@ -31,7 +31,7 @@ window.W = window.W || {};
   // 每 1/4 階保存一個時鐘（雙精度累積、取餘數後送進著色器），避免大數精度崩壞。
   W.NCLOCK = 44;                    // 索引 0 = 階 −1，每格 1/4 階，到階 9.75
   W.clockIdx = L => W.clamp(Math.round((L + 1) * 4), 0, W.NCLOCK - 1);
-  W.time = { tau: W.DAY * .30, year0: 4096, warp: 1, body: 0, rimSpent: 0 };
+  W.time = { tau: W.DAY * .325, year0: 4096, warp: 1, body: 0, rimSpent: 0 };
   W.clocks = new Float32Array(W.NCLOCK);
   W.tick = (dt, camL) => {
     const T = W.time, k = Math.pow(2, camL), d = dt * T.warp;
@@ -59,12 +59,12 @@ window.W = window.W || {};
   const P = (a, m) => a.map(h => c(h).map(v => v * m));
   W.pal = {
     //        0緣        1晝階      2青階      3紡霧      4懸城      5落雨      6積塵      7長眠      8燈野      9靜海
-    mist: P(['b5654c', 'bcdcd6', '94bdf2', 'b09cf0', '4fc9cd', '2f9c80', '9f82e6', 'e8bd78', '3f51b8', 'cfe6f2'], 1),
-    amb: P(['c98a78', 'c3dbe2', 'a3c4ff', 'b3b4ff', '7ce6e2', '63c9a4', 'b49cff', 'ffdca4', '6678e0', 'dcefff'], .95),
+    mist: P(['b5654c', 'aed3e4', '94bdf2', 'b09cf0', '4fc9cd', '2f9c80', '9f82e6', 'e8bd78', '3f51b8', 'cfe6f2'], 1),
+    amb: P(['c98a78', 'a9d3f0', 'a3c4ff', 'b3b4ff', '7ce6e2', '63c9a4', 'b49cff', 'ffdca4', '6678e0', 'dcefff'], .95),
     ground: P(['5a2f2a', '6b6a4a', '5a6a8a', '6a5590', '2f6f78', '1f5a4a', '58408f', '8a6236', '242c70', '7f9bb0'], .55),
     sun: [[1.9, .74, .36], [1.75, 1.45, 1.05], [.75, .95, 1.6], [.18, .2, .5], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
     rock: P(['c9a58c', 'b3a287', '8b93a6', '9a8bb0', '6f98a0', '4f6f68', 'b9aed0', 'c7ab84', '5b5f8c', 'dfe3e6'], .62),
-    floor: P(['4a2024', '4f6d2c', 'a5552c', '7a4d86', '1f7f7a', '1d5b3f', 'd8d2ea', 'd9b06a', '2e3568', 'eef0ee'], .8),
+    floor: P(['4a2024', '4f6d2c', 'a5552c', '7a4d86', '1f7f7a', '1d5b3f', 'd8d2ea', 'd9b06a', '59639c', 'eef0ee'], .8),
     uv: [.05, .5, .9, .5, .35, .3, .5, .3, .4, .5],
     ir: [1.5, 1.1, .8, .7, .6, .6, .7, .9, .6, .7],
     dens: [.00007, .00016, .00024, .00040, .00048, .00056, .00050, .00044, .00050, .00036]

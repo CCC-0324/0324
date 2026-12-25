@@ -16,7 +16,7 @@
   const P = W.me = { p: new V(), v: new V(), yaw: 0, pitch: 0, walk: false, ground: false, eye: 1.7, sit: 0, lamp: 0 };
   W.keys = {}; W.joy = [0, 0]; W.lift = 0;
   // 觀點：懸在虛空邊緣，沿著崖面斜看，讓崖、台、對岸同時入鏡
-  W.va = [.55, 1.9, 3.1, 4.3, 5.5, .2, 1.5, 2.8, 4.1, 5.2]; W.vo = {};
+  W.vo = {};
   W.view = n => { const o = Object.assign({ a: W.va[n], f: n === 0 ? .1 : n === 9 ? .1 : .12, h: n === 0 ? 34 : n === 9 ? 22 : 34, turn: .95, pitch: -.10 }, W.vo[n]); const q = W.floorPoint(n, o.a, o.f); return { p: [q[0], Math.max(q[1], W.SEA) + o.h, q[2]], yaw: Math.atan2(q[0], q[2]) + o.turn, pitch: o.pitch }; };
   W.place = (n) => { const v = W.view(n); P.p.set(...v.p); P.yaw = v.yaw; P.pitch = v.pitch; P.v.set(0, 0, 0); };
   let trip = null;

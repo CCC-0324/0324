@@ -23,11 +23,20 @@
   const invF = u => { u = W.clamp(u, 0, 1) * 64; const i = Math.min(63, Math.floor(u)); return W.lerp(invT[i], invT[i + 1], u - i); };
 
   // 螺道：每階一條沿崖下行的階梯，弧長約 640 公尺
-  W.ramp = n => ({ a: (n * 2.399) % (Math.PI * 2), span: 640 / (1700 - 130 * n) });
+  const RA = [1.17, 2.52, 3.72, 4.92, 6.15, 1.15, 2.5, 3.72, 4.9];
+  W.ramp = n => ({ a: RA[n], span: 640 / (1700 - 130 * n) });
   const ramps = Array.from({ length: 9 }, (_, n) => W.ramp(n));
   W.rampPoint = (n, u) => { const R = ramps[n], t = R.a + R.span * u, r = W.edge(n, t) - CW * invF(u); return [Math.cos(t) * r, -240 * n - 240 * u, Math.sin(t) * r]; };
 
   const TAU = Math.PI * 2;
+  // 五條河：從山脈流過平原，逐階跌落到靜海
+  W.rivers = [1.02, 2.42, 3.62, 4.82, 6.05];
+  W.riverT = (k, r) => W.rivers[k] + .018 * Math.sin(r * .021 + k * 2) + .012 * Math.sin(r * .0067 + k);
+  W.riverW = r => 11 + 15 * ss(1700, 1050, r);
+  W.riverD = (r, t) => { let d = 1e9; for (let k = 0; k < 5; k++) { let q = t - W.riverT(k, r); q = Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) * r; if (q < d) d = q; } return d; };
+  // 聚落範圍（起訖角）
+  W.va = [.55, 1.9, 3.1, 4.3, 5.5, .2, 1.5, 2.8, 4.1, 5.2];
+  W.inTown = (n, t) => { let q = t - W.va[n]; q = Math.atan2(Math.sin(q), Math.cos(q)); return q > .03 && q < .4 && n !== 4 && n !== 9; };
   W.H = (x, z) => {
     const r = Math.hypot(x, z), t = Math.atan2(z, x), E8 = W.edge(8, t);
     if (r < E8 - CW) {                               // 第九階：靜海的盆地與初城之島
@@ -59,10 +68,11 @@
       const amp = m === 2 || m === 3 ? 7 : m === 6 ? 7 : 5;
       let f = amp * W.fbm(x * .013, z * .013, m * 2.3, 3) + 1.1 * W.noise(x * .07, z * .07, m);
       if (m === 2 || m === 3) { const q = 1.6, g = f / q, fl = Math.floor(g); f = q * (fl + ss(.72, 1, g - fl)); } // 梯田
-      const talus = 13 * Math.pow(1 - W.clamp(d / 34, 0, 1), 2) * (.6 + .5 * W.noise(x * .03, z * .03, m + 9));
+      const rq = W.riverD(r, t), talus = ss(W.riverW(r), W.riverW(r) * 2.6, rq) * 13 * Math.pow(1 - W.clamp(d / 34, 0, 1), 2) * (.6 + .5 * W.noise(x * .03, z * .03, m + 9));
       y = -240 * m + (f + talus) * ss(0, 6, d);
       if (m < 9) y = W.lerp(-240 * m, y, ss(0, 14, r - W.edge(m, t)));
     }
+    if ((x01 <= 0 && r < 3300) || x01 >= 1) { const w = W.riverW(r), q = W.riverD(r, t); if (q < w * 1.6) y -= 3 * (1 - ss(w * .55, w * 1.5, q)); }
     return y;
   };
   W.floorPoint = (n, t, f) => {                       // 第 n 階平台上，角度 t、寬度比例 f（0 內緣→1 崖腳）

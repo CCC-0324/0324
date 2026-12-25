@@ -3,7 +3,7 @@
   const W = window.W, Geo = W.Geo, C = Math.cos, S = Math.sin, TAU = Math.PI * 2, HP = Math.PI / 2, LAMP = 'ffb060'; W.builders = W.builders || []; W.posts = W.posts || []; W.late = [];
   const mesh = (g, scene, side) => { const m = new THREE.Mesh(g.build(), W.mat(side ? { side: THREE.DoubleSide } : {})); m.matrixAutoUpdate = false; scene.add(m); return m; };
   // 不屬於當地的人（籠客、訴訟雙方）：借用該族的身體，自己擺位置
-  const actor = (scene, folk, o) => { const F = W.folk[folk], im = W.instances(F.im.geometry, W.bodyMat(), [{ p: o.p || [0, -9999, 0], ry: o.ry || 0, s: 1.06, c: W.col(F.col[o.c || 0]).map(v => v * 1.1), k: 0, ph: o.ph || .3, u: 0, v: o.pose || 0 }], { nocull: true }); scene.add(im); return im; };
+  const actor = W.actor = (scene, folk, o) => { const F = W.folk[folk], im = W.instances(F.im.geometry, W.bodyMat(), [{ p: o.p || [0, -9999, 0], ry: o.ry || 0, s: 1.06, c: W.col(F.col[o.c || 0]).map(v => v * 1.1), k: 0, ph: o.ph || .3, u: 0, v: o.pose || 0 }], { nocull: true }); scene.add(im); return im; };
 
   // ---- 一、搭索籠 ----
   const down = [

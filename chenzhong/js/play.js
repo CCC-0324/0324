@@ -64,7 +64,7 @@
     ['第 9 階・初城', '四千年前的傳說，在這裡是第八年的露營。', 'tent', () => look([C(5.2) * 185, W.SEA + 40, S(5.2) * 185], [0, -2100, 0])]
   ]; W.stops = stops;
   let si = -1; W.tour = i => { si = i ?? si + 1; if (si >= stops.length) { W.tourEnd(); return; } const [n, t, why, v] = stops[si]; $('book').classList.remove('on'); document.body.classList.remove('reading'); W.travel(v(), si === 0 ? 4 : 8); W.say(n, `${si + 1} / ${stops.length}`, t, why, () => W.tour(), null, si === stops.length - 1 ? '結束導覽' : '下一站'); };
-  W.tourEnd = () => { si = -1; W.unsay(); W.toast('導覽結束。每座廳堂門外都有信架，你可以替人送一封信。', 7); };
+  W.tourEnd = () => { si = -1; W.unsay(); W.toast('導覽結束。每座廳堂門外都有信架，你可以替人送一封信。想認識一個人，去緣市的未完工坊門口找朵芮。', 7); };
 
   // ---- 歷史 ----
   const H = (id, n, what, why, from = ['sink']) => W.C(id, 'hist', n, { from, what, why });

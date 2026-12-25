@@ -42,20 +42,21 @@
         const home = pick(), m = 2 + Math.floor(R() * 3); for (let k = 0; k < m; k++) { let p = pick(); for (let q = 0; q < 12 && Math.hypot(p[0] - home[0], p[2] - home[2]) > 75; q++) p = pick(); st.push(p); } st.push(home);
         // 行程：走 → 停留（工作、坐、交談）→ 走
         const legs = []; let t = 0; const sp_ = 1.1 + R() * .7; for (let k = 0; k < st.length; k++) { const a = st[k], b = st[(k + 1) % st.length]; let d = Math.hypot(a[0] - b[0], a[2] - b[2]); if (n === 4) { const r = Math.hypot(a[0], a[2]); let q = Math.atan2(b[2], b[0]) - Math.atan2(a[2], a[0]); d = Math.abs(Math.atan2(S(q), C(q))) * r; } const w = Math.max(.1, d / sp_), stay = 8 + R() * 34; legs.push({ a, b, t, w, stay, pose: [1, 2, 3, 3, 0][Math.floor(R() * 5)], d, face: R() * TAU }); t += w + stay; }
-        W.agents.push({ n, i, legs, T: t, off: R() * t, p: [0, -9999, 0], h: 0, age: 14 + Math.floor(R() * 40), id: W.agents.length, idx: list.length, sp: sp_ }); list.push({ p: [0, -9999, 0], c: W.col(F.col[Math.floor(R() * F.col.length)]).map(v => v * 1.1), ph: R() });
+        const kid = n < 9 && R() < .16; W.agents.push({ kid, n, i, legs, T: t, off: R() * t, p: [0, -9999, 0], h: 0, age: kid ? 5 + Math.floor(R() * 6) : 14 + Math.floor(R() * 40), id: W.agents.length, idx: list.length, sp: sp_ }); list.push({ p: [0, -9999, 0], c: W.col(F.col[Math.floor(R() * F.col.length)]).map(v => v * 1.1), ph: R() });
       }
       for (const h of W.halls || []) if (h.n === n) for (const q of h.ppl) { W.agents.push({ n, i: list.length, fix: q, p: q.p.slice(), h: q.face, age: 14 + Math.floor(R() * 40), id: W.agents.length, idx: list.length, sp: 1, off: 0, T: 1 }); list.push({ p: q.p, c: W.col(F.col[Math.floor(R() * F.col.length)]).map(v => v * 1.1), ph: R() }); }
       const im = W.instances(body(crests[F.cr], F.ck), W.bodyMat(), list, { nocull: true }); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.userData.folk = n; scene.add(im); F.im = im;
     }
+    const turn = (h, x, z, L) => { const u = (performance.now() - (W.bellAt || -1e9)) / 1000, k = L < 6.5 ? W.ss(0, 1.1, u) * W.ss(8, 6.5, u) : 0; if (!k) return h; const t = Math.atan2(-x, -z) - h; return h + Math.atan2(S(t), C(t)) * k; };
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), O = new THREE.Vector3();
     W.systems.push((ld, tau, L) => {
       const cam = W.cam.position; for (let n = 0; n < 10; n++) { const im = W.folk[n].im, dy = Math.abs(cam.y + 240 * n); im.visible = dy < 330 && W.time.warp < 90; if (!im.visible) continue; const lt = W.localTime(n), A = im.geometry.attributes.iA; let dirty = 0;
-        for (const g of W.agents) { if (g.n !== n) continue; if (g.fix) { const q = g.fix, s = 1.02 + .12 * ((g.id * .37) % 1); g.h = g.talk ? Math.atan2(cam.x - q.p[0], cam.z - q.p[2]) : q.face; g.pose = q.pose; im.setMatrixAt(g.idx, M.compose(P.set(...q.p), Q.setFromAxisAngle(Y, g.h), O.set(s, s, s))); A.setXYZW(g.idx, 0, (g.id * .618) % 1, 0, q.pose); dirty = 1; continue; } const t = (lt + g.off) % g.T; let k = g.legs.length - 1; while (k > 0 && g.legs[k].t > t) k--; const q = g.legs[k], u = t - q.t, mv = u < q.w, f = mv ? u / q.w : 1; let x, z, y;
+        for (const g of W.agents) { if (g.n !== n) continue; if (g.fix) { const q = g.fix, s = 1.02 + .12 * ((g.id * .37) % 1); g.h = g.talk ? Math.atan2(cam.x - q.p[0], cam.z - q.p[2]) : turn(q.face, q.p[0], q.p[2], L); g.pose = q.pose; im.setMatrixAt(g.idx, M.compose(P.set(...q.p), Q.setFromAxisAngle(Y, g.h), O.set(s, s, s))); A.setXYZW(g.idx, 0, (g.id * .618) % 1, 0, q.pose); dirty = 1; continue; } const t = (lt + g.off) % g.T; let k = g.legs.length - 1; while (k > 0 && g.legs[k].t > t) k--; const q = g.legs[k], u = t - q.t, mv = u < q.w, f = mv ? u / q.w : 1; let x, z, y;
           if (n === 4 || n === 9) { const ra = Math.hypot(q.a[0], q.a[2]), rb = Math.hypot(q.b[0], q.b[2]), ta = Math.atan2(q.a[2], q.a[0]); let d = Math.atan2(q.b[2], q.b[0]) - ta; d = Math.atan2(S(d), C(d)); const tt = ta + d * f, r = W.lerp(ra, rb, f); x = C(tt) * r; z = S(tt) * r; if (mv) g.h = Math.atan2(-S(tt) * d * r + C(tt) * (rb - ra), C(tt) * d * r + S(tt) * (rb - ra)); } else { x = W.lerp(q.a[0], q.b[0], f); z = W.lerp(q.a[2], q.b[2], f); if (mv) g.h = Math.atan2(q.b[0] - q.a[0], q.b[2] - q.a[2]); }
-          y = n === 4 ? q.a[1] : W.H(x, z); if (!mv) { const near = Math.hypot(cam.x - x, cam.z - z) < 9 && Math.abs(cam.y - y) < 6; g.h = near || g.talk ? Math.atan2(cam.x - x, cam.z - z) : q.face; } g.pose = mv ? 0 : q.pose; g.p[0] = x; g.p[1] = y; g.p[2] = z; const s = 1.02 + .12 * ((g.id * .37) % 1); im.setMatrixAt(g.idx, M.compose(P.set(x, y, z), Q.setFromAxisAngle(Y, g.h), O.set(s, s, s))); const ea = mv ? W.ss(0, .6, u) * W.ss(0, .6, q.w - u) : 0; A.setXYZW(g.idx, ea, (g.id * .618) % 1, u * g.sp * 3.1 % (TAU * 100), g.pose); dirty = 1; }
+          y = n === 4 ? q.a[1] : W.H(x, z); if (!mv) { const near = Math.hypot(cam.x - x, cam.z - z) < 9 && Math.abs(cam.y - y) < 6; g.h = near || g.talk ? Math.atan2(cam.x - x, cam.z - z) : q.face; if (!g.talk) g.h = turn(g.h, x, z, L); } g.pose = mv ? 0 : q.pose; g.p[0] = x; g.p[1] = y; g.p[2] = z; const s = (1.02 + .12 * ((g.id * .37) % 1)) * (g.kid ? .62 : 1); im.setMatrixAt(g.idx, M.compose(P.set(x, y, z), Q.setFromAxisAngle(Y, g.h), O.set(s, s, s))); const ea = mv ? W.ss(0, .6, u) * W.ss(0, .6, q.w - u) : 0; A.setXYZW(g.idx, ea, (g.id * .618) % 1, u * g.sp * 3.1 % (TAU * 100), g.pose); dirty = 1; }
         if (dirty) { im.instanceMatrix.needsUpdate = true; A.needsUpdate = true; } }
     });
-    for (const g of W.agents) W.things.push({ id: 'folk' + g.n, verb: '交談', n: () => W.folk[g.n].n + ' ' + W.folkName(g.id), p: () => g.p[1] < -9000 ? null : [g.p[0], g.p[1] + 1.5, g.p[2]], r: 1.3, far: 34, act: () => (W.talk(g), 1) });
+    for (const g of W.agents) W.things.push({ id: 'folk' + g.n, verb: '交談', n: () => W.folk[g.n].n + (g.kid ? '孩子 ' : ' ') + W.folkName(g.id), p: () => g.p[1] < -9000 ? null : [g.p[0], g.p[1] + 1.5, g.p[2]], r: 1.3, far: 34, act: () => (W.talk(g), 1) });
   }]);
 
   // ---- 交談 ----
@@ -73,9 +74,9 @@
     [['你是今天第四批下來的人。你們說的話又變了一點，可以再說一次嗎？慢一點。', 'l-lang'], ['他們在上面替我立了像？我？我只是負責煮飯的。', 'tent'], ['我們只打算待十年。上面的人好像已經替我們編了四千年的故事。', 'tent'], ['鐘？在這裡它像滴水聲。每滴一下，我女兒就老一天。她應該已經……我不數了。', 'l-family']]
   ];
   W.talk = g => {
-    const F = W.folk[g.n], L = T[g.n], k = (g.said = ((g.said ?? g.id) + 1)) % L.length, [say, why] = L[k], bell = Math.round(g.age * 512 * Math.pow(2, g.n)); g.talk = 1; setTimeout(() => { g.talk = 0; }, 15000);
+    const F = W.folk[g.n], L = g.kid ? W.kidTalks : T[g.n], k = (g.said = ((g.said ?? g.id) + 1)) % L.length, [say, why] = L[k], bell = Math.round(g.age * 512 * Math.pow(2, g.n)); g.talk = 1; setTimeout(() => { g.talk = 0; }, 15000);
     const base = 261.6, md = W.modes[g.n]; [0, 1, 2, 3].forEach(i => W.audio.tone && W.audio.tone(base * Math.pow(2, md[(g.id * 3 + i * 2 + k) % md.length] / 12), .06, .7, 'triangle', i * .17, .7));
-    W.say(F.n + '　' + W.folkName(g.id), `身歲 ${g.age}　鐘歲 ${bell.toLocaleString('zh-TW')} 響`, say, why, () => W.talk(g), 'folk' + g.n);
+    W.say(F.n + (g.kid ? '的孩子　' : '　') + W.folkName(g.id), `身歲 ${g.age}　鐘歲 ${bell.toLocaleString('zh-TW')} 響`, say, why, () => W.talk(g), 'folk' + g.n);
   };
 
   const f = (n, what, why, fact = '', rej = '') => W.C('folk' + n, 'folk', W.folk[n].n + (['（第 0 階）', '（第 1 階）', '（第 2 階）', '（第 3 階）', '（第 4 階）', '（第 5 階）', '（第 6 階）', '（第 7 階）', '（第 8 階）', '（第 9 階）'][n]), { from: ['f-body'], what, why, fact, rej });

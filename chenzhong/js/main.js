@@ -59,7 +59,7 @@
 
   // W.systems 每個系統：fn(dt 本地秒, tau, camL)
   let lastBell = 0, shake = 0; W.bellR = 1e9;
-  W.ringBell = v => { const L = Math.max(0, W.levelOf(P.p.y)); W.audio.bell(L, v); W.bellR = 0; shake = L < 1.2 ? 1 : .25; W.onBell && W.onBell(L); };
+  W.ringBell = v => { const L = Math.max(0, W.levelOf(P.p.y)); W.audio.bell(L, v); W.bellR = 0; W.bellAt = performance.now(); shake = L < 1.2 ? 1 : .25; W.onBell && W.onBell(L); };
 
   // ---- 建造 ----
   const steps = [['鑿開十階的淵', () => scene.add(W.terrain = W.buildTerrain(W.q))], ['點燃餘燼色的太陽', () => scene.add(W.buildSky())], ['懸上鐘冠', () => { scene.add(W.buildBell()); scene.add(W.buildCord()); }], ['注滿靜海', () => scene.add(W.buildSea())], ...(W.builders || [])];

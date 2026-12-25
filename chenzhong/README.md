@@ -17,6 +17,7 @@
 | `js/flora.js` | 各階植物與地被 |
 | `js/towns.js` | 聚落、懸城、索籠、墜燈 |
 | `js/halls.js` | 八座可進入的廳堂與室內互動 |
+| `js/letters.js` | 送信、孩子的話、鐘禮 |
 | `js/people.js` | 鐘民的身體、行程、交談 |
 | `js/society.js` | 社會制度的理由 |
 | `js/fauna.js` | 動物與獸群 |

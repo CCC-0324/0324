@@ -90,7 +90,7 @@
       for (let i = 1; i <= cl; i++) rows.push(t => W.edge(n, t) - CW * i / cl);
       if (n < 8) for (let i = 1; i <= fl; i++) { const f = i / fl, g = f < .5 ? f * f * 1.7 : 1 - (1 - f) * (1 - f) * 2.3 + (f - .5) * .15; const G = i === fl ? 1 : Math.min(.985, g); rows.push(t => W.lerp(W.edge(n, t) - CW, W.edge(n + 1, t), G)); }
     }
-    for (let i = 1; i <= 26; i++) { const f = i / 26; rows.push(t => W.lerp(W.edge(8, t) - CW, 0, Math.pow(f, .9))); }
+    const sl = q.high ? 66 : 44; for (let i = 1; i <= sl; i++) { const f = i / sl; rows.push(t => W.lerp(W.edge(8, t) - CW, 0, Math.pow(f, .9))); }
     const NR = rows.length, pos = new Float32Array(NR * (seg + 1) * 3), nor = new Float32Array(pos.length);
     for (let i = 0; i < NR; i++) for (let k = 0; k <= seg; k++) {
       const t = (k % seg) / seg * TAU, r = Math.max(.01, rows[i](t)), o = (i * (seg + 1) + k) * 3, x = Math.cos(t) * r, z = Math.sin(t) * r;

@@ -60,7 +60,7 @@ uniform vec3 uSunDir; uniform float uSunUp; uniform float uLamp; uniform vec4 uP
 // 陰影：光從哪來，圖就從哪拍。越深光越漫射，所以影子越軟、越垂直
 vec3 shN=vec3(0.0); float shade(vec3 wp,vec3 N){ if(uShOn<.5) return 1.0; if(dot(shN,shN)>.1) N=shN; vec4 q=uShM*vec4(wp+N*.22,1.0); vec3 s=q.xyz*.5+.5; vec2 e=abs(q.xy); float f=smoothstep(.98,.8,max(e.x,e.y)); if(f<=0.0||s.z>1.0||s.z<0.0) return 1.0;
  vec3 ld=normalize(vec3(uShM[0][2],uShM[1][2],uShM[2][2])); float nl=clamp(-dot(N,ld),.0,1.0),tn=.5*min(3.5,sqrt(1.0-nl*nl)/max(nl,.05));
- float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832,o=0.0; for(int i=0;i<SHTAP;i++){ float r=sqrt((float(i)+.5)/float(SHTAP)),t=a+float(i)*2.39996; o+=step(s.z-.0008-.0003*tn*2.0-r*uShR*tn,texture2D(uSh,s.xy+vec2(cos(t),sin(t))*r*uShR).r); } return mix(1.0,mix(1.0,o/float(SHTAP),smoothstep(.02,.22,nl)*.75+.25),f); }
+ float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832,o=0.0; for(int i=0;i<SHTAP;i++){ float r=sqrt((float(i)+.5)/float(SHTAP)),t=a+float(i)*2.39996; o+=step(s.z-.0008-.0003*tn*2.0-r*uShR*tn,texture2D(uSh,s.xy+vec2(cos(t),sin(t))*r*uShR).r); } return mix(1.0,mix(1.0,o/float(SHTAP),smoothstep(.06,.3,nl)*.9+.1),f); }
 vec3 sunAt(float L){ vec3 s=uSunDir; s.xz*=exp2(-max(L,0.0)); return normalize(s); } // 折射：越深，光越直
 vec3 lightAt(vec3 wp,vec3 N,float ao,out float rim){
  float L=max(lvl(wp.y),0.0); float up=N.y*.5+.5; vec3 s=sunAt(L);
@@ -108,7 +108,7 @@ ${o.fpre || ''}
 void main(){
 ${o.depth ? 'gl_FragColor=vec4(1.0); return;' : ''}
  vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 alb=vC; float em=vA.x,alpha=1.0,ao=1.0;
- { float D=length(uCam-vW); float m=1.0-smoothstep(25.0,160.0,D); if(m>0.0){ float q=vn(vO*2.3+vA.w*17.0)*.6+vn(vO*8.7)*.4; alb*=mix(1.0,.66+.68*q,m); N=normalize(N+(q-.5)*.5*m*vec3(1.0,.4,-1.0)); } }
+ { float D=length(uCam-vW); float m=1.0-smoothstep(25.0,160.0,D); if(m>0.0){ mat3 rt=mat3(.36,.48,-.8,-.8,.6,0.0,.48,.64,.6); vec3 u=rt*vO; float q=vn(u*2.3+vA.w*17.0)*.52+vn(rt*u*5.3)*.28+vn(rt*(rt*u)*13.0)*.2; alb*=mix(1.0,.66+.68*q,m); N=normalize(N+(q-.5)*.5*m*vec3(1.0,.4,-1.0)); } }
  ${o.frag || ''}
  float rim; vec3 li=lightAt(vW,N,ao,rim); vec3 c=alb*li; c+=PICK(uAmb,max(lvl(vW.y),0.0))*rim*.10; c+=alb*em;
  gl_FragColor=vec4(finish(c,vA.z,1.0+em*.3,vW),alpha); }`, Object.assign({ side: o.side ?? THREE.FrontSide }, o.p || {}));

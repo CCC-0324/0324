@@ -67,7 +67,7 @@
     W.place(0); W.initUI(); const s = W.saved; if (s && s.p) { P.p.fromArray(s.p); P.yaw = s.yaw; P.pitch = s.pitch; W.time.tau = s.tau; W.time.body = s.body; W.time.rimSpent = s.rim; W.setWalk(!!s.walk); }
     lastBell = Math.floor(W.time.tau / W.DAY - .405); document.body.classList.add('ready'); loop(performance.now());
   };
-  let last = 0, acc = 0, frames = 0, lodT = 0; const e = new THREE.Euler(0, 0, 0, 'YXZ');
+  let last = 0, acc = 0, frames = 0, lodT = 0; const lodP = new THREE.Vector3(1e9, 0, 0); const e = new THREE.Euler(0, 0, 0, 'YXZ');
   const step = W.step = dt => {
     move(dt); const L = W.lerp(W.levelOf(P.p.y), W.FLAT.L, W.flatMask(P.p.x, P.p.y, P.p.z)), ld = W.tick(dt, L), T = W.time;
     const bc = Math.floor(T.tau / W.DAY - .405); if (bc > lastBell) { lastBell = bc; const now = performance.now(); if (!W._lb || now - W._lb > 420) { W._lb = now; W.ringBell(1); } }
@@ -82,13 +82,13 @@
     U.uLamp.value += ((P.lamp ? 1 : 0) - U.uLamp.value) * Math.min(1, dt * 5);
     W.sea.uniforms.uRip.value = W.bellR;
     for (const s of W.systems) s(ld, T.tau, L, dt);
-    if ((lodT -= dt) < 0) { lodT = .3; for (const m of W.lod || []) { const c = m.boundingSphere; m.visible = c.center.distanceTo(cam.position) - c.radius < m.userData.far; } }
+    if ((lodT -= dt) < 0 || lodP.distanceToSquared(cam.position) > 400) { lodT = .3; lodP.copy(cam.position); for (const m of W.lod || []) { const c = m.boundingSphere; m.visible = c.center.distanceTo(cam.position) - c.radius < m.userData.far; } }
     W.uiFrame && W.uiFrame(dt, L); W.audio.frame(L, P.v.length(), dt);
   };
   const loop = t => {
     requestAnimationFrame(loop); if (W.paused) { last = t; return; } const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; step(dt);
     post.out.uniforms.time.value = t * .001 % 10; post.out.uniforms.shear.value = W.calm ? 0 : Math.min(1, P.v.length() / 160) + shake * .4; post.render(scene, cam);
-    acc += dt; if (++frames >= 50) { const ms = acc / frames; W.ms = ms; acc = frames = 0; if (!W.noAdapt) { if (ms > .036 && dpr > .6) { dpr *= .82; size(); } else if (ms > .036 && !W._cut) { W._cut = 1; (W.lod || []).forEach(m => m.userData.far *= .6); } } }
+    acc += dt; if (++frames >= 50) { const ms = acc / frames; W.ms = ms; acc = frames = 0; if (!W.noAdapt) { if (ms > .036 && dpr > .6) { dpr *= .82; size(); } else if (ms > .036 && W.shadowOn && !W._cut) { W.shadowOn = 0; W.U.uShOn.value = 0; } else if (ms > .036 && !W._cut) { W._cut = 1; (W.lod || []).forEach(m => m.userData.far *= .6); } } }
   };
 
   // ---- 輸入 ----

@@ -31,17 +31,25 @@
   W.onKey = k => { if (k === 'Escape') { open_(false); W.unsay(); return; } if (k === 'KeyK' || k === 'Tab') return W.book(); if ($('book').classList.contains('on')) return; if (k === 'KeyF') act.walk(); if (k === 'KeyR') act.sit(); if (k === 'KeyL') act.light(); if (k === 'KeyQ') W.drop(); if (k === 'KeyG') W.follow(); if (k === 'KeyT') W.tour(0); if (k === 'KeyM') act.snd(); if (k === 'KeyE') W.look(); if (/^Digit\d$/.test(k)) W.goLevel(+k[5]); W.onKey2 && W.onKey2(k); };
   W.goLevel = n => { open_(false); W.unsay(); W.travel(Object.assign({ done: () => { W.toast(`第 ${n} 階・${W.names[n]}　此處 1 日等於緣上 ${num(2 ** n)} 日`); } }, W.view(n))); };
   W.look = () => { if (near) { near.act && near.act() !== undefined || W.card(near.id); } else W.card(W.codex.find(c => c.lv === W.clamp(Math.round(W.levelOf(W.me.p.y)), 0, 9)).id); };
-  const v = new THREE.Vector3(), F = new THREE.Vector3(); let pickT = 0, uiT = 0, lastLv = -1;
+  const v = new THREE.Vector3(), F = new THREE.Vector3(); let pickT = 0, gaugeT = 0, uiT = 0, lastLv = -1;
   const pick = (mx = 0, my = 0, tap) => {
     let best = null, bs = 1e9; F.set(0, 0, -1).applyQuaternion(W.cam.quaternion);
     for (const t of W.things) { const p = typeof t.p === 'function' ? t.p() : t.p; if (!p) continue; v.set(...p).sub(W.cam.position); const D = v.length(); if (D > (t.far || 260)) continue; if (v.dot(F) < 0) continue; const ang = t.r / D; v.set(...p).project(W.cam); const s = Math.hypot((v.x - mx) * W.cam.aspect, v.y - my) * .65; if (s < Math.max(ang, tap ? .07 : .045)) { const sc = s / Math.max(ang, .03) + D / (t.far || 260) * .8; if (sc < bs) { bs = sc; best = t; } } }
     return best;
   };
   W.onTap = (x, y) => { const t = pick(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, true); if (t) { near = t; W.look(); } };
+  // 測時儀：準星指到的地方，時間比你快或慢幾倍
+  W.aim = () => {
+    F.set(0, 0, -1).applyQuaternion(W.cam.quaternion); const c = W.cam.position, me = W.U.uCamL.value; let y = null, s = 4, p = 0;
+    if (near && near.r < 70) { const q = typeof near.p === 'function' ? near.p() : near.p; if (q && near.id !== 'sun' && near.id !== 'eye') y = q[1]; }
+    if (y == null) while (s < 3800) { const x = c.x + F.x * s, yy = c.y + F.y * s, z = c.z + F.z * s; if (yy > 460) break; if (yy < Math.max(W.H(x, z), W.SEA)) { let a = p, b = s; for (let i = 0; i < 6; i++) { const m = (a + b) / 2; c.y + F.y * m < Math.max(W.H(c.x + F.x * m, c.z + F.z * m), W.SEA) ? b = m : a = m; } y = c.y + F.y * b; break; } p = s; s += Math.max(3, s * .045); }
+    if (y == null) return ''; const L = W.levelOf(y), r = Math.pow(2, me - L), t = r > 1.04 ? `比你快 ${r < 10 ? r.toFixed(1) : Math.round(r)} 倍` : r < .96 ? `比你慢 ${1 / r < 10 ? (1 / r).toFixed(1) : Math.round(1 / r)} 倍` : '與你同時'; return `第 ${Math.max(0, L).toFixed(1)} 階　${t}`;
+  };
   W.uiFrame = (dt, L) => {
     if (W.me.sit) { W.sitT += dt; W.time.warp = Math.min(1200, 40 * Math.pow(1.16, Math.max(0, W.sitT - 4))); }
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('on');
     if ((pickT -= dt) < 0) { pickT = .12; const t = W.started && !W.tripping() ? pick() : null; if (t !== near) { near = t; const e = $('near'); if (t) { e.textContent = (t.verb || '問這是什麼') + '：' + (typeof t.n === 'function' ? t.n() : t.n || find(t.id).n); e.classList.add('on'); } else e.classList.remove('on'); } }
+    if ((gaugeT -= dt) < 0) { gaugeT = .2; const g = W.started && !W.tripping() ? W.aim() : null; $('gauge').textContent = g || ''; }
     $('mark').style.top = W.clamp((L + .35) / 9.7, 0, 1) * 100 + '%';
     if ((uiT -= dt) > 0) return; uiT = .1; const T = W.time, l = Math.max(L, -2), k = Math.pow(2, l);
     $('lv').textContent = `${Math.max(0, Math.round(l))}　${W.names[W.clamp(Math.round(l), 0, 9)]}`; $('mine').textContent = ago(T.body); $('rim').textContent = ago(T.rimSpent); $('rate').textContent = l < -.03 ? `此處比緣還快 ${(1 / k).toFixed(2)} 倍` : `此處 1 日＝緣上 ${k < 10 ? k.toFixed(1) : num(Math.round(k))} 日`; const y = W.rimYear(); $('year').textContent = `鐘曆 ${num(Math.floor(y))} 年 第 ${Math.floor((y % 1) * W.YEAR) + 1} 響`;

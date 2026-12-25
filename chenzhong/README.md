@@ -18,6 +18,10 @@
 | `js/towns.js` | 聚落、懸城、索籠、墜燈 |
 | `js/people.js` | 鐘民的身體、行程、交談 |
 | `js/society.js` | 社會制度的理由 |
+| `js/fauna.js` | 動物與獸群 |
+| `js/detail.js` | 螺道石階、鋪石、風箏、市集、小舟 |
+| `js/shadow.js` | 觀者周圍的陰影圖 |
+| `js/play.js` | 平崖、投燈、導覽、歷史 |
 | `js/audio.js` | 即時合成的鐘聲與環境音 |
 | `js/main.js` | 主迴圈與移動 |
 | `js/ui.js` | 介面、指認、理由書 |

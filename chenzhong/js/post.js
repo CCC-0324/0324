@@ -20,7 +20,7 @@ void main(){ vec2 c=v-.5; float r2=dot(c,c); vec3 col; if(shear>.002){ vec2 o=c*
       this.m = []; this.u = []; let a = w, b = h; for (let i = 0; i < 5; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); this.m.push(new THREE.WebGLRenderTarget(a, b, o)); if (i < 4) this.u.push(new THREE.WebGLRenderTarget(a, b, o)); }
     }
     pass(m, rt) { this.q.material = m; this.r.setRenderTarget(rt); this.r.render(this.s, this.cam); }
-    render(scene, cam) {
+    render(scene, cam) { W.shadow && W.shadow(this.r, scene);
       const r = this.r; r.setRenderTarget(this.rt); r.render(scene, cam); let src = this.rt;
       this.m.forEach((d, i) => { this.down.uniforms.t.value = src.texture; this.down.uniforms.px.value.set(1 / src.width, 1 / src.height); this.down.uniforms.first.value = i ? 0 : 1; this.pass(this.down, d); src = d; });
       for (let i = 3; i >= 0; i--) { this.up.uniforms.t.value = src.texture; this.up.uniforms.b.value = this.m[i].texture; this.up.uniforms.px.value.set(1 / src.width, 1 / src.height); this.pass(this.up, this.u[i]); src = this.u[i]; }

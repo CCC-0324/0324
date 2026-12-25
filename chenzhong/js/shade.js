@@ -7,6 +7,7 @@
     uDens: { value: W.pal.dens.slice() }, uUV: { value: W.pal.uv.slice() }, uIR: { value: W.pal.ir.slice() },
     uSunDir: { value: new V3(0, 1, 0) }, uSunUp: { value: 1 }, uLamp: { value: 0 },
     uPL: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 1e6, 0, 1)) }, uPC: { value: Array.from({ length: 6 }, () => new V3()) },
+    uShM: { value: new THREE.Matrix4() }, uSh: { value: null }, uShOn: { value: 0 }, uShR: { value: .4 },
     uRock: { value: arr('rock') }, uFloor: { value: arr('floor') }, uGrow: { value: 0 }
   };
   W.updateUniforms = (cam, sunPhase) => {
@@ -25,7 +26,8 @@
 
   W.GLSL = {
     common: `
-precision highp float; precision highp int;
+precision highp float; precision highp int; precision highp sampler2D;
+#define SHTAP ${matchMedia('(pointer:coarse)').matches ? 5 : 10}
 #define STEP 240.0
 uniform vec3 uCam; uniform float uCamL; uniform vec3 uMist[10]; uniform float uDens[10];
 float flatM(vec3 p){ float d=atan(p.z,p.x)-5.74; d=abs(atan(sin(d),cos(d))); return (1.0-smoothstep(.122,.17,d))*smoothstep(-545.0,-605.0,p.y)*smoothstep(-1085.0,-1025.0,p.y)*smoothstep(620.0,760.0,length(p.xz)); } // 平崖
@@ -54,12 +56,16 @@ vec3 mistOver(vec3 col,vec3 wp){
  return acc+col*T; }`,
     light: `
 uniform vec3 uAmb[10]; uniform vec3 uGround[10]; uniform vec3 uSunC[10]; uniform float uUV[10]; uniform float uIR[10];
-uniform vec3 uSunDir; uniform float uSunUp; uniform float uLamp; uniform vec4 uPL[6]; uniform vec3 uPC[6];
+uniform vec3 uSunDir; uniform float uSunUp; uniform float uLamp; uniform vec4 uPL[6]; uniform vec3 uPC[6]; uniform mat4 uShM; uniform sampler2D uSh; uniform float uShOn,uShR;
+// 陰影：光從哪來，圖就從哪拍。越深光越漫射，所以影子越軟、越垂直
+float shade(vec3 wp,vec3 N){ if(uShOn<.5) return 1.0; vec4 q=uShM*vec4(wp+N*.22,1.0); vec3 s=q.xyz*.5+.5; vec2 e=abs(q.xy); float f=smoothstep(.98,.8,max(e.x,e.y)); if(f<=0.0||s.z>1.0||s.z<0.0) return 1.0;
+ vec3 ld=normalize(vec3(uShM[0][2],uShM[1][2],uShM[2][2])); float nl=clamp(-dot(N,ld),.0,1.0),tn=.5*min(3.5,sqrt(1.0-nl*nl)/max(nl,.05));
+ float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832,o=0.0; for(int i=0;i<SHTAP;i++){ float r=sqrt((float(i)+.5)/float(SHTAP)),t=a+float(i)*2.39996; o+=step(s.z-.0008-r*uShR*tn,texture2D(uSh,s.xy+vec2(cos(t),sin(t))*r*uShR).r); } return mix(1.0,mix(1.0,o/float(SHTAP),smoothstep(.02,.22,nl)*.75+.25),f); }
 vec3 sunAt(float L){ vec3 s=uSunDir; s.xz*=exp2(-max(L,0.0)); return normalize(s); } // 折射：越深，光越直
 vec3 lightAt(vec3 wp,vec3 N,float ao,out float rim){
  float L=max(lvl(wp.y),0.0); float up=N.y*.5+.5; vec3 s=sunAt(L);
- vec3 c=mix(PICK(uGround,L),PICK(uAmb,L),smoothstep(0.0,1.0,up))*ao;
- c+=PICK(uSunC,L)*uSunUp*max(dot(N,s),0.0)*(ao*.6+.4);
+ float sh=shade(wp,N); vec3 c=mix(PICK(uGround,L),PICK(uAmb,L)*mix(mix(.62,.34,min(L,1.0)),1.0,sh),smoothstep(0.0,1.0,up))*ao;
+ c+=PICK(uSunC,L)*uSunUp*max(dot(N,s),0.0)*(ao*.6+.4)*sh;
  for(int i=0;i<6;i++){ vec3 d=uPL[i].xyz-wp; float q=dot(d,d); c+=uPC[i]*(dot(N,d)/sqrt(q+.01)*.5+.5)*uPL[i].w/(q+uPL[i].w); }
  vec3 dc=uCam-wp; float dd=dot(dc,dc); c+=vec3(1.0,.82,.6)*uLamp*max(dot(N,dc)/sqrt(dd+.01),0.0)*60.0/(dd+60.0);
  rim=pow(1.0-abs(dot(normalize(dc),N)),3.0); return c; }
@@ -77,7 +83,8 @@ vec3 finish(vec3 col,float irK,float uvK,vec3 wp){
   W.shader = wrap;
 
   // 一般物件：頂點色 + aux(自發光, 搖擺, 紅外反射, 相位)
-  W.mat = (o = {}) => wrap(o.u || {}, `
+  W.mat = (o = {}) => { const m = W.mat_(o); const d = W.mat_(Object.assign({}, o, { side: THREE.DoubleSide, depth: 1 })); m.userData.depth = d; return m; };
+  W.mat_ = (o = {}) => wrap(o.u || {}, `
 attribute vec3 color; attribute vec4 aux; varying vec3 vW,vN,vC; varying vec4 vA; varying vec3 vO;
 #ifdef USE_INSTANCING
 attribute vec4 iA; varying float vH;
@@ -98,7 +105,9 @@ void main(){ vec3 p=position,n=normal; vC=color; vA=aux; vO=position; float ph=a
  vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`, G.light + `
 varying vec3 vW,vN,vC; varying vec4 vA; varying vec3 vO; uniform float uClock[${W.NCLOCK}];
 ${o.fpre || ''}
-void main(){ vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 alb=vC; float em=vA.x,alpha=1.0,ao=1.0;
+void main(){
+${o.depth ? 'gl_FragColor=vec4(1.0); return;' : ''}
+ vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 alb=vC; float em=vA.x,alpha=1.0,ao=1.0;
  { float D=length(uCam-vW); float m=1.0-smoothstep(25.0,160.0,D); if(m>0.0){ float q=vn(vO*2.3+vA.w*17.0)*.6+vn(vO*8.7)*.4; alb*=mix(1.0,.66+.68*q,m); N=normalize(N+(q-.5)*.5*m*vec3(1.0,.4,-1.0)); } }
  ${o.frag || ''}
  float rim; vec3 li=lightAt(vW,N,ao,rim); vec3 c=alb*li; c+=PICK(uAmb,max(lvl(vW.y),0.0))*rim*.10; c+=alb*em;
@@ -111,14 +120,16 @@ varying vec3 vW,vN; uniform vec3 uRock[10]; uniform vec3 uFloor[10]; uniform flo
 void main(){ vec3 N=normalize(vN); float dist=length(uCam-vW); float L=max(lvl(vW.y),0.0); float near=1.0-smoothstep(60.0,420.0,dist);
  float n1=vn(vW*.035),n2=vn(vW*.21+7.0),n3=near>0.0?vn(vW*1.7+3.0):.5,n4=near>.3?vn(vW*7.0):.5;
  // 凹凸：用噪聲梯度擾動法線
- vec3 q=vW*.6; float e=.35; vec3 gN=vec3(vn(q+vec3(e,0,0))-vn(q-vec3(e,0,0)),vn(q+vec3(0,e,0))-vn(q-vec3(0,e,0)),vn(q+vec3(0,0,e))-vn(q-vec3(0,0,e)));
- N=normalize(N-gN*.55*(.25+.75*near));
+ float wl=1.0-smoothstep(.55,.85,normalize(vN).y); vec3 sc=mix(vec3(.6),vec3(.3,1.25,.3),wl); vec3 q=vW*sc+vec3(0,n1*2.0,0)*wl; float e=.35; vec3 gN=vec3(vn(q+vec3(e,0,0))-vn(q-vec3(e,0,0)),vn(q+vec3(0,e,0))-vn(q-vec3(0,e,0)),vn(q+vec3(0,0,e))-vn(q-vec3(0,0,e)));
+ N=normalize(N-gN*mix(.55,.4,wl)*(.25+.75*near));
+ float cl=1.0-smoothstep(12.0,90.0,dist); if(cl>0.0){ vec3 q2=vW*mix(vec3(2.9),vec3(1.5,5.5,1.5),wl); float e2=.3; vec3 g2=vec3(vn(q2+vec3(e2,0,0))-vn(q2-vec3(e2,0,0)),vn(q2+vec3(0,e2,0))-vn(q2-vec3(0,e2,0)),vn(q2+vec3(0,0,e2))-vn(q2-vec3(0,0,e2))); N=normalize(N-g2*.42*cl); }
  float flat_=smoothstep(.62,.86,normalize(vN).y+(n2-.5)*.16);
  // 岩層：越深，同一緣年內落下的塵在本地時間中越密，所以層理每階變細一半
  float fr=.09*exp2(min(L,5.0)*.55); float st=sin((vW.y+n1*22.0+n2*5.0)*fr*6.28)*.5+.5; float st2=vn(vec3(n1*3.0,vW.y*fr*4.0,2.0));
- vec3 rock=PICK(uRock,L)*(.52+.34*st2+.22*st)*(.78+.44*n2)*(.8+.4*n3);
+ if(near>0.0) st2=mix(st2,st2*.55+.45*vn(vec3(n1*5.0+vW.x*.12,vW.y*1.9,vW.z*.12)),near*.7);
+ float fg=cl>0.0?vn(vW*vec3(9.0,16.0,9.0))*.6+vn(vW*vec3(27.0,40.0,27.0))*.4:.5; vec3 rock=PICK(uRock,L)*(.58+.3*st2+.2*st)*(.78+.44*n2)*(.88+.24*n3)*(1.0+(fg-.5)*.55*cl);
  rock=mix(rock,rock*vec3(1.15,.86,.74),smoothstep(.55,.8,n1)*.6);
- float fi=clamp(floor(L+.5),0.0,9.0); vec3 fl=uFloor[int(fi)]*(.62+.42*n2+.28*n3)*(.86+.28*n4);
+ float fi=clamp(floor(L+.5),0.0,9.0); vec3 fl=uFloor[int(fi)]*(.62+.42*n2+.28*n3)*(.86+.28*n4)*(1.0+(fg-.5)*.5*cl);
  fl=mix(fl,PICK(uRock,L)*.8,smoothstep(.62,.8,vn(vW*.05+21.0))*.65);
  vec3 alb=mix(rock,fl,flat_); float ao=mix(.62+.38*st2,1.0,flat_);
  float fy=fract(L+.5)-.5; // 靠近崖腳的遮蔽

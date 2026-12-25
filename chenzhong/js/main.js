@@ -24,7 +24,8 @@
   W.setWalk = w => { P.walk = w; W.onMode && W.onMode(w); };
   W.tripping = () => !!trip;
   const dir = new V(), f = new V(), r = new V();
-  const move = dt => {
+  const old3 = new V(), move = dt => {
+    old3.copy(P.p);
     if (trip) {
       trip.t = Math.min(1, trip.t + dt / trip.dur); const s = trip.t, e = s * s * s * (s * (s * 6 - 15) + 10), q = trip, old = P.p.clone();
       const ta = Math.atan2(q.a.z, q.a.x), tb = Math.atan2(q.b.z, q.b.x); let dt_ = Math.atan2(Math.sin(tb - ta), Math.cos(tb - ta));
@@ -48,7 +49,9 @@
       const sp = fast ? 120 : 30; dir.y += up; dir.multiplyScalar(sp); P.v.lerp(dir, 1 - Math.exp(-dt * 3.2)); P.p.addScaledVector(P.v, dt);
       const h = W.groundAt(P.p.x, P.p.z, P.p.y) + 1.6; if (P.p.y < h) { P.p.y = h; if (P.v.y < 0) P.v.y = 0; }
     }
-    for (const q of W.solids || []) { const dx = P.p.x - q.x, dz = P.p.z - q.z, d2 = dx * dx + dz * dz, R_ = q.r + .4; if (d2 < R_ * R_ && Math.abs(P.p.y - q.y) < 5) { const d = Math.sqrt(d2) || .01; P.p.x = q.x + dx / d * R_; P.p.z = q.z + dz / d * R_; } }
+    for (const q of W.solids || []) { if (q.hall) continue; const dx = P.p.x - q.x, dz = P.p.z - q.z, d2 = dx * dx + dz * dz, R_ = q.r + .4; if (d2 < R_ * R_ && Math.abs(P.p.y - q.y) < 5) { const d = Math.sqrt(d2) || .01; P.p.x = q.x + dx / d * R_; P.p.z = q.z + dz / d * R_; } }
+    // 廳堂的圓牆：只有門口能進出
+    for (const q of W.walls || []) { if (P.p.y < q.y - 3 || P.p.y > q.y + q.h) continue; const dx = P.p.x - q.x, dz = P.p.z - q.z, d = Math.hypot(dx, dz) || .01, d0 = Math.hypot(old3.x - q.x, old3.z - q.z); if (d > q.r + 4 && d0 > q.r + 4) continue; let a = Math.atan2(dx, dz) - q.ry; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); if (a < .15) continue; const inn = d0 < q.r, w = inn ? q.r - .75 : q.r + .75; if (inn ? d > w : d < w) { P.p.x = q.x + dx / d * w; P.p.z = q.z + dz / d * w; } }
     const rr = Math.hypot(P.p.x, P.p.z); if (rr > 3900) { P.p.x *= 3900 / rr; P.p.z *= 3900 / rr; } P.p.y = Math.min(P.p.y, 420);
   };
   W.platforms = []; // {x,z,r,y}：可以站的人造平台

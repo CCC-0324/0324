@@ -10,7 +10,7 @@
   W.card = (id, title) => {
     const c = find(id); if (!c) return; saw(id); const kids = W.codex.filter(k => (k.from || []).includes(id));
     const link = k => `<button data-go="${k.id}">${esc(k.n)}</button>`;
-    $('doc').innerHTML = `<p class="g">${W.groups[c.g]}</p><h2>${esc(c.n)}</h2><p class="w">${esc(c.what)}</p><h3>為什麼這樣設計</h3><ol>${c.why.map(x => `<li>${esc(x)}</li>`).join('')}</ol>${c.fact ? `<h3>依據</h3><p>${esc(c.fact)}</p>` : ''}${c.rej ? `<h3>沒有選的方案</h3><p>${esc(c.rej)}</p>` : ''}${(c.from || []).length ? `<h3>由此推導而來</h3><p class="l">${c.from.map(find).filter(Boolean).map(link).join('')}</p>` : '<h3>由此推導而來</h3><p>沒有。這是世界的根。</p>'}${kids.length ? `<h3>它又導致了</h3><p class="l">${kids.map(link).join('')}</p>` : ''}${c.lv != null ? `<p><button class="go" data-lv="${c.lv}">前往這一階</button></p>` : ''}`;
+    $('doc').innerHTML = `<p class="g">${W.groups[c.g]}</p><h2>${esc(c.n)}</h2><p class="w">${esc(c.what)}</p><h3>為什麼這樣設計</h3><ol>${c.why.map(x => `<li>${esc(x)}</li>`).join('')}</ol>${c.fact ? `<h3>依據</h3><p>${esc(c.fact)}</p>` : ''}${c.rej ? `<h3>沒有選的方案</h3><p>${esc(c.rej)}</p>` : ''}${(c.from || []).length ? `<h3>由此推導而來</h3><p class="l">${c.from.map(find).filter(Boolean).map(link).join('')}</p>` : '<h3>由此推導而來</h3><p>沒有。這是世界的根。</p>'}${kids.length ? `<h3>它又導致了</h3><p class="l">${kids.map(link).join('')}</p>` : ''}${c.lv != null ? `<p><button class="go" data-lv="${c.lv}">前往這一階</button></p>` : W.findThing && W.findThing(c.id) ? `<p><button class="go" data-see="${c.id}">帶我去看</button></p>` : ''}`;
     $('book').classList.add('one'); open_(true); $('doc').scrollTop = 0;
   };
   let sayTour, sayWhy, sayMore, sayFolk;
@@ -45,6 +45,13 @@
     if (y == null) while (s < 3800) { const x = c.x + F.x * s, yy = c.y + F.y * s, z = c.z + F.z * s; if (yy > 460) break; if (yy < Math.max(W.H(x, z), W.SEA)) { let a = p, b = s; for (let i = 0; i < 6; i++) { const m = (a + b) / 2; c.y + F.y * m < Math.max(W.H(c.x + F.x * m, c.z + F.z * m), W.SEA) ? b = m : a = m; } y = c.y + F.y * b; break; } p = s; s += Math.max(3, s * .045); }
     if (y == null) return ''; const L = W.levelOf(y), r = Math.pow(2, me - L), t = r > 1.04 ? `比你快 ${r < 10 ? r.toFixed(1) : Math.round(r)} 倍` : r < .96 ? `比你慢 ${1 / r < 10 ? (1 / r).toFixed(1) : Math.round(1 / r)} 倍` : '與你同時'; return `第 ${Math.max(0, L).toFixed(1)} 階　${t}`;
   };
+  // 從理由書直接飛到實物前：挑離你最近的一個，從淵心那側看過去
+  W.findThing = id => { let best = null; const c = W.me.p; for (const t of W.things) { if (t.id !== id || t.act && t.n && !/^folk/.test(id)) continue; const p = typeof t.p === 'function' ? t.p() : t.p; if (!p) continue; const d = Math.hypot(p[0] - c.x, (p[1] - c.y) * 1.5, p[2] - c.z); if (!best || d < best.d) best = { d, p, r: t.r }; } return best; };
+  W.seeThing = id => {
+    const h = (W.halls || []).find(h => h.id === id), t = W.findThing(id); if (!h && !t) return; let to;
+    if (h) to = h.view(); else { const p = t.p, folk = /^folk/.test(id), D = folk ? 4 : Math.min(Math.max(t.r * 2.8, 9), 420), k = Math.hypot(p[0], p[2]) || 1, sx = k < 30 ? -.8 : -p[0] / k, sz = k < 30 ? -.6 : -p[2] / k; let q = [p[0] + sx * D, p[1] + (folk ? .4 : D * .28), p[2] + sz * D]; for (let i = 0; i < 9; i++) { const a = [0, .5, -.5, 1, -1, 1.5, -1.5, 2.2, 3.1][i], x = p[0] + (sx * Math.cos(a) - sz * Math.sin(a)) * D, z = p[2] + (sx * Math.sin(a) + sz * Math.cos(a)) * D; if (W.solids.every(s => Math.hypot(s.x - x, s.z - z) > s.r + 1.5 || Math.abs(s.y - p[1]) > 25) && W.H(x, z) < p[1] + D * .6) { q = [x, q[1], z]; break; } } q[1] = Math.max(q[1], W.H(q[0], q[2]) + 1.8, W.SEA + 2); to = { p: q, yaw: Math.atan2(q[0] - p[0], q[2] - p[2]), pitch: Math.atan2(p[1] - q[1], Math.hypot(p[0] - q[0], p[2] - q[2])) }; }
+    if (W.tourEnd && $('say').classList.contains('on')) $('say').classList.remove('on'); $('book').classList.remove('on'); document.body.classList.remove('reading'); W.travel(to);
+  };
   W.uiFrame = (dt, L) => {
     if (W.me.sit) { W.sitT += dt; W.time.warp = Math.min(1200, 40 * Math.pow(1.16, Math.max(0, W.sitT - 4))); }
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('on');
@@ -57,7 +64,7 @@
   };
   W.initUI = () => {
     $('ruler').innerHTML = W.names.map((n, i) => `<button data-lv="${i}" style="top:${(i + .35) / 9.7 * 100}%" aria-label="前往第 ${i} 階 ${n}"><i>${i}</i><span>${n}</span></button>`).join('') + '<div id="mark"></div>';
-    document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.lv) { if (!W.started) return; W.goLevel(+b.dataset.lv); } else if (b.dataset.go) W.card(b.dataset.go); else if (b.dataset.g) { group = b.dataset.g; list(); } else if (act[b.id]) act[b.id](); if (!e.target.closest('#book')) b.blur(); });
+    document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.lv) { if (!W.started) return; W.goLevel(+b.dataset.lv); } else if (b.dataset.see) { if (!W.started) return; W.seeThing(b.dataset.see); } else if (b.dataset.go) W.card(b.dataset.go); else if (b.dataset.g) { group = b.dataset.g; list(); } else if (act[b.id]) act[b.id](); if (!e.target.closest('#book')) b.blur(); });
     $('close').onclick = () => open_(false); $('back').onclick = () => { $('book').classList.remove('one'); list(); };
     $('near').onclick = () => W.look();
     $('enter').onclick = () => { W.started = true; document.body.classList.add('in'); try { W.audio.start(); $('snd').setAttribute('aria-pressed', true); $('snd').textContent = '聲音開'; } catch (e) { } W.toast(W.q.mobile ? '左下搖桿移動，拖曳畫面轉頭。點左側階尺可直接下潛。' : 'WASD 移動，拖曳轉頭，空白鍵升、C 降，Shift 加速。點左側階尺可直接下潛。', 9); W.onEnter && W.onEnter(); };

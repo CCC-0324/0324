@@ -48,12 +48,13 @@
       const sp = fast ? 120 : 30; dir.y += up; dir.multiplyScalar(sp); P.v.lerp(dir, 1 - Math.exp(-dt * 3.2)); P.p.addScaledVector(P.v, dt);
       const h = W.groundAt(P.p.x, P.p.z, P.p.y) + 1.6; if (P.p.y < h) { P.p.y = h; if (P.v.y < 0) P.v.y = 0; }
     }
+    for (const q of W.solids || []) { const dx = P.p.x - q.x, dz = P.p.z - q.z, d2 = dx * dx + dz * dz, R_ = q.r + .4; if (d2 < R_ * R_ && Math.abs(P.p.y - q.y) < 5) { const d = Math.sqrt(d2) || .01; P.p.x = q.x + dx / d * R_; P.p.z = q.z + dz / d * R_; } }
     const rr = Math.hypot(P.p.x, P.p.z); if (rr > 3900) { P.p.x *= 3900 / rr; P.p.z *= 3900 / rr; } P.p.y = Math.min(P.p.y, 420);
   };
   W.platforms = []; // {x,z,r,y}：可以站的人造平台
   W.groundAt = (x, z, y) => { let h = Math.max(W.H(x, z), W.SEA - .4); for (const q of W.platforms) { const dx = x - q.x, dz = z - q.z; if (dx * dx + dz * dz < q.r * q.r && (!q.ri || dx * dx + dz * dz > q.ri * q.ri) && y > q.y - 1 && q.y > h) h = q.y; } return h; };
 
-  W.systems = []; // 每個系統：fn(dt 本地秒, tau, camL)
+  // W.systems 每個系統：fn(dt 本地秒, tau, camL)
   let lastBell = 0, shake = 0; W.bellR = 1e9;
   W.ringBell = v => { const L = Math.max(0, W.levelOf(P.p.y)); W.audio.bell(L, v); W.bellR = 0; shake = L < 1.2 ? 1 : .25; W.onBell && W.onBell(L); };
 

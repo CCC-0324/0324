@@ -13,6 +13,11 @@
 | `js/terrain.js` | 解析高度場與網格 |
 | `js/sky.js` | 天空折射、鐘冠、主索、靜海 |
 | `js/post.js` | 泛光與色調映射 |
+| `js/water.js` | 河流、瀑布、雨、塵雪、光塵 |
+| `js/flora.js` | 各階植物與地被 |
+| `js/towns.js` | 聚落、懸城、索籠、墜燈 |
+| `js/people.js` | 鐘民的身體、行程、交談 |
+| `js/society.js` | 社會制度的理由 |
 | `js/audio.js` | 即時合成的鐘聲與環境音 |
 | `js/main.js` | 主迴圈與移動 |
 | `js/ui.js` | 介面、指認、理由書 |

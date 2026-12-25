@@ -93,7 +93,7 @@ void main(){ vec3 p=position,n=normal; vC=color; vA=aux; vO=position; float ph=a
  vec3 org=M[3].xyz; float t=clockAt(org.y);
  ${o.vert || ''}
  vec4 w=M*vec4(p,1.0); mat3 m3=mat3(M); vec3 s2=vec3(dot(m3[0],m3[0]),dot(m3[1],m3[1]),dot(m3[2],m3[2])); vN=normalize(m3*(n/s2));
- float sw=aux.y; if(sw>0.0){ w.x+=sin(t*1.1+w.x*.06+ph*6.28)*sw; w.z+=cos(t*.83+w.z*.07+ph*6.28)*sw*.8; }
+ float swy=aux.y; if(swy>0.0){ w.x+=sin(t*1.1+w.x*.06+ph*6.28)*swy; w.z+=cos(t*.83+w.z*.07+ph*6.28)*swy*.8; }
  vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`, G.light + `
 varying vec3 vW,vN,vC; varying vec4 vA; varying vec3 vO; uniform float uClock[${W.NCLOCK}];
 ${o.fpre || ''}

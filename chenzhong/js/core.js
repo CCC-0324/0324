@@ -3,6 +3,7 @@
 window.W = window.W || {};
 {
   const W = window.W;
+  W.systems = [];
   W.STEP = 240;            // 一階的高度（公尺）
   W.LEVELS = 10;           // 第 0 階（緣）到第 9 階（底）
   W.DAY = 1440;            // 緣上一日＝現實 1440 秒（在緣上感受到的）

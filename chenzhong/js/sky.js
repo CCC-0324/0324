@@ -4,11 +4,11 @@
   W.buildSky = () => {
     const m = W.shader({ uPh: { value: 0 }, uNight: { value: 0 } }, `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.0); gl_Position=p.xyww; }`, `
 varying vec3 vD; uniform vec3 uSunDir; uniform float uSunUp,uPh,uNight; uniform vec3 uAmb[10];
-void main(){ vec3 d=normalize(vD); float k=exp2(max(uCamL,0.0)); vec3 col=vec3(0.0);
+void main(){ vec3 d=normalize(vD); float cl=max(uCamL-.35,0.0)*1.12; float k=exp2(cl); vec3 col=vec3(0.0);
  // 天空被折射壓縮成頭頂的一個小圓：sin(θ緣)=2^階·sin(θ本地)
- float sh=length(d.xz)*k; if(d.y>-.02||uCamL<.05){
-  float in_=1.0-smoothstep(.985,1.0,sh); if(uCamL<=0.02) in_=1.0;
-  float el=uCamL<=0.02?max(d.y,0.0):sqrt(max(1.0-sh*sh,0.0)); vec3 s=vec3(d.xz/max(length(d.xz),1e-5)*min(sh,1.0),el).xzy; s=normalize(s);
+ float sh=length(d.xz)*k; {
+  float in_=1.0-smoothstep(.985,1.0,sh); if(cl<=0.0) in_=1.0; in_=mix(1.0,in_,smoothstep(0.0,.25,cl));
+  float el=cl<=0.0?max(d.y,0.0):sqrt(max(1.0-sh*sh,0.0)); vec3 s=vec3(d.xz/max(length(d.xz),1e-5)*min(sh,1.0),el).xzy; s=normalize(s);
   float day=1.0-uNight; vec3 zen=mix(vec3(.012,.008,.022),vec3(.20,.085,.105),day),hor=mix(vec3(.07,.022,.03),vec3(.86,.36,.21),day);
   vec3 c=mix(hor,zen,pow(clamp(s.y,0.0,1.0),.42)); float cs=dot(s,uSunDir);
   c+=vec3(.9,.28,.10)*pow(max(cs,0.0),6.0)*.5*uSunUp+vec3(1.0,.45,.2)*pow(max(cs,0.0),60.0)*.6*uSunUp;

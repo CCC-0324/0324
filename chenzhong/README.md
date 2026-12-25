@@ -23,6 +23,7 @@
 | `js/fauna.js` | 動物與獸群 |
 | `js/detail.js` | 螺道石階、鋪石、風箏、市集、小舟 |
 | `js/shadow.js` | 觀者周圍的陰影圖 |
+| `js/encounters.js` | 搭索籠、仲裁廳旁聽、初城的飯、第 13 塊石頭 |
 | `js/answers.js` | 補完的設計理由（性別、能源、睡眠、介面等） |
 | `js/atlas.js` | 世界剖面圖、理由書搜尋 |
 | `js/play.js` | 平崖、投燈、導覽、歷史 |

@@ -44,7 +44,7 @@
         const legs = []; let t = 0; const sp_ = 1.1 + R() * .7; for (let k = 0; k < st.length; k++) { const a = st[k], b = st[(k + 1) % st.length]; let d = Math.hypot(a[0] - b[0], a[2] - b[2]); if (n === 4) { const r = Math.hypot(a[0], a[2]); let q = Math.atan2(b[2], b[0]) - Math.atan2(a[2], a[0]); d = Math.abs(Math.atan2(S(q), C(q))) * r; } const w = Math.max(.1, d / sp_), stay = 8 + R() * 34; legs.push({ a, b, t, w, stay, pose: [1, 2, 3, 3, 0][Math.floor(R() * 5)], d, face: R() * TAU }); t += w + stay; }
         const kid = n < 9 && R() < .16; W.agents.push({ kid, n, i, legs, T: t, off: R() * t, p: [0, -9999, 0], h: 0, age: kid ? 5 + Math.floor(R() * 6) : 14 + Math.floor(R() * 40), id: W.agents.length, idx: list.length, sp: sp_ }); list.push({ p: [0, -9999, 0], c: W.col(F.col[Math.floor(R() * F.col.length)]).map(v => v * 1.1), ph: R() });
       }
-      for (const h of W.halls || []) if (h.n === n) for (const q of h.ppl) { W.agents.push({ n, i: list.length, fix: q, p: q.p.slice(), h: q.face, age: 14 + Math.floor(R() * 40), id: W.agents.length, idx: list.length, sp: 1, off: 0, T: 1 }); list.push({ p: q.p, c: W.col(F.col[Math.floor(R() * F.col.length)]).map(v => v * 1.1), ph: R() }); }
+      for (const h of [...(W.halls || []), ...(W.posts || [])]) if (h.n === n) for (const q of h.ppl) { W.agents.push({ n, i: list.length, fix: q, p: q.p.slice(), h: q.face, age: 14 + Math.floor(R() * 40), id: W.agents.length, idx: list.length, sp: 1, off: 0, T: 1 }); list.push({ p: q.p, c: W.col(F.col[Math.floor(R() * F.col.length)]).map(v => v * 1.1), ph: R() }); }
       const im = W.instances(body(crests[F.cr], F.ck), W.bodyMat(), list, { nocull: true }); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.userData.folk = n; scene.add(im); F.im = im;
     }
     const turn = (h, x, z, L) => { const u = (performance.now() - (W.bellAt || -1e9)) / 1000, k = L < 6.5 ? W.ss(0, 1.1, u) * W.ss(8, 6.5, u) : 0; if (!k) return h; const t = Math.atan2(-x, -z) - h; return h + Math.atan2(S(t), C(t)) * k; };
@@ -56,6 +56,7 @@
           y = n === 4 ? q.a[1] : W.H(x, z); if (!mv) { const near = Math.hypot(cam.x - x, cam.z - z) < 9 && Math.abs(cam.y - y) < 6; g.h = near || g.talk ? Math.atan2(cam.x - x, cam.z - z) : q.face; if (!g.talk) g.h = turn(g.h, x, z, L); } g.pose = mv ? 0 : q.pose; g.p[0] = x; g.p[1] = y; g.p[2] = z; const s = (1.02 + .12 * ((g.id * .37) % 1)) * (g.kid ? .62 : 1); im.setMatrixAt(g.idx, M.compose(P.set(x, y, z), Q.setFromAxisAngle(Y, g.h), O.set(s, s, s))); const ea = mv ? W.ss(0, .6, u) * W.ss(0, .6, q.w - u) : 0; A.setXYZW(g.idx, ea, (g.id * .618) % 1, u * g.sp * 3.1 % (TAU * 100), g.pose); dirty = 1; }
         if (dirty) { im.instanceMatrix.needsUpdate = true; A.needsUpdate = true; } }
     });
+    for (const f of W.late || []) f();
     for (const g of W.agents) W.things.push({ id: 'folk' + g.n, verb: '交談', n: () => W.folk[g.n].n + (g.kid ? '孩子 ' : ' ') + W.folkName(g.id), p: () => g.p[1] < -9000 ? null : [g.p[0], g.p[1] + 1.5, g.p[2]], r: 1.3, far: 34, act: () => (W.talk(g), 1) });
   }]);
 

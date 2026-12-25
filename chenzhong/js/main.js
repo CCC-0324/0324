@@ -25,7 +25,7 @@
   W.tripping = () => !!trip;
   const dir = new V(), f = new V(), r = new V();
   const old3 = new V(), move = dt => {
-    old3.copy(P.p);
+    old3.copy(P.p); if (W.riding) return W.rideMove(dt);
     if (trip) {
       trip.t = Math.min(1, trip.t + dt / trip.dur); const s = trip.t, e = s * s * s * (s * (s * 6 - 15) + 10), q = trip, old = P.p.clone();
       const ta = Math.atan2(q.a.z, q.a.x), tb = Math.atan2(q.b.z, q.b.x); let dt_ = Math.atan2(Math.sin(tb - ta), Math.cos(tb - ta));

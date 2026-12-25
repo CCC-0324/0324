@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>沉鐘</title>
+<meta name="claude:search" content="一個可以走進去的 3D 世界。每往下一階，時間就慢一半、光與聲升高一個八度。訪客在巨大的十階深淵裡漂浮、行走、下潛，指著任何東西詢問設計理由。即時算繪的開放世界探索，附設定集；類似漫步模擬與世界觀圖鑑。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" aria-label="沉鐘的世界，即時 3D 畫面"></canvas>
+<section id="load">
+  <div>
+    <h1>沉鐘</h1>
+    <p>一個只有一條規則的世界：<br>每往下一階，時間慢一半。</p>
+    <p class="bar"><i id="bar"></i></p><p id="msg">載入中</p>
+    <button id="enter">潛入</button>
+  </div>
+</section>
+<nav id="ruler" aria-label="階尺"></nav>
+<div id="top"><button id="bookb">理由書</button><button id="snd" aria-pressed="false">聲音關</button></div>
+<button id="near"></button>
+<div id="dot" aria-hidden="true"></div>
+<div id="info">
+  <p id="lv"></p><p id="rate"></p>
+  <dl><div><dt>你過了</dt><dd id="mine"></dd></div><div><dt>緣上過了</dt><dd id="rim"></dd></div></dl>
+  <p id="year"></p>
+</div>
+<div id="acts"><button id="walk">改為行走</button><button id="sit" aria-pressed="false">靜坐</button><button id="light" aria-pressed="false">提燈</button></div>
+<div id="joy" aria-hidden="true"><i id="knob"></i></div><div id="ud"><button id="up" aria-label="上升">升</button><button id="dn" aria-label="下降">降</button></div>
+<p id="toast" role="status"></p>
+<aside id="book" aria-label="理由書">
+  <header><button id="back">全部</button><b>理由書</b><button id="close">關閉</button></header>
+  <div id="index"><p id="count"></p><div id="tabs"></div><div id="items"></div></div>
+  <article id="doc"></article>
+</aside>
+<script src="js/three.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/shade.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/terrain.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/post.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/codex.js"></script>
+<script src="js/main.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/start.js"></script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+// 沉鐘｜介面：階尺、兩個時鐘、指認、理由書
+{
+  const W = window.W, $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const find = id => W.codex.find(c => c.id === id), num = n => n.toLocaleString('zh-TW');
+  W.things = []; // {id, n, p:[x,y,z] 或 fn→[x,y,z], r, far, act?}
+  let near = null, seen = new Set(), group = 'law', toastT = 0;
+  try { seen = new Set(JSON.parse(localStorage.getItem('chenzhong-seen') || '[]')); } catch (e) { }
+  const saw = id => { if (!seen.has(id)) { seen.add(id); try { localStorage.setItem('chenzhong-seen', JSON.stringify([...seen])); } catch (e) { } } };
+  W.toast = (t, s = 4.5) => { $('toast').textContent = t; $('toast').classList.add('on'); toastT = s; };
+  W.card = (id, title) => {
+    const c = find(id); if (!c) return; saw(id); const kids = W.codex.filter(k => (k.from || []).includes(id));
+    const link = k => `<button data-go="${k.id}">${esc(k.n)}</button>`;
+    $('doc').innerHTML = `<p class="g">${W.groups[c.g]}</p><h2>${esc(c.n)}</h2><p class="w">${esc(c.what)}</p><h3>為什麼這樣設計</h3><ol>${c.why.map(x => `<li>${esc(x)}</li>`).join('')}</ol>${c.fact ? `<h3>依據</h3><p>${esc(c.fact)}</p>` : ''}${c.rej ? `<h3>沒有選的方案</h3><p>${esc(c.rej)}</p>` : ''}${(c.from || []).length ? `<h3>由此推導而來</h3><p class="l">${c.from.map(find).filter(Boolean).map(link).join('')}</p>` : '<h3>由此推導而來</h3><p>沒有。這是世界的根。</p>'}${kids.length ? `<h3>它又導致了</h3><p class="l">${kids.map(link).join('')}</p>` : ''}${c.lv != null ? `<p><button class="go" data-lv="${c.lv}">前往這一階</button></p>` : ''}`;
+    $('book').classList.add('one'); open_(true); $('doc').scrollTop = 0;
+  };
+  const list = () => { $('tabs').innerHTML = Object.entries(W.groups).filter(([k]) => W.codex.some(c => c.g === k)).map(([k, n]) => `<button data-g="${k}" aria-pressed="${k === group}">${n}</button>`).join(''); $('items').innerHTML = W.codex.filter(c => c.g === group).map(c => `<button data-go="${c.id}"><b>${esc(c.n)}</b><span>${esc(c.what)}</span></button>`).join(''); $('count').textContent = `${W.codex.length} 則設計，讀過 ${W.codex.filter(c => seen.has(c.id)).length} 則`; };
+  const open_ = v => { $('book').classList.toggle('on', v); document.body.classList.toggle('reading', v); if (v) { W.keys = {}; try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { } } };
+  W.book = () => { if ($('book').classList.contains('on') && !$('book').classList.contains('one')) return open_(false); $('book').classList.remove('one'); list(); open_(true); };
+  W.sit = v => { W.me.sit = v ? 1 : 0; W.time.warp = v ? 40 : 1; $('sit').setAttribute('aria-pressed', !!v); if (v) W.toast('靜坐中，你的時間以 40 倍流過。移動即可起身。'); };
+  const ago = s => { const d = s / W.DAY; if (d < 1) return `${Math.floor(d * 24)} 時`; if (d < W.YEAR) return `${num(+(d < 10 ? d.toFixed(1) : Math.floor(d)))} 日`; const y = Math.floor(d / W.YEAR); return `${num(y)} 年 ${Math.floor(d % W.YEAR)} 日`; };
+  const act = {
+    walk: () => { if (W.tripping()) return; W.setWalk(!W.me.walk); W.toast(W.me.walk ? '落地行走。空白鍵跳躍。' : '漂浮。空白鍵上升，C 下降。', 2.5); },
+    sit: () => W.sit(!W.me.sit), bookb: () => W.book(), light: () => { W.me.lamp ^= 1; $('light').setAttribute('aria-pressed', !!W.me.lamp); },
+    snd: () => { W.audio.on ? W.audio.stop() : W.audio.start(); $('snd').setAttribute('aria-pressed', W.audio.on); $('snd').textContent = W.audio.on ? '聲音開' : '聲音關'; }
+  }; W.act = act;
+  W.onMode = w => { $('walk').textContent = w ? '改為漂浮' : '改為行走'; };
+  W.onKey = k => { if (k === 'Escape') { open_(false); return; } if (k === 'KeyK' || k === 'Tab') return W.book(); if ($('book').classList.contains('on')) return; if (k === 'KeyF') act.walk(); if (k === 'KeyR') act.sit(); if (k === 'KeyL') act.light(); if (k === 'KeyM') act.snd(); if (k === 'KeyE') W.look(); if (/^Digit\d$/.test(k)) W.goLevel(+k[5]); W.onKey2 && W.onKey2(k); };
+  W.goLevel = n => { open_(false); W.travel(Object.assign({ done: () => { W.toast(`第 ${n} 階・${W.names[n]}　此處 1 日等於緣上 ${num(2 ** n)} 日`); } }, W.view(n))); };
+  W.look = () => { if (near) { near.act && near.act() !== undefined || W.card(near.id); } else W.card(W.codex.find(c => c.lv === W.clamp(Math.round(W.levelOf(W.me.p.y)), 0, 9)).id); };
+  const v = new THREE.Vector3(), F = new THREE.Vector3(); let pickT = 0, uiT = 0, lastLv = -1;
+  const pick = (mx = 0, my = 0, tap) => {
+    let best = null, bs = 1e9; F.set(0, 0, -1).applyQuaternion(W.cam.quaternion);
+    for (const t of W.things) { const p = typeof t.p === 'function' ? t.p() : t.p; if (!p) continue; v.set(...p).sub(W.cam.position); const D = v.length(); if (D > (t.far || 260)) continue; if (v.dot(F) < 0) continue; const ang = t.r / D; v.set(...p).project(W.cam); const s = Math.hypot((v.x - mx) * W.cam.aspect, v.y - my) * .65; if (s < Math.max(ang, tap ? .07 : .045)) { const sc = s / Math.max(ang, .03) + D / (t.far || 260) * .8; if (sc < bs) { bs = sc; best = t; } } }
+    return best;
+  };
+  W.onTap = (x, y) => { const t = pick(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, true); if (t) { near = t; W.look(); } };
+  W.uiFrame = (dt, L) => {
+    if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('on');
+    if ((pickT -= dt) < 0) { pickT = .12; const t = W.started && !W.tripping() ? pick() : null; if (t !== near) { near = t; const e = $('near'); if (t) { e.textContent = (t.verb || '問這是什麼') + '：' + (typeof t.n === 'function' ? t.n() : t.n || find(t.id).n); e.classList.add('on'); } else e.classList.remove('on'); } }
+    $('mark').style.top = W.clamp((L + .35) / 9.7, 0, 1) * 100 + '%';
+    if ((uiT -= dt) > 0) return; uiT = .1; const T = W.time, l = Math.max(L, -2), k = Math.pow(2, l);
+    $('lv').textContent = `${Math.max(0, Math.round(l))}　${W.names[W.clamp(Math.round(l), 0, 9)]}`; $('mine').textContent = ago(T.body); $('rim').textContent = ago(T.rimSpent); $('rate').textContent = l < -.03 ? `此處比緣還快 ${(1 / k).toFixed(2)} 倍` : `此處 1 日＝緣上 ${k < 10 ? k.toFixed(1) : num(Math.round(k))} 日`; const y = W.rimYear(); $('year').textContent = `鐘曆 ${num(Math.floor(y))} 年 第 ${Math.floor((y % 1) * W.YEAR) + 1} 響`;
+    const n = W.clamp(Math.round(l), 0, 9); if (n !== lastLv) { lastLv = n; document.querySelectorAll('#ruler button').forEach((b, i) => b.setAttribute('aria-current', i === n)); }
+  };
+  W.initUI = () => {
+    $('ruler').innerHTML = W.names.map((n, i) => `<button data-lv="${i}" style="top:${(i + .35) / 9.7 * 100}%" aria-label="前往第 ${i} 階 ${n}"><i>${i}</i><span>${n}</span></button>`).join('') + '<div id="mark"></div>';
+    document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.lv) { if (!W.started) return; W.goLevel(+b.dataset.lv); } else if (b.dataset.go) W.card(b.dataset.go); else if (b.dataset.g) { group = b.dataset.g; list(); } else if (act[b.id]) act[b.id](); if (!e.target.closest('#book')) b.blur(); });
+    $('close').onclick = () => open_(false); $('back').onclick = () => { $('book').classList.remove('one'); list(); };
+    $('near').onclick = () => W.look();
+    $('enter').onclick = () => { W.started = true; document.body.classList.add('in'); try { W.audio.start(); $('snd').setAttribute('aria-pressed', true); $('snd').textContent = '聲音開'; } catch (e) { } W.toast(W.q.mobile ? '左下搖桿移動，拖曳畫面轉頭。點左側階尺可直接下潛。' : 'WASD 移動，拖曳轉頭，空白鍵升、C 降，Shift 加速。點左側階尺可直接下潛。', 9); W.onEnter && W.onEnter(); };
+    if (W.saved && W.saved.in) $('enter').click();
+    // 觸控
+    const j = $('joy'), kn = $('knob'); let id = null; const mv = e => { const r = j.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } W.joy = [x, y]; W.fast = l > .93; kn.style.transform = `translate(${x * 34}px,${y * 34}px)`; };
+    j.addEventListener('pointerdown', e => { id = e.pointerId; j.setPointerCapture(id); mv(e); }); j.addEventListener('pointermove', e => { if (e.pointerId === id) mv(e); }); const up = () => { id = null; W.joy = [0, 0]; W.fast = false; kn.style.transform = ''; }; j.addEventListener('pointerup', up); j.addEventListener('pointercancel', up);
+    for (const [b, s] of [['up', 1], ['dn', -1]]) { $(b).addEventListener('pointerdown', e => { W.lift = s; $(b).setPointerCapture(e.pointerId); }); for (const x of ['pointerup', 'pointercancel']) $(b).addEventListener(x, () => W.lift = 0); }
+  };
+}

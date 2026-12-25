@@ -46,3 +46,6 @@ h1{font-size:clamp(64px,15vw,150px);line-height:1;margin:0;font-weight:700;lette
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 [hidden]{display:none!important}
 @media(max-height:480px){#ruler{top:20px;height:calc(100vh - 44px)}#joy{left:104px;bottom:20px}#info{left:250px;bottom:12px}#info dl{display:none}#toast{top:64px;left:46%;font-size:16px;max-width:52vw}#ud{bottom:74px}}
+#q{width:100%;box-sizing:border-box;min-height:46px;padding:0 14px;margin:0 0 12px;font:inherit;font-size:16px;color:inherit;background:#00000059;border:1px solid var(--line);border-radius:3px}#q::placeholder{color:var(--dim)}#q:focus{outline:2px solid var(--glow);outline-offset:0}
+#atlas{display:block;width:100%;height:auto;border-radius:3px;font-family:'LXGW WenKai TC',serif}#atlas g[data-n]{cursor:pointer}#atlas g[data-n]:hover rect{fill-opacity:.16}.mapnote{margin:0 0 10px;font-size:14px;color:var(--dim)}#items h3{font-size:15px;color:var(--glow);margin:20px 0 6px}#items .l{display:flex;flex-wrap:wrap;gap:8px;margin:0}#items .l button{display:inline-block;width:auto;min-height:44px;padding:0 14px;background:#54262a;border:0;border-radius:3px}#rows i{float:left;width:14px;height:40px;margin-right:12px;border-radius:2px}
+@media(max-width:600px){#top{gap:6px}#top button{padding:0 9px;font-size:14px}}

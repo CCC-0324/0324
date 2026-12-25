@@ -23,6 +23,8 @@
 | `js/fauna.js` | 動物與獸群 |
 | `js/detail.js` | 螺道石階、鋪石、風箏、市集、小舟 |
 | `js/shadow.js` | 觀者周圍的陰影圖 |
+| `js/answers.js` | 補完的設計理由（性別、能源、睡眠、介面等） |
+| `js/atlas.js` | 世界剖面圖、理由書搜尋 |
 | `js/play.js` | 平崖、投燈、導覽、歷史 |
 | `js/audio.js` | 即時合成的鐘聲與環境音 |
 | `js/main.js` | 主迴圈與移動 |

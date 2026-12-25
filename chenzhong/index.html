@@ -19,7 +19,7 @@
   </div>
 </section>
 <nav id="ruler" aria-label="階尺"></nav>
-<div id="top"><button id="tourb">導覽</button><button id="bookb">理由書</button><button id="snd" aria-pressed="false">聲音關</button></div>
+<div id="top"><button id="tourb">導覽</button><button id="mapb">剖面圖</button><button id="bookb">理由書</button><button id="snd" aria-pressed="false">聲音關</button></div>
 <button id="near"></button>
 <div id="dot" aria-hidden="true"></div><p id="gauge"></p>
 <div id="info">
@@ -33,7 +33,7 @@
 <section id="say" aria-live="polite"><b id="who"></b><span id="ages"></span><p id="line"></p><div><button id="more">再聊</button><button id="whysay">為什麼這樣說</button><button id="whofolk">他們是誰</button><button id="bye">告辭</button></div></section>
 <aside id="book" aria-label="理由書">
   <header><button id="back">全部</button><b>理由書</b><button id="close">關閉</button></header>
-  <div id="index"><p id="count"></p><div id="tabs"></div><div id="items"></div></div>
+  <div id="index"><input id="q" type="search" placeholder="問一個設計，例如：草為什麼是紅的" aria-label="搜尋設計理由"><p id="count"></p><div id="tabs"></div><div id="items"></div></div>
   <article id="doc"></article>
 </aside>
 <script src="js/three.min.js"></script>
@@ -54,8 +54,10 @@
 <script src="js/letters.js"></script>
 <script src="js/people.js"></script>
 <script src="js/society.js"></script>
+<script src="js/answers.js"></script>
 <script src="js/detail.js"></script>
 <script src="js/fauna.js"></script>
+<script src="js/atlas.js"></script>
 <script src="js/play.js"></script>
 <script src="js/main.js"></script>
 <script src="js/start.js"></script>

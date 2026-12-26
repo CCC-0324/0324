@@ -31,7 +31,7 @@ export class Renderer {
     this.models = unpack(b64('a-models')); await loadBaked(this.gl, this.models); this.boss = new BossTex(this.gl, this.models, this.keep); if (this.keep) for (const i of [1, 2]) await this.boss.decode(i); await this.boss.redo(); onP(0.6); await tick();
     this.post = new Post(this.gl); this.lm = new LightMap(this.post.type); this.units = new Units(this.models, this.scene); this.decal = new Decals(dc, this.scene); this.part = new Particles(sp, this.scene); this.flock = new Flock(this.scene); this.slabs = new Slabs(this.scene); this.ribbon = new Ribbons(this.scene); this.warn = new Warnings(dc, this.scene); this.digits = new Digits(this.scene, 'HY'); this.stage = new Stage(this); this.field = new Field(this.post.type); await this.stage.load(); this.dir = new Director(this); this.hero = new Hero(this); this.foe = new Foe(this); this.hy = new Hyakki(this); this.units.hy = this.hy; this.bolts = new Bolts(sp, this.scene); this.parade = new Parade(this); onP(0.8); await tick();
   }
-  setStage(i) { this.stage.set(i); this.boss.use(i); }
+  setStage(i) { this.stage.set(i); this.boss.use(i); this.slabs?.clear(); }
   // 繪圖環境被收回後重建：three 會自己重傳幾何與圖片，用 GPU 畫出來的貼圖要重畫一次
   async restore(w) { await loadBaked(this.gl, this.models); await redoRG(this.gl); await this.boss.redo(); await this.stage.redo(); this.field.first = true; this.post.rt.dispose(); this.resize(); await this.warm(w); }
   onShift(dx, dz) { this.rx += dx; this.rz += dz; this.cam.x += dx; this.cam.z += dz; }

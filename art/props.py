@@ -250,7 +250,7 @@ def lotus(k=0):   # 殘荷
 def pads():   # 浮葉
     m = Mesh(415); R = m.rng
     for q in range(7):
-        a = q * 2.4; r = .28 + .34 * math.sqrt(q); c = Vector((Cc(a) * r, S(a) * r, .035 + .006 * q)); rr = R.uniform(.22, .42); n = 11; g = R.uniform(0, TAU); vs = [c] + [c + Vector((Cc(g + .25 + i / n * 5.8) * rr, S(g + .25 + i / n * 5.8) * rr, .03 + .05 * max(0, S(i * 1.3 + q)))) for i in range(n + 1)]; m.add(vs, [(0, i + 1, i + 2) for i in range(n)], [(.5, 0)] + [(i / n, 1) for i in range(n + 1)], col=lambda p, uv, q=q: mix(MOSS * .95, DEAD * .5, .15 + .45 * (q % 3 == 0) * uv[1]) * (.55 + .45 * uv[1]), region='feather', sharp=60)
+        a = q * 2.4; r = .28 + .34 * math.sqrt(q); c = Vector((Cc(a) * r, S(a) * r, .035 + .006 * q)); rr = R.uniform(.22, .42); n = 16; g = R.uniform(0, TAU); vs = [c] + [c + Vector((Cc(g + .25 + i / n * 5.8) * rr, S(g + .25 + i / n * 5.8) * rr, .03 + .05 * max(0, S(i * 1.3 + q)))) for i in range(n + 1)]; m.add(vs, [(0, i + 1, i + 2) for i in range(n)], [(.5, 0)] + [(i / n, 1) for i in range(n + 1)], col=lambda p, uv, q=q: mix(MOSS * .95, DEAD * .5, .15 + .45 * (q % 3 == 0) * uv[1]) * (.55 + .45 * uv[1]), region='bark', sharp=60)   # 葉脈放射狀；羽毛紋會變成一圈圈的假漣漪
     return m
 def reed():
     m = Mesh(418); R = m.rng

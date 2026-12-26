@@ -4,6 +4,7 @@ import waves from '../../data/waves.json';
 import enemies from '../../data/enemies.json';
 import units from '../../data/units.json';
 import { PH, MA, S, SAC_MIN, CHARGE_CD, SAC_CD, HY_T, HY_OUT, T } from '../sim/const.js';
+import { BIN } from '../render/director.js';
 const h = (t, c, s = '') => { const e = document.createElement(t); if (c) e.className = c; if (s) e.innerHTML = s; return e; };
 const TC = ['#3FE0D0', '#3A8DFF', '#E6FBFF', '#FFC24A'], TN = ['一階', '二階', '三階', '四階'];
 const SEAL = ['燈', '狐', '獅', '鴉', '鈴'];
@@ -27,7 +28,7 @@ export class UI {
   loading(p) { const l = this.el.load.querySelector('.lf'); l.style.clipPath = `inset(${100 - p * 100}% 0 0 0)`; if (p >= 1) { setTimeout(() => this.el.load.classList.add('out'), 260); setTimeout(() => this.el.load.classList.add('hide'), 1400); } }
   fatal(e) { this.el.load.innerHTML = `<p style="padding:30px;text-align:center;line-height:1.8">這台裝置打不開遊戲<br><small>${String(e.message || e).slice(0, 160)}</small></p>`; this.el.load.classList.remove('hide', 'out'); }
   toast(s) { const t = this.el.toast; t.textContent = s; t.classList.add('on'); clearTimeout(this.tt); this.tt = setTimeout(() => t.classList.remove('on'), 3800); }
-  word(a, b, foe) { const e = this.el.word; e.className = 'word' + (foe ? ' foe' : ''); e.innerHTML = `<div><h2>${a}</h2><p>${b}</p></div>`; void e.offsetWidth; e.classList.add('on'); }
+  word(a, b, foe) { const e = this.el.word; e.className = 'word' + (foe ? ' foe' : ''); e.innerHTML = `<div><h2>${a}</h2><p>${b}</p></div>`; e.style.setProperty('--wd', (foe || 0) + 's'); void e.offsetWidth; e.classList.add('on'); }
   over(cls, html) { this.close(); const e = this.ov = h('div', cls, html); this.root.append(e); return e; }
   close() { this.ov?.remove(); this.ov = null; }
   on(e, sel, fn) { e.querySelector(sel)?.addEventListener('click', ev => { ev.stopPropagation(); fn(ev); }); }
@@ -68,5 +69,5 @@ export class UI {
     if (w.phase !== PH.CLEAR && w.hyT <= 0) { if (w.bossOn && w.alive[300]) add(w.x[300], w.z[300], 1); for (let i = 0; i < w.zAlive.length && n < 3; i++) if (w.zAlive[i] && Math.hypot(w.zX[i] - w.sx, w.zZ[i] - w.sz) < w.zR[i] + 13) add(w.zX[i], w.zZ[i], 0); }
     for (let i = 0; i < 3; i++) { const e = this.el.hints[i], on = i < n; if (e.on !== on) { e.on = on; e.classList.toggle('on', on); } if (!on) continue; const o = L[i], cx = W / 2, cy = H / 2, dx = o.x - cx, dy = o.y - cy, mx = W / 2 - 34, my = H / 2 - 76, k = Math.min(mx / Math.max(1, Math.abs(dx)), my / Math.max(1, Math.abs(dy))); e.classList.toggle('big', !!o.big); e.style.transform = `translate(${(cx + dx * k).toFixed(1)}px,${(cy + dy * k).toFixed(1)}px) rotate(${(Math.atan2(dx, -dy) * 57.296).toFixed(1)}deg)`; }
   }
-  event(t, a, b, c) { if (t === T.STAGE) { const s = waves.stages[a]; this.word(s.name, ['第一夜', '第二夜', '第三夜'][a]); } else if (t === T.BOSSIN) { const b2 = enemies.bosses[c]; this.word(b2.name, b2.title, true); } else if (t === T.FULL) this.word('百鬼', '滿一百'); else if (t === T.HY) this.word('夜行', '百鬼'); }
+  event(t, a, b, c) { if (t === T.STAGE) { const s = waves.stages[a]; this.word(s.name, ['第一夜', '第二夜', '第三夜'][a]); } else if (t === T.BOSSIN) { const b2 = enemies.bosses[c]; this.word(b2.name, b2.title, BIN[c]); } else if (t === T.FULL) this.word('百鬼', '滿一百'); else if (t === T.HY) this.word('夜行', '百鬼'); }
 }

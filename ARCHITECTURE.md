@@ -24,11 +24,30 @@
 
 ## 一幀（`render/renderer.js`）
 1. `frame()`：召喚師位置由搖桿即時外推 → `Director` 讀事件生出特效 → 召喚師、Boss、百鬼夜行、場景更新 → 擾動場、光照圖收集 → 警示圈。
-2. `draw()`：擾動場（`field.js`，霧被推開、水波、落葉掀動）→ 光照圖（`lightmap.js`，256² 加法，讀取時 `1-exp(-x)` 壓縮）→ 場景（HDR、MSAA）→ bloom → 合成（`post.js`，色調映射、分離色調、暗角、噪點一次做完）。
+2. `draw()`：擾動場（`field.js`，霧被推開、水波、落葉掀動）→ 光照圖（`lightmap.js`，256² 加法，讀取時 `1-exp(-x)` 壓縮）→ 場景（HDR、MSAA）→ bloom → 合成（`post.js`，色調映射、分離色調、暗角、噪點、墨的換場 `uInk`、退色 `uDes` 一次做完）。
 
 所有材質共用 `glsl.js` 的 `G`（全域 uniform）與 `COMMON`：`light(xz)` 讀地面光，`lampLight` 是杖頭燈，`fogMix` 處理霧，`field(xz)` 讀擾動。
 半透明順序由 `renderOrder` 固定：地面 0–2、貼地圖形 5、粒子 20、光絲 22、數字 30、警示圈 40。
 轉化用「燃燒線」：把頂點夾在某個高度，不用 `discard`。
+
+### 鏡頭（`camera.js`）
+- 俯角 52°、FOV 32°，投影矩陣另加 0.34 的傾斜（`shear`）：角色看起來約 42°，地面不變。`uCam` 已含傾斜，算遮擋時不要再扣一次。
+- `aim()` Boss 戰焦點偏移；`push()`／`punch()` 是彈簧式的位移與縮放；`shake()` 只留給持續震動；`cl` 是換場與倒下時的推近比例。
+- 停格 `Director.stop` 只用在 Boss 倒下與百鬼夜行（規格規定），其他打擊感用 `push`、`punch`、慢動作。
+
+### 光
+- 物件月光影子每關開場烘一張（`Stage.shadow` → `tShd`、`uMapS`），地面與角色都用 `moonVis(world)` 取樣；`cloudSh()` 是移動的雲影。
+- 光照圖的 alpha 是單位的接觸陰影。`uEnv` 交戰時把場景壓暗；`uHc` 軍團越滿，我方整體越往後退；`uHero` 讓召喚師不吃這兩個規則。
+- 高物件後面有單位時變網點透明（`uSee`，圓洞）。
+
+### 演出時間軸
+- 事件由 `Director.on()` 觸發一次性特效；需要逐拍的放在 `entrance()`（Boss 登場，落定時間在 `BIN`）、`parade()`（百鬼夜行，時間在 `const.js` 的 `HY_SW`）、`rush()`（衝鋒）。
+- `Director.sfx(t,…)` 同時送給聲音與介面。t 小於 99 是模擬事件；99 點亮石燈、100 地鳴、101 Boss 落定、102 光河掃過燈，只給聲音用。
+- 過關：`waves.js` 的 `CLEAR_SWAP` 換場景，`Renderer.inkOf()` 算墨的比例；新關卡的地面還沒解完就先蓋著墨。
+- 截圖工具跳過的影格不能算進環形緩衝的壽命，用 `HOLD`。
+
+### Boss 著色器
+`foe.js` 的 `Src.sub()` 從 `units.js` 的 `FRAG` 改字串做出 `BIG`、`BELLY`；目標字串不存在會直接丟錯。改 `FRAG` 後要看 Boss 還在不在。
 
 | 檔案 | 內容 |
 | --- | --- |
@@ -53,7 +72,8 @@
 | `art/sculpt.py` | `Sculpt`：`ell curve box rev ext spiral` 等零件，參數 `op`（u 併入、s 挖掉）、`k`（融合半徑）、`mat`、`bone`、`flut`（飄動）、`disp`（位移）。`s.cur` 換層：不同層的網格不相連。`s.x` 是直接指定的薄片（布、符紙），`s.paint` 給薄片專用貼圖，`s.dens` 讓臉部多分到面數 |
 | `art/mats.py` | 材質函式 `fn(P,N,ao,cav,t) → rgb, glow, gloss, h` |
 | `art/spirits.py`、`foes.py`、`titans.py` | 召喚物、敵人、召喚師與 Boss 的外型 |
-| `art/allies.py`、`enemies.py`、`heroes.py` | 骨架與動作（外型已被上一列取代） |
+| `art/allies.py`、`enemies.py`、`heroes.py`、`moves.py`、`moves_ally.py` | 骨架與動作；小鬼有三種跑法（`walk`、`walk2`、`walk3`）；`tilt()` 讓俯視時臉看得到 |
+| `art/ui.py` | 介面的筆刷、圓相、墨漬、印章、紙紋（`assets/u_*.webp` → CSS 變數 `--u-*`） |
 | `art/props.py`、`ground.py`、`fxtex.py`、`atlas.py`、`font.py` | 場景物件、地面貼圖、特效貼圖、共用圖集、字型縮減（介面有新字要重跑） |
 | `art/export.py`、`pack.py`、`lod.mjs`、`build.py` | 匯出、打包、遠距索引、總指令 |
 
@@ -61,7 +81,7 @@
 
 ### 模型格式（`assets/models.bin`）
 整包 deflate。解開後：u32 標頭長度、JSON、資料。每個模型有靜態區（UV、顏色、AO＋飄動＋區域＋高度）與索引。
-- `vat`（召喚物、敵人）：靜止頂點、權重、每格骨頭矩陣；`assets.js` 載入時展開成位置（RGBA16F）與法線（RGBA8）兩張頂點貼圖，每格一列。
+- `vat`（召喚物、敵人）：靜止頂點、權重、每格骨頭矩陣；`assets.js` 載入時展開成位置（RGBA16UI，省一半記憶體）與法線（RGBA8）兩張頂點貼圖，每格一列。
 - `skin`（召喚師、Boss）：骨頭、權重、各動作逐格旋轉／位移／縮放。
 - `static`：場景物件。
 - `tx>0` 表示有烘焙貼圖 `assets/t_名稱.webp`：六格橫排（底色、法線 x、法線 y、遮蔽、發光、光滑）。載入時用 GPU 併成一張 2W×H 的 RGBA8。
@@ -77,6 +97,9 @@
 | `node tools/turn.mjs 0:1 grunt:0` | 轉台（族:0 小型／1 大型，或模型名稱） |
 | `node tools/view.mjs 名稱 "動作@秒,…" "角度,…" 視野 階` | 單一模型的動作近看 |
 | `node tools/portraits.mjs` | 重拍三選一卡片圖（模型有改就要重拍） |
+| `tools/oldbuild.sh 版本`、`tools/ab.py`、`tools/pair.py`、`tools/seqsheet.py` | 重建舊版、盲比拼圖（答案在 `.tmp/ab_key.json`，不給評審）、兩張並排、連續格拼成一張 |
+| `node tools/err.mjs S06`、`tools/scene.mjs`、`tools/strip.mjs` | 只查錯誤、只看場景、密集連續格 |
+| `node tools/build.mjs 輸出路徑` | 打包到別處，驗證進行中也能測新版（shots 用 `--html`，其他工具用環境變數 `HTML`） |
 | `node tools/sim.mjs 20`、`tools/play.mjs`、`tools/audio.mjs` | 平衡模擬、瀏覽器自動玩、聲音檢查 |
 
 ## 網址參數

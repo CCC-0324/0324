@@ -17,6 +17,8 @@ export class Audio {
   }
   loop(n) { const c = this.c, s = c.createBufferSource(), g = c.createGain(); s.buffer = this.b[n]; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.mus); s.start(); (this.lg || (this.lg = {}))[n] = g; }
   setLoop(n, v, tc = 0.8) { const g = this.lg?.[n]; if (g) g.gain.setTargetAtTime(v, this.c.currentTime, tc); }
+  // 大場面時配樂退到 v 倍，hold 秒後慢慢回來
+  duck(v, hold) { const c = this.c; if (!c) return; const g = this.mus.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(0.55 * v, t, 0.04); g.setTargetAtTime(0.55, t + hold, 0.45); }
   // 播一聲。pr 優先權：聲部滿了就頂掉較低的
   play(n, vol = 1, rate = 1, pan = 0, { pr = 1, rev = 0.25, at = 0, gap = 0.05, bus = null, key = n } = {}) {
     const c = this.c, b = this.b[n]; if (!c || !b || c.state !== 'running' || this.mute) return; const t = c.currentTime + at; if (this.last[key] !== undefined && Math.abs(t - this.last[key]) < gap) return; this.last[key] = t; if (this.log) this.log.push(n);
@@ -31,7 +33,7 @@ export class Audio {
       case T.BEAM: this.play('beam', 0.30, r(), 0, { rev: 0.4, pr: 2, gap: 0.12 }); break;
       case T.RISE: this.play('rise', 0.34, semi(deg(Math.floor(Math.random() * 3)) - 5), px, { rev: 0.6, pr: 2, gap: 0.14 }); break;
       case T.MERGE: this.play('suck', 0.26, 1.1, px, { rev: 0.2, pr: 2, gap: 0.15 }); break;
-      case T.MERGED: this.play('bell', 0.24 + c * 0.07, semi([0, 0, 7, 2, -5][c]), px, { rev: 0.7, pr: 2 + c, gap: 0.1 }); if (c > 2) this.play(c === 4 ? 'gong' : 'taikoL', c === 4 ? 0.5 : 0.45, c === 4 ? 1.35 : 1, px, { pr: 4 }); break;
+      case T.MERGED: this.play('bell', 0.24 + c * 0.07, semi([0, 0, 7, 2, -5][c]), px, { rev: 0.7, pr: 2 + c, gap: 0.1 }); if (c === 4) this.duck(0.3, 0.6); if (c > 2) this.play(c === 4 ? 'gong' : 'taikoL', c === 4 ? 0.5 : 0.45, c === 4 ? 1.35 : 1, px, { pr: 4 }); break;
       case T.ALLYDIE: this.play('paper', 0.26, r(), px, { rev: 0.2, pr: 1, gap: 0.1 }); break;
       case T.SHOT: this.play('fire', 0.06 + (d === 0 ? 0 : 0.05), 1.7 * r(), px, { rev: 0.1, pr: 0, gap: 0.11 }); break;
       case T.BOOM: if (c > 0.6) this.play('fire', 0.10 + e * 0.05, 1.25 * r(), px, { rev: 0.15, pr: 1, gap: 0.12 }); break;
@@ -44,13 +46,16 @@ export class Audio {
       case T.SAC: this.play('suck', 0.6, 0.9, 0, { pr: 5 }); this.sk = 0; break;
       case T.SACBOOM: if (c) { this.play('boom', 1, 0.7, 0, { pr: 6 }); this.play('gong', 0.6, 1, 0, { pr: 6 }); } else { this.play('boom', 0.34, 1.25 + 0.03 * (this.sk = (this.sk || 0) + 1), px, { pr: 3, gap: 0.03, key: 'sac' }); this.play('soul', 0.2, semi(deg(this.sk)) * 0.6, px, { gap: 0.03, pr: 3, key: 'sacb' }); } break;
       case T.SIG: this.play(['fire', 'fire', 'boom', 'whoosh', 'bellL'][c], 0.6, [0.6, 0.8, 0.8, 0.7, 1.5][c], px, { pr: 4, rev: 0.5, gap: 0.2, key: 'sig' + c }); this.play('bell', 0.3, semi([-5, 0, -12, -3, 7][c]), px, { pr: 4, rev: 0.8, gap: 0.2, key: 'sigb' }); break;
-      case T.FULL: [0, 0.12, 0.24, 0.36, 0.52].forEach((q, i) => this.play('bell', 0.5, semi(deg(i * 1 + 2)), 0, { at: q, gap: 0, pr: 6, rev: 0.9 })); this.play('gong', 0.55, 1.2, 0, { pr: 6 }); this.play('taikoL', 0.8, 1, 0, { pr: 6, at: 0.52, gap: 0 }); break;
+      case T.FULL: this.duck(0.25, 0.9); [0, 0.12, 0.24, 0.36, 0.52].forEach((q, i) => this.play('bell', 0.5, semi(deg(i * 1 + 2)), 0, { at: q, gap: 0, pr: 6, rev: 0.9 })); this.play('gong', 0.55, 1.2, 0, { pr: 6 }); this.play('taikoL', 0.8, 1, 0, { pr: 6, at: 0.52, gap: 0 }); break;
       case T.HY: this.play('gong', 1, 0.8, 0, { pr: 7 }); this.play('suck', 0.7, 0.62, 0, { pr: 7 }); this.hyK = 1; break;
-      case T.HYSWEEP: this.play('taikoL', 1, 0.85, 0, { pr: 7 }); this.play('taiko', 0.8, 1, 0, { at: 0.22, gap: 0, pr: 7 }); this.play('taiko', 0.8, 1.05, 0, { at: 0.44, gap: 0, pr: 7 }); this.play('whoosh', 0.9, 0.45, 0, { pr: 6, key: 'swp' }); this.play('bellL', 0.6, semi(deg(3 + (c || 0))) * 0.9, 0, { pr: 6, rev: 0.9 }); break;
+      case T.HYSWEEP: this.play('taikoL', 1, 0.85, 0, { pr: 7 }); this.play('taiko', 0.6, 1, 0, { at: 0.26, gap: 0, pr: 7 }); this.play('taiko', 0.7, 1.05, 0, { at: 0.52, gap: 0, pr: 7 }); this.play('whoosh', 0.9, 0.45, 0, { pr: 6, key: 'swp' }); this.play('bellL', 0.6, semi(deg(3 + (c || 0))) * 0.9, 0, { pr: 6, rev: 0.9 }); break;
       case T.HYEND: this.play('boom', 0.9, 0.75, 0, { pr: 7 }); [0, 0.07, 0.14, 0.21, 0.3].forEach((q, i) => this.play('soul', 0.4, semi(deg(5 - i)), (i - 2) * 0.3, { at: q, gap: 0, pr: 5, rev: 0.9 })); break;
       case T.PHURT: this.play('hurt', 0.75, r(), 0, { pr: 6, gap: 0.12 }); break;
-      case T.BOSSIN: this.play('roar', 0.9, [0.8, 1.15, 0.62][c] || 1, 0, { pr: 7, rev: 0.7 }); this.play('boom', 0.9, 0.7, 0, { pr: 7 }); this.play('gong', 0.8, 0.7, 0, { pr: 6, at: 0.35 }); break;
-      case T.BOSSDIE: this.play('roar', 0.9, 0.55, 0, { pr: 7, rev: 0.9 }); this.play('boom', 1, 0.6, 0, { pr: 7 }); [0.5, 0.75, 1.0, 1.3, 1.65].forEach((q, i) => this.play('bell', 0.5, semi(deg(i + 1)), 0, { at: q, gap: 0, pr: 6, rev: 1 })); break;
+      // Boss 登場：100 地鳴（配樂退開、鼓點越來越密），101 落定那一刻
+      case 100: this.duck(0.12, 1.3); this.play('boom', 0.5, 0.42, 0, { pr: 6, rev: 0.9 }); [0, 0.34, 0.60, 0.80, 0.95, 1.07].forEach((q, i) => this.play('taikoL', 0.20 + i * 0.07, 0.72, 0, { at: q, gap: 0, pr: 6, rev: 0.4 })); break;
+      case 101: this.duck(0.2, 0.9); this.play('boom', 1, 0.62, 0, { pr: 7, key: 'bin' }); this.play('roar', 0.95, [0.8, 1.15, 0.62][c] || 1, 0, { pr: 7, rev: 0.7 }); this.play('gong', 0.85, 0.7, 0, { pr: 7 }); this.next = 0; this.step = 0; break;
+      case 102: this.play('boom', [0.5, 0.6, 1][c], [1.0, 0.9, 0.6][c], 0, { pr: 6, key: 'pass' }); this.play('taikoL', 0.8, [1, 0.94, 0.8][c], 0, { pr: 6, key: 'passt' }); break;
+      case T.BOSSDIE: this.duck(0.05, 2.2); this.play('roar', 0.9, 0.55, 0, { pr: 7, rev: 0.9 }); this.play('boom', 1, 0.6, 0, { pr: 7 }); [0.5, 0.75, 1.0, 1.3, 1.65].forEach((q, i) => this.play('bell', 0.5, semi(deg(i + 1)), 0, { at: q, gap: 0, pr: 6, rev: 1 })); break;
       case T.SPLIT: this.play('crack', 0.8, 0.5, px, { pr: 5, key: 'spl' }); this.play('roar', 0.5, 1.4, px, { pr: 4 }); break;
       case T.GULP: this.play('suck', 0.4, 1.4 * r(), px, { pr: 4, gap: 0.09 }); break;
       case T.SPIT: if (c) { this.play('boom', 0.9, 0.9, px, { pr: 6 }); this.play('rise', 0.7, 1, px, { pr: 6 }); } break;
@@ -59,7 +64,7 @@ export class Audio {
       case T.UPG: this.play('bell', 0.5, semi(7), 0, { pr: 6, rev: 0.8 }); this.play('paper', 0.4, 0.9, 0, { pr: 6 }); break;
       case T.STAGE: this.play('bellL', 0.7, 0.9, 0, { pr: 6, rev: 1 }); break;
       case T.CLEAR: [0, 0.2, 0.4].forEach((q, i) => this.play('bell', 0.45, semi(deg(i + 3)), 0, { at: q, gap: 0, pr: 6, rev: 1 })); break;
-      case T.DEAD: this.play('gong', 0.9, 0.6, 0, { pr: 7 }); this.play('suck', 0.6, 0.5, 0, { pr: 7 }); break;
+      case T.DEAD: this.duck(0.0, 3); this.play('gong', 0.9, 0.6, 0, { pr: 7 }); this.play('suck', 0.6, 0.5, 0, { pr: 7 }); break;
       case T.WIN: [0, 0.18, 0.36, 0.6, 0.9].forEach((q, i) => this.play('bellL', 0.5, semi(deg(i * 2)), 0, { at: q, gap: 0, pr: 7, rev: 1 })); break;
       case 99: this.play('soul', 0.12, semi(deg(Math.floor(Math.random() * 5))) * 1.5, px, { rev: 0.9, gap: 0.2, key: 'lampon' }); this.play('fire', 0.10, 1.9, px, { gap: 0.2, key: 'lampf' }); break;
     }

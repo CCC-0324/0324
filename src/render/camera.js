@@ -5,8 +5,15 @@ import { G } from './glsl.js';
 const TILT = 0.34, M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4();
 const PITCH = 52 * Math.PI / 180, FOV = 32, TAN = Math.tan(FOV * Math.PI / 360);
 export class Cam {
-  constructor() { this.c = new THREE.PerspectiveCamera(FOV, 1, 1, 300); this.x = 0; this.z = 0; this.lx = 0; this.lz = 0; this.span = 8.6; this.kick = 0; this.sh = 0; this.sx = this.sz = 0; this.asp = 1; this.box = { x0: 0, x1: 0, z0: 0, z1: 0 }; this.zoom = 1; this.t = 0; this.pull = 0; this.v = new THREE.Vector3(); this.ox = this.oz = 0; this.fk = 0; this.free = { p: new THREE.Vector3(1.5, 1.8, 7), l: new THREE.Vector3(0, 2.4, -4), fov: 46 }; this.fv = new THREE.Vector3(); }
-  snap(x, z, span) { this.ox = this.oz = 0; this.x = x; this.z = z; this.lx = this.lz = 0; this.span = span; }
+  constructor() { this.c = new THREE.PerspectiveCamera(FOV, 1, 1, 300); this.x = 0; this.z = 0; this.lx = 0; this.lz = 0; this.span = 8.6; this.kick = 0; this.sh = 0; this.sx = this.sz = 0; this.asp = 1; this.box = { x0: 0, x1: 0, z0: 0, z1: 0 }; this.zoom = 1; this.t = 0; this.pull = 0; this.v = new THREE.Vector3(); this.ox = this.oz = 0; this.fk = 0; this.kx = this.kz = this.kvx = this.kvz = 0; this.zp = this.zv = 0; this.cl = 0; this.free = { p: new THREE.Vector3(1.5, 1.8, 7), l: new THREE.Vector3(0, 2.4, -4), fov: 46 }; this.fv = new THREE.Vector3(); }
+  snap(x, z, span) { this.ox = this.oz = this.kx = this.kz = this.kvx = this.kvz = this.zp = this.zv = 0; this.x = x; this.z = z; this.lx = this.lz = 0; this.span = span; }
+  // 順著受力方向頂一下，單位是公尺；punch 是縮放，負值推近。兩者都是欠阻尼彈簧，約 0.3 秒回正
+  push(dx, dz) { const v = 24; this.kvx += dx * v; this.kvz += dz * v; }
+  punch(a) { this.zv += a * 17; }
+  spring(dt) {
+    for (let n = Math.max(1, Math.ceil(dt * 120)), h = Math.min(dt, 0.1) / n; n > 0; n--) { this.kvx += (-190 * this.kx - 15 * this.kvx) * h; this.kvz += (-190 * this.kz - 15 * this.kvz) * h; this.zv += (-100 * this.zp - 12 * this.zv) * h; this.kx += this.kvx * h; this.kz += this.kvz * h; this.zp += this.zv * h; }
+    const m = Math.hypot(this.kx, this.kz), M = 0.9; if (m > M) { this.kx *= M / m; this.kz *= M / m; } this.zp = Math.max(-0.14, Math.min(0.14, this.zp));
+  }
   shake(a) { this.sh = Math.min(0.5, Math.max(this.sh, a)); }
   // 焦點偏移：on 時往 (bx,bz) 靠，lead 0–1 是登場特寫；畫面上緣要多留一個 Boss 的高度
   aim(dt, on, x, z, bx, bz, lead, w, h) {
@@ -14,11 +21,11 @@ export class Cam {
     const e = 1 - Math.exp(-dt * (lead > 0.01 ? 3.2 : 1.9)); this.ox += (tx - this.ox) * e; this.oz += (tz - this.oz) * e;
   }
   update(dt, x, z, vx, vz, span, w, h) {
-    this.t += dt; const k = 1 - Math.exp(-dt * 2.6), kp = 1 - Math.exp(-dt * 9); this.lx += (vx * 0.34 - this.lx) * k; this.lz += (vz * 0.34 - this.lz) * k; this.x += (x + this.ox - this.x) * kp; this.z += (z + this.oz - this.z) * kp; this.span += (span * (1 + this.pull) - this.span) * (1 - Math.exp(-dt * 3.2)); this.sh *= Math.exp(-dt * 7); if (this.fix) { this.x = this.fix.x; this.z = this.fix.z; this.lx = this.lz = 0; this.span = this.fix.span; }
+    this.t += dt; const k = 1 - Math.exp(-dt * 2.6), kp = 1 - Math.exp(-dt * 9); this.lx += (vx * 0.34 - this.lx) * k; this.lz += (vz * 0.34 - this.lz) * k; this.x += (x + this.ox - this.x) * kp; this.z += (z + this.oz - this.z) * kp; this.span += (span * (1 + this.pull) - this.span) * (1 - Math.exp(-dt * 3.2)); this.sh *= Math.exp(-dt * 7); this.spring(dt); if (this.fix) { this.x = this.fix.x; this.z = this.fix.z; this.lx = this.lz = 0; this.span = this.fix.span; }
     this.place(w, h);
   }
   place(w, h) {
-    this.asp = w / h; const s = this.span * this.zoom, short = Math.min(1, this.asp), d = s / 2 / (TAN * short), S = this.sh, sx = Math.sin(this.t * 71) * S, sz = Math.cos(this.t * 83) * S; const fx = this.x + this.lx + sx, fz = this.z + this.lz + sz;
+    this.asp = w / h; const s = this.span * this.zoom * (1 + this.zp) * (1 - this.cl), short = Math.min(1, this.asp), d = s / 2 / (TAN * short), S = this.sh, sx = Math.sin(this.t * 71) * S, sz = Math.cos(this.t * 83) * S; const fx = this.x + this.lx + this.kx + sx, fz = this.z + this.lz + this.kz + sz;
     const c = this.c; c.aspect = this.asp; c.near = Math.max(0.5, d - 40); c.far = d + 95; c.position.set(fx, Math.sin(PITCH) * d, fz + Math.cos(PITCH) * d); c.lookAt(fx, 0, fz); c.updateProjectionMatrix(); c.updateMatrixWorld(); this.shear(1); G.uFocus.value.set(fx, 0, fz);
     // 地面可視範圍（光照圖與場景裁切用）
     const H = c.position.y, B = this.box; const zAt = a => H / Math.tan(PITCH + a) , half = FOV * Math.PI / 360; B.z0 = c.position.z - zAt(-half); B.z1 = c.position.z - zAt(half); const far = Math.hypot(H, c.position.z - B.z0) * Math.cos(0) * TAN * this.asp * 1.02; B.x0 = fx - far; B.x1 = fx + far; this.d = d;

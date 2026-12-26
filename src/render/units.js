@@ -30,12 +30,17 @@ vec3 shade(vec3 alb, vec3 atl, vec3 N, vec3 W, vec3 V, float ao, float glow, vec
 `;
 const VERT = /* glsl */`
 uniform highp usampler2D tPos; uniform vec3 uPMin,uPSize; in vec2 uv; in vec4 aCol,aMisc; in vec4 iA,iB,iC,iD,iE,iF,iG; uniform mat4 viewMatrix,projectionMatrix;
-out vec2 vUv; out vec4 vCol; out vec3 vN,vW; out vec4 vM; out vec4 vX; out vec3 vE; flat out float vHy,vSd,vSq,vWn; uniform float uFoe;
+out vec2 vUv; out vec4 vCol; out vec3 vN,vW; out vec4 vM; out vec4 vX; out vec3 vE; flat out float vHy,vSd,vSq,vWn; uniform float uFoe; uniform vec3 uHd;
 void fetchV(ivec2 a,out vec3 p,out vec3 n){ uvec4 q=texelFetch(tPos,a,0); p=uPMin+uPSize*(vec3(q.xyz)/65535.); vec2 o=vec2(float(q.w>>8),float(q.w&255u))/127.-1.; n=vec3(o.x,1.-abs(o.x)-abs(o.y),o.y); if(n.y<0.) n.xz=(1.-abs(n.zx))*vec2(n.x<0.?-1.:1.,n.z<0.?-1.:1.); n=normalize(n); }
 void clip(vec4 c,out vec3 p,out vec3 n){ int v=gl_VertexID; float cnt=c.y, dur=abs(c.z), t=(uSim-c.w)/dur; float f; int a,b; if(c.z>0.){ f=fract(t)*cnt; a=int(f); b=(a+1)%int(cnt); } else { f=clamp(t,0.,1.)*(cnt-1.); a=int(f); b=min(a+1,int(cnt)-1); } float k=fract(f); int r=int(c.x);
   vec3 p1,n1; fetchV(ivec2(v,r+a),p,n); fetchV(ivec2(v,r+b),p1,n1); p=mix(p,p1,k); n=mix(n,n1,k); }
 void main(){
   vec3 p,n; clip(iC,p,n); float bl=sat((uSim-iD.w)/.09); if(bl<1.&&iD.y>0.){ vec3 q,m; clip(vec4(iD.xyz,iD.w-iG.w),q,m); p=mix(q,p,bl); n=mix(m,n,bl); }
+  if(uFoe>.5&&uHd.z<.24){ // 小鬼三種體型：高瘦短角的墨面、矮胖長角、一般款；只變形，不加面
+    float v=fract(fract(iE.w*3.71)*9.13), hr=sat((aMisc.w-.80)*5.), bd=smoothstep(.10,.30,aMisc.w)*smoothstep(.72,.55,aMisc.w), hd=smoothstep(.62,.72,aMisc.w)*(1.-hr);
+    if(v>.70){ p.y-=hr*hr*.26; p.xz*=mix(1.,.86,bd); p.y*=1.16; p+=n*hd*.012; }
+    else if(v<.26){ p+=n*(bd*.060+hd*.030); p.y+=hr*hr*.16; p.x*=1.+hr*.35; p.y*=.86; }
+    else p.y+=hr*hr*(v-.45)*.30; }
   float seed=iE.w, fl=aMisc.y; float T=uT*2.2+seed*40.;                                          // 尾、符紙、流蘇各自飄動
   p+=fl*fl*vec3(sin(T*1.7+p.y*7.),.35*sin(T*2.3+p.x*5.),cos(T*1.3+p.y*6.))*.075;
   vec4 P=mix(iA,iB,uA); float yaw=iA.z+(iB.z-iA.z)*uA; 

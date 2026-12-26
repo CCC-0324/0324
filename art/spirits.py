@@ -287,16 +287,17 @@ def lion_l():
     # 額頭：隆起、中間一個旋渦、兩旁往上梳的三撮，不是一塊空的碗
     s.ell((0, -.47, 1.045), (.165, .150, .085), R=rot(-32, 0, 0), k=.045, mat='mane', **hd); s.spiral((0, -.545, 1.100), .098, 1.25, .036, look((0, -.72, .70)), a0=1.2, rise=.030, n=22, k=.010, mat='curl', **hd)
     for x, L in ((0, .20), (.085, .17), (-.085, .17)): flick(s, (x, -.42, 1.10), (x * 2.2, .55, 1), L, .052, 'mane', 'head', bend=(0, .45, -.1), up=(0, 1, .1), fl=0, k=.022)
-    # 鬃：九個大卷（原本十二個小卷，從上面看是一團渦紋），外圈伸出火焰狀的鬃尖；卷太多太碎時，從背後看像一顆核桃
+    # 鬃：十一個大卷，螺紋細、間隔深；再少就像戴耳機，再多從上面看是一團渦紋
+    #，外圈伸出火焰狀的鬃尖；卷太多太碎時，從背後看像一顆核桃
     hc = np.array([0, -.28, .84]); cur = []
-    for ring, (n, th, r) in enumerate(((1, .0, .235), (4, 1.04, .238), (4, 1.80, .205))):
+    for ring, (n, th, r) in enumerate(((1, .0, .205), (5, .98, .200), (5, 1.74, .178))):
         for j in range(n): ph = (j + .5 * (ring % 2)) / n * TAU + .2; d = np.array([math.sin(th) * C_(ph), math.cos(th) * .9 + .0, math.sin(th) * S_(ph)]); cur.append((d, r * (1 + .16 * S_(j * 2.7 + ring)), 1 if (j + ring) % 2 else -1))
     for j in range(9):   # 鬃尖：往外、往後甩
         ph = (j / 8) * 1.16 * math.pi - .08 * math.pi; q = np.array([C_(ph), .34, S_(ph)]); q /= np.linalg.norm(q); L = .30 + .07 * S_(j * 2.3); flick(s, hc + q * np.array([.27, .27, .26]), q + np.array([0, .55, .10]), L, .078, 'mane', 'head' if hc[2] + q[2] * .26 > .72 else 'chest', bend=(-q[0] * .25, .25, .35), up=(0, 1, .1), fl=0, k=.03)
     for i, (d, r, sg) in enumerate(cur):
         d = d / np.linalg.norm(d); p = hc + d * np.array([.285, .285, .275])
         if (p[1] < -.44 and p[2] < 1.) or p[2] < .52: continue
-        R = look(d) @ rot(0, 0, i * 53); s.ell(p, (r * 1.0, r * 1.0, .085), R=R, k=.022, mat='mane', bone='head' if p[2] > .70 else 'chest'); s.spiral(p + d * .044, r * .80, 1.18 * sg, r * .34, R, a0=i * 1.3, rise=.034, n=22, k=.009, mat='curl', bone='head' if p[2] > .70 else 'chest')
+        R = look(d) @ rot(0, 0, i * 53); s.ell(p, (r * 1.0, r * 1.0, .085), R=R, k=.022, mat='mane', bone='head' if p[2] > .70 else 'chest'); s.spiral(p + d * .046, r * .84, 1.45 * sg, r * .27, R, a0=i * 1.3, rise=.036, n=26, k=.009, mat='curl', bone='head' if p[2] > .70 else 'chest')
     for k, (x, y, z, r) in enumerate(((0, -.60, .545, .062), (.085, -.55, .560, .052), (-.085, -.55, .555, .056), (.03, -.52, .490, .046))): s.spiral((x, y, z), r, 1.2 * (1 if k % 2 else -1), r * .36, look((x * 3, -1, -.3)), a0=k * 2., n=16, k=.012, mat='curl', bone='jaw')
     # 四肢：肩胯隆起、雲紋、大掌
     for sx, y, up, lo in ((-1, -.24, 'fl', 'fl2'), (1, -.24, 'fr', 'fr2'), (-1, .38, 'bl', 'bl2'), (1, .38, 'br', 'br2')):

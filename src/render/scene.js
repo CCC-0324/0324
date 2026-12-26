@@ -40,6 +40,8 @@ uniform sampler2D tMap,tMask,tDet; in vec3 vW; out vec4 o;
 // 物件沿月光投在地上的影子（R）與貼地接觸陰影（G），換關時烘一次；樹梢的影子隨風晃
 vec2 shd(vec2 p){ vec2 q=p*uMapS.xy+.5,w=(noi(p*.045+uT*vec2(.020,.013)).rg-.5)*vec2(.010,.005); vec4 s=vec4(texture(tShd,q+w).r,texture(tShd,q).rg,0.); vec2 b=smoothstep(vec2(.5),vec2(.488),abs(q-.5)); return vec2(mix(s.y,s.x,.6),s.z)*b.x*b.y; }
 vec2 mapUv(vec2 p){ return clamp(p*uMapS.xy+.5,.001,.999); }
+// 敵群腳下的淡墨霧：苔與黑土太暗時抬到霧藍，黑身體才有底；只抬暗處，亮石板不動
+vec3 crowd(vec3 c,vec2 q){ vec3 l=lmRaw(q); float m=min(l.r,min(l.g,l.b)); vec3 mc=vec3(.088,.112,.170)*(.65+.75*noi(q*.33+uT*.02).r); return mix(c,max(c,mc),smoothstep(.10,.42,m)*.85); }
 vec3 lit(vec3 alb,vec3 N,float ao,float wet,float rough){
   vec2 p=vW.xz; vec3 V=normalize(uCam-vW); vec2 sd=shd(p); float sh=mix(.66,1.,cloudSh(p))*(1.-.92*sd.x); ao*=1.-.62*sd.y; vec3 l0=lmRaw(p); vec3 lx=lmRaw(p+vec2(.9,0.)),lz=lmRaw(p+vec2(0.,.9)); vec2 g=vec2(lum(lx-l0),lum(lz-l0)); float gl=length(g); vec2 ld=g/(gl+.03); float lq=lampQ(p); vec3 L=lmC(l0)*(1.-.80*sat(lq)); ao*=1.-.80*sat(texture(tLm,(p-uLm.xy)*uLm.zw+.5).a*1.25);
   vec2 lp=p-uLamp.xz; float la=atan(lp.y,lp.x), lr=length(lp); float spoke=mix(1.,.62+.38*smoothstep(-.75,-.35,cos(la*6.+sin(uT*1.3)*.35)),smoothstep(.5,1.6,lr)); // 燈骨在地上拖出六道淡影
@@ -59,7 +61,7 @@ void main(){ vec2 p=vW.xz,u=mapUv(p); vec2 e=vec2(1./1024.,1./2048.); vec2 m=tex
   vec2 out2=max(vec2(0.),abs(p)-vec2(19.,39.)); alb*=1.-.6*sat((out2.x+out2.y)*.2);
   vec3 c=lit(alb*(1.-.5*wet),N,ao,max(wet,damp*.35),.55+.3*k.g);
   if(wet>.01){ vec3 V=normalize(uCam-vW),R=reflect(-V,N); vec2 rp=p+R.xz*4.5; float tr=texture(tShd,rp*uMapS.xy+.5).r; vec3 sky=mix(uAmbT*.9,uMoonCol*.30,smoothstep(.38,.72,noi(rp*.022+uT*.004).r)); c*=1.-.72*wet; c+=sky*(1.-.85*tr)*wet*(.045+.10*pow(sat(1.-V.y),1.5)); c+=uMoonCol*pow(sat(dot(R,uMoonDir)+rw.y*.4),90.)*.16*wet; vec3 ml=lmRaw(p+R.xz*.5)*.5+lmRaw(p+R.xz*1.5)*.35+lmRaw(p+R.xz*3.)*.25; c+=ml*(.035+.11*smoothstep(.45,.75,noi(vec2(p.x*.32,p.y*.05)+uT*.01).r))*wet; }   // 水窪：映天光、樹影與月，水邊一道亮線
-  if(uFlip>.5&&vW.y>1.3) discard; c=fogMix(c,vW); o=vec4(c*uDim,1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.); }`;
+  if(uFlip>.5&&vW.y>1.3) discard; c=fogMix(crowd(c,vW.xz),vW); o=vec4(c*uDim,1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.); }`;
 // 沉水渡口：木棧道＋深水。滿月沉在水裡跟著鏡頭走，軍團的光拉成長條，走過有漣漪；一對魂鯉在水下游
 const FERRY = GND + /* glsl */`
 uniform vec4 uMoonP,uBoss,uKoi[2];
@@ -82,7 +84,7 @@ void main(){ vec2 p=vW.xz,u=mapUv(p); vec2 e=vec2(1./1024.,1./2048.); vec2 m=tex
     float und=0.,side=0.; for(int i=1;i<5;i++){ float s=float(i)*.11; float o=smoothstep(.42,.5,texture(tMap,mapUv(p-vec2(0.,s))).g); und=max(und,o*(1.-float(i)*.15)); if(i==1) side=o; } for(int i=1;i<3;i++) und=max(und,smoothstep(.42,.5,texture(tMap,mapUv(p-vec2(float(i)*.16,float(i)*.14))).g)*.55); c*=1.-und*.72;   // 棧道投在水面的影子
     vec3 fc=mix(vec3(.020,.024,.028),vec3(.075,.078,.080),texture(tMap,mapUv(p-vec2(0.,.14))).r)*(uMoonCol*.16*ev+uAmbT*1.3*ev+L*2.4); c=mix(c,fc,side);   // 板子朝鏡頭的側面
     float ln=smoothstep(.30,.42,m.g)*(1.-side); c+=L*.18*ln*(.4+.8*d.g); }
-  c=mix(c,cd,pv); if(uFlip>.5&&vW.y>1.3) discard; c=fogMix(c,vW); o=vec4(c*uDim,1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.); }`;
+  c=mix(c,cd,pv); if(uFlip>.5&&vW.y>1.3) discard; c=fogMix(crowd(c,vW.xz),vW); o=vec4(c*uDim,1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.); }`;
 // 斷橋雲海：白石橋沿石縫崩成幾段，斷口往下是月亮與翻動的雲海；軍團走到缺口，月光把石板一塊塊補出來
 const BRIDGE = GND + /* glsl */`
 uniform vec4 uMoonP,uBoss,uArmy;
@@ -104,7 +106,7 @@ void main(){ vec2 p=vW.xz,u=mapUv(p); vec2 e=vec2(1./1024.,1./2048.); vec2 m=tex
     c=mix(b,c,dk); }
   { float nd=texture(tMap,u,5.2).g; float w=smoothstep(.50,.10,nd)*im.x*im.y; vec2 q=p+(p-uCam.xz)/uCam.y*-1.5; float n=cl(q*1.9+17.,uT*2.2); float a=smoothstep(.55,.72,n)*w*.55*dk; c=mix(c,(vec3(.10,.14,.20)+light(p)*.35)*ev,a); }
   gl_FragDepth=dk>.5?gl_FragCoord.z:.99999;   /* 缺口不擋住橋面以下的殘骸 */
-  if(uFlip>.5&&vW.y>1.3) discard; c=fogMix(c,vW); o=vec4(c*uDim,1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.); }`;
+  if(uFlip>.5&&vW.y>1.3) discard; c=fogMix(crowd(c,vW.xz),vW); o=vec4(c*uDim,1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.); }`;
 // 漂流水燈：十來盞順流而下，軍團靠近就被推開；一次實例繪製
 class Floats {
   constructor(st, model) {

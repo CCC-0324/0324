@@ -96,3 +96,10 @@ def line(P, pts, w, soft=.006, sym=False, ax=(0, 2), yr=None, taper=True, smooth
     for i in range(n):
         ex, ey = A[i + 1, 0] - A[i, 0], A[i + 1, 1] - A[i, 1]; l = ex * ex + ey * ey + 1e-12; t = np.clip(((X - A[i, 0]) * ex + (Y - A[i, 1]) * ey) / l, 0, 1); u = (i + t) / n; ww = w * (np.sin(np.pi * np.clip(u * .86 + .1, 0, 1)) ** .7 if taper else 1); o = np.minimum(o, np.hypot(X - A[i, 0] - ex * t, Y - A[i, 1] - ey * t) - ww)
     k = ss(soft, -soft, o); return k if yr is None else k * ((P[:, 1] >= yr[0]) & (P[:, 1] <= yr[1]))
+def cun(f, amt=.6, fr=3.2, seed=0, hi=.5, st=(2.4, 2.4, .5)):
+    """皴：在任何材質上再刷一層乾墨。直向的長筆觸壓黑，朝上的面留飛白；沿模型座標畫，不受貼圖接縫影響"""
+    def q(P, N, ao, cav, t):
+        r = f(P, N, ao, cav, t); Q = warp(P, .12, 1.6, seed + 21); n = noise(Q, fr, 3, seed + 31, st); b = noise(Q, fr * 7, 2, seed + 33, (st[0], st[1], st[2] * .4)); up = ss(-.2, .7, N[:, 2] * .8 + N[:, 0] * -.3)
+        k = ss(.50, .60, n + .30 * (b - .5) - .10 * up) * amt; w = ss(.56, .66, 1 - n + .34 * (b - .5)) * up * hi; g = 1 - cl(np.asarray(r.get('glow', 0.)) * np.ones(len(P)) * 2)
+        a = r['rgb'] * (1 - k * g)[:, None]; r['rgb'] = a + np.array([[.30, .34, .42]]) * (w * g * .55)[:, None]; return r
+    q.reg = f.reg; return q

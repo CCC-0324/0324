@@ -207,6 +207,7 @@ def colossus():
     s.paint.append((bn, pban))
     for k in range(5): a = -1.1 + k * .55; z = 1.24; m.sheet(lambda u, v, a=a, k=k: Vector((S_(a) * (.52 + .02 * v) + C_(a) * (u - .5) * .12, -C_(a) * (.44 + .02 * v) + S_(a) * (u - .5) * .12, z - (.28 + .05 * S_(k * 3)) * v)), 1, 4, col=C['paper'] * .5, region='talisman', glow=.1, flut=lambda p, uv: uv[1], bone='chest')
     for k in range(16): a = R.uniform(0, TAU); q = Vector((R.uniform(-.45, .45), R.uniform(-.2, .35), 2.20)) if k < 9 else Vector(rf(R.uniform(-.4, .4), R.uniform(-.5, .5)) + [0, 0, .02]); leaf(m, q, (C_(a) * .5, S_(a) * .5, 1), (C_(a), S_(a), 0), R.uniform(.14, .30), .055, 'chest' if k < 9 else 'armL0', np.array([.06, .13, .07]), 0, 'moss', flut=.6)
+    for k, (a, f, h) in dict(stone=(0.62, 2.6, 0.55), step=(0.62, 2.6, 0.55), lacq=(0.55, 3.0, 0.25), timb=(0.5, 3.2, 0.3), tile=(0.6, 3.4, 0.6), bronze=(0.45, 3.0, 0.3)).items(): s.mats[k] = M.cun(s.mats[k], a, f, seed=len(k), hi=h)   # 乾墨皴擦
     return s
 
 # ---------- 第二關：分裂體 ----------
@@ -259,6 +260,7 @@ def splitter():
         for q in (.45, .72): c0 = b0 * (1 - q) + tp * q + (md - (b0 + tp) / 2) * (1 - abs(q - .5) * 2); g = a + 1.9 * (1 if q < .6 else -1); s.curve([c0, c0 + [C_(g) * .12, S_(g) * .12, .07], c0 + [C_(g) * .20, S_(g) * .20, .22]], [.036, .024, .003], k=.015, mat='horn', bone='crown')
     MK = [(-1.57, .60, .60, 1), (-.50, .60, .40, 0), (-2.64, .56, .42, 2), (.42, .46, .36, 0), (2.95, .42, .35, 2), (1.25, .55, .31, 1), (2.05, .30, .28, 0), (-1.45, 1.10, .27, 2), (-2.05, -.10, .25, 0)]
     for k, (a, el, sz, ty) in enumerate(MK): s.cur = 1 + k; s.lw[1 + k] = 1.6; n = np.array([C_(a) * C_(el), S_(a) * C_(el), S_(el)]); c = O + n * [1.06, 1, .96] * .82; r = .35 * S_(k * 2.6) if k else .06; sd = np.array([-S_(a), C_(a), 0]); noh(s, k, c, n, np.array([0, 0, 1.]) + sd * r, sz * 1.04, ty, f'm{k}')
+    for k, (a, f, h) in dict(root=(0.62, 3.0, 0.5), horn=(0.6, 3.4, 0.6)).items(): s.mats[k] = M.cun(s.mats[k], a, f, seed=len(k), hi=h)   # 乾墨皴擦
     return s
 
 # ---------- 第三關：吞魂者 ----------
@@ -311,4 +313,5 @@ def devourer():
         for q in range(4): a = -.62 + q * .42; d = np.array([S_(a) * sx * 1.0, -C_(a), 0]); p = np.array([sx * 1.25, -.44, .27]) + d * .12; s.curve([p, p + d * .16 + [0, 0, .06], p + d * .27 + [0, 0, -.08]], [.066, .054, .046], k=.02, mat='hide', bone='hand' + b); s.curve([p + d * .25 + [0, 0, -.05], p + d * .37 + [0, 0, -.10], p + d * .42 + [0, 0, -.24]], [.044, .034, .003], k=.01, mat='claw', bone='hand' + b)
         s.curve([(sx * .46, .06, .52), (sx * .54, -.02, .28), (sx * .52, -.02, .10)], [.26, .20, .17], k=.08, mat='hide', bone='leg' + b); s.ell((sx * .53, -.12, .075), (.20, .25, .085), k=.04, mat='hide', bone='leg' + b)
         for q in range(3): s.curve([(sx * .53 + (q - 1) * .12, -.30, .07), (sx * .53 + (q - 1) * .135, -.40, .07), (sx * .53 + (q - 1) * .14, -.47, .012)], [.050, .040, .004], k=.012, mat='claw', bone='leg' + b)
+    for k, (a, f, h) in dict(hide=(0.55, 2.6, 0.3), bark=(0.6, 3.0, 0.4), claw=(0.4, 4, 0.3)).items(): s.mats[k] = M.cun(s.mats[k], a, f, seed=len(k), hi=h)   # 乾墨皴擦
     return s

@@ -22,7 +22,7 @@ const BELLY = new Src(BIG).sub('bone*.45)', 'bone)').sub('{ vec3 fq=fogMix(c,vW)
 export class Foe {
   constructor(R) {
     this.R = R; this.wd = { value: 0 }; this.bel = { uBel: { value: new THREE.Vector4() }, uBR: { value: 2 } };
-    this.s = NAMES.map((n, i) => { const c = i === 2 ? PAL.poison : PAL.blood, k = new Skin(R.models[n], R.scene, 1, { uWd: this.wd, uBk: { value: [1, 0.3, 0.3][i] }, /* 筆觸：巨像全開；有臉的兩隻只留三成，實戰距離才不會把五官打碎 */ uEm2: { value: new THREE.Vector3(c.r, c.g, c.b) }, ...(i === 2 ? this.bel : {}) }, i === 2 ? BELLY : BIG); k.mesh.visible = false; k.play('idle'); k.cen = this.centroids(k); k.order = this.breakOrder(k); return k; });
+    this.s = NAMES.map((n, i) => { const c = i === 2 ? PAL.poison : PAL.blood, k = new Skin(R.models[n], R.scene, 1, { uWd: this.wd, uBk: { value: 0.25 }, /* 即時筆觸只留一點，主要的皴擦烘在貼圖裡 */ uEm2: { value: new THREE.Vector3(c.r, c.g, c.b) }, ...(i === 2 ? this.bel : {}) }, i === 2 ? BELLY : BIG); k.mesh.visible = false; k.play('idle'); k.cen = this.centroids(k); k.order = this.breakOrder(k); return k; });
     this.on_ = -1; this.t = 0; this.sh = new Float32Array(N8 * 13); this.det = new Float32Array(N8).fill(-1); this.shT = -1; this.o = new Float32Array(3); this.lastClip = -1; this.lastT = 0; this.step = 0; this.mk = new Float32Array(9).fill(1); this.pos = new Float32Array(4); this.bk = 0.35;
   }
   centroids(k) { const g = k.g, n = k.n, c = new Float32Array(n * 3), q = new Float32Array(n); for (let v = 0; v < g.nv; v++) { const b = g.ji[v * 4]; for (let a = 0; a < 3; a++) c[b * 3 + a] += g.position[v * 3 + a]; q[b]++; } for (let b = 0; b < n; b++) for (let a = 0; a < 3; a++) c[b * 3 + a] = q[b] ? c[b * 3 + a] / q[b] : k.hd[b * 3 + a]; k.has = q; return c; }

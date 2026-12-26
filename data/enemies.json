@@ -11,7 +11,7 @@
   ],
   "bosses": [
     { "id": "colossus", "name": "巨像", "title": "荒寺之骸", "hp": 7600, "atk": 2.4, "speed": 1.5, "r": 2.3, "cd": 3.6 },
-    { "id": "splitter", "name": "分裂體", "title": "千面之根", "hp": 32000, "atk": 2.2, "speed": 2.6, "r": 1.9, "cd": 3.2, "splits": 8, "brood": 9 },
+    { "id": "splitter", "name": "分裂體", "title": "千面之根", "hp": 33500, "atk": 2.2, "speed": 2.6, "r": 1.9, "cd": 3.2, "splits": 8, "brood": 9 },
     { "id": "devourer", "name": "吞魂者", "title": "無底之腹", "hp": 84000, "atk": 2.2, "speed": 1.8, "r": 2.5, "cd": 3.8, "gulp": 16, "belly": 0.14, "digest": 12 }
   ],
   "summonerDmg": [2.2, 3.6, 10, 12, 13, 0],

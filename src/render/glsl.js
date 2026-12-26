@@ -15,6 +15,7 @@ export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
 uniform float uT, uSim, uA, uDim, uDebug, uEnv,uHc,uFlip; uniform sampler2D tAtlas, tLm, tField, tNoise, tShd; uniform vec4 uLm, uField, uLamp, uFogP, uB, uEdge, uBz, uMapS; uniform vec3 uMoonDir, uMoonCol, uAmbT, uAmbB, uLampCol, uCam, uFocus, uFogCol; uniform vec2 uWind;
 #define sat(x) clamp(x,0.,1.)
+float sq(float x){ return x*x; } // 負數不能丟進 pow：有些 GPU 會算出 NaN，經過泛光變成白點
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float lum(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }
 // 地面光照圖：疊加後壓縮，避免軍團腳下變成一片白

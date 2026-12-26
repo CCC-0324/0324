@@ -64,7 +64,8 @@ function pickType(w) {
 
 export function stepWaves(w) {
   if (w.phase === PH.CLEAR) return stepClear(w);
-  if (w.hyT > 0 || (w.alive[BOSS] && w.state[BOSS] === S.DIE)) return; // 大招與 Boss 倒下時不補怪，讓場面真的空下來
+  const hush = w.hyT > 0 || (w.alive[BOSS] && w.state[BOSS] === S.DIE); // 大招與 Boss 倒下時先不補怪，讓場面真的空下來；欠的份之後再來
+  if (hush && w.stress) return;
   if (w.stress) return stepStress(w);
   const boss = w.phase === PH.BOSS;
   const cyc = w.stageT % waves.cycle;
@@ -72,6 +73,7 @@ export function stepWaves(w) {
   rate *= boss ? waves.bossMul : cyc < waves.calm ? waves.calmMul : waves.rushMul;
   if (w.time < 8) rate = Math.max(rate, 2.2); // 開場馬上有東西打
   w.spawnAcc = Math.min(36, w.spawnAcc + rate * DT);
+  if (hush) return;
   let n = 0, exo = 0, cst = 0;
   while (w.spawnAcc >= 1 && w.nE < ME - 6 && n < 5) {
     squadPoint(w, pt); w.spawnAcc--; n++;

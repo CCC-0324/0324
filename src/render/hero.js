@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Skin, VERT } from './skin.js';
 import { G, PAL, mat } from './glsl.js';
 import { PH, T, EV } from '../sim/const.js';
-const CC = 7, CR = 3, SCALE = 1.32;
+const CC = 7, CR = 3, SCALE = 1.42;
 export class Hero {
   constructor(R) {
     const g = R.models.summoner, k = this.k = new Skin(g, R.scene, 0, { uHero: { value: 1 } }); k.u.uEm.value.set(PAL.lamp.r * 1.9, PAL.lamp.g * 1.45, PAL.lamp.b * 1.0, 0); k.play('idle'); this.x = 0; this.z = 0; this.spd = 0; this.lean = 0; this.roll = 0; this.py = 0; this.act = 0; this.o = new Float32Array(3); this.o2 = new Float32Array(3); this.fresh = true;

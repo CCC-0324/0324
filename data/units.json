@@ -14,7 +14,7 @@
   ],
   "start": { "family": 0, "count": 10 },
   "soulBase": 7,
-  "soulPer": 25,
+  "soulPer": 26,
   "gauge": 300,
   "regen": 0.03
 }

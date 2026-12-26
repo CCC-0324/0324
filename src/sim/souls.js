@@ -51,6 +51,7 @@ export function fuse(w, a, b, c, t, fam) {
   return true;
 }
 function tryMerge(w) {
+  if (w.alive[BOSS] && w.state[BOSS] === S.DIE) return false; // Boss 倒下時別搶戲
   for (let t = 1; t <= 3; t++) {
     if (tierCount(w, t + 1) >= Q[t]) continue;
     let best = -1, bn = 2;
@@ -75,13 +76,14 @@ function pickFamily(w) {
 }
 
 export function stepSouls(w) {
+  if (w.nA >= MA && !w.fullT && !(w.alive[BOSS] && w.state[BOSS] === S.DIE)) { w.fullT = w.time; w.emit(T.FULL, w.sx, w.sz, 0, 0, 0, 0); }
   for (let c = 0; c < MC; c++) {
     if (!w.cAlive[c]) continue; w.cT[c] += DT;
     w.cX[c] += w.cKx[c] * DT; w.cZ[c] += w.cKz[c] * DT; w.cKx[c] *= 0.85; w.cKz[c] *= 0.85;
     if (w.cState[c] === 1) {
       w.cConv[c] += DT;
       if (w.cConv[c] >= CONV_T) {
-        w.cAlive[c] = 0; w.pending--; if (w.nA < MA) { const i = spawnAlly(w, w.cFam[c], 1, w.cX[c], w.cZ[c]); w.yaw[i] = w.pyaw[i] = w.cYaw[c]; w.recruits++; w.emit(T.RISE, w.cX[c], w.cZ[c], w.cFam[c], 1, 0, i); if (w.nA >= MA && !w.fullT) { w.fullT = w.time; w.emit(T.FULL, w.sx, w.sz, 0, 0, 0, 0); } }
+        w.cAlive[c] = 0; w.pending--; if (w.nA < MA) { const i = spawnAlly(w, w.cFam[c], 1, w.cX[c], w.cZ[c]); w.yaw[i] = w.pyaw[i] = w.cYaw[c]; w.recruits++; w.emit(T.RISE, w.cX[c], w.cZ[c], w.cFam[c], 1, 0, i); }
       }
     } else if (w.cT[c] > 6) w.cAlive[c] = 0;
   }

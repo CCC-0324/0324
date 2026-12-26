@@ -17,8 +17,8 @@ export class Skin {
     this.g = g; const n = this.n = g.bones.length; this.par = g.bones.map(b => b[2]); this.id = Object.fromEntries(g.bones.map((b, i) => [b[0], i])); this.hd = new Float32Array(n * 3); g.bones.forEach((b, i) => this.hd.set(b[1], i * 3));
     const geo = this.geo = staticAttrs(new THREE.BufferGeometry(), g); geo.setAttribute('position', new THREE.BufferAttribute(g.position, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(g.normal, 4, true)); geo.setAttribute('aJ', new THREE.BufferAttribute(g.ji, 4)); geo.setAttribute('aW', new THREE.BufferAttribute(g.jw, 4, true));
     this.up = new Float32Array(n * 12); this.L = new Float32Array(n * 8); this.L2 = new Float32Array(n * 8); this.M = new Float32Array(n * 12); // 世界矩陣 3x4，列優先
-    this.u = { uBone: { value: this.up }, uFx: { value: new THREE.Vector4() }, uEm: { value: new THREE.Vector4(1, 1, 1, 0) }, uFoe: { value: foe ? 1 : 0 }, ...uni };
-    this.mesh = new THREE.Mesh(geo, mat({ vertexShader: VERT(n), fragmentShader: frag, side: THREE.DoubleSide, uniforms: this.u })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 0; scene.add(this.mesh);
+    this.u = { uBone: { value: this.up }, uFx: { value: new THREE.Vector4() }, uEm: { value: new THREE.Vector4(1, 1, 1, 0) }, uFoe: { value: foe ? 1 : 0 }, tTex: { value: g.tex || null }, ...uni };
+    this.mesh = new THREE.Mesh(geo, mat({ vertexShader: VERT(n), fragmentShader: frag, baked: !!g.tex, side: THREE.DoubleSide, uniforms: this.u })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 0; scene.add(this.mesh);
     this.clip = null; this.t = 0; this.prev = null; this.pt = 0; this.bl = 1; this.blT = 0.12; this.W = new Float32Array(12); this.sc = new Float32Array(n).fill(1);
   }
   play(name, t = 0, blend = 0.12) { if (this.clip) { this.prev = this.clip; this.pt = this.t; this.bl = 0; this.blT = blend; } this.clip = name; this.t = t; }

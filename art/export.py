@@ -70,21 +70,26 @@ def static_block(mesh, d):
 
 from pack import Pack
 
-def vat(pack, name, mesh, rig, clips, scale=1.0, **kw):
-    """逐格取樣成頂點貼圖：位置 half float（每格一列）、法線 rgb8"""
-    d = finalize(mesh, **kw); J, W = skin_arrays(mesh, rig, d['src']); P = np.array([[*p, 1] for p in d['pos']]); Nn = np.array([list(n) for n in d['nor']]); n = len(P); frames = []; norms = []; meta = []; row = 0
-    for cn in CLIPS:
+def clip_mats(rig, clips, order=CLIPS):
+    """每格每骨 3x4 矩陣，已換成遊戲座標 (x, z, -y)"""
+    Q = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float); out = []; meta = []; row = 0
+    for cn in order:
         cnt, dur, loop, fn = clips[cn]
-        for k in range(cnt):
-            t = k / cnt if loop else k / (cnt - 1); M = rig.pose(fn(t)); MM = (M[J] * W[..., None, None]).sum(1); q = np.einsum('nij,nj->ni', MM, P)[:, :3] * scale; nn = np.einsum('nij,nj->ni', MM[:, :3, :3], Nn); nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-9
-            frames.append(np.stack([q[:, 0], q[:, 2], -q[:, 1], np.zeros(n)], 1)); norms.append(np.stack([nn[:, 0], nn[:, 2], -nn[:, 1], np.zeros(n)], 1))
+        for k in range(cnt): M = rig.pose(fn(k / cnt if loop else k / (cnt - 1))); A = np.einsum('ij,bjk,lk->bil', Q, M[:, :3, :3], Q); t = M[:, :3, 3] @ Q.T; out.append(np.concatenate([A, t[..., None]], 2))
         meta.append([row, cnt, dur, int(loop)]); row += cnt
-    pos = np.array(frames, dtype=np.float16); nor = np.round(np.array(norms) * 127 + 128).clip(0, 255).astype(np.uint8)
-    # 逐列差分，壓縮率好很多
-    pu = pos.view(np.uint16)[..., :3].transpose(2, 0, 1).copy(); pd = pu.copy(); pd[:, 1:] = pu[:, 1:] - pu[:, :-1]; nu = nor[..., :3].transpose(2, 0, 1); nd = nu.copy(); nd[:, 1:] = nu[:, 1:] - nu[:, :-1]
-    pb = pd.tobytes(); pb = np.frombuffer(pb, np.uint8).reshape(-1, 2).T.tobytes(); idx = np.array(d['idx'], np.uint16)
-    pack.h[name] = dict(k='vat', nv=n, ni=len(idx), rows=row, clips=meta, st=pack.put(static_block(mesh, d)), ix=pack.put(idx.tobytes()), vp=pack.put(pb), vn=pack.put(nd.tobytes()), h=float(pos[..., 1].max()))
-    print(f'{name:12s} 面 {len(idx)//3:5d} 頂點 {n:5d} 格 {row}')
+    return np.array(out, np.float32), meta, row
+def baked_block(d):
+    n = len(d['pos']); uv = np.round(np.clip(d['uv'], 0, 1) * 65535).astype(np.uint16); col = np.full((n, 4), 128, np.uint8); misc = np.zeros((n, 4), np.uint8); z = d['pos'][:, 2]; misc[:, 0] = 255; misc[:, 1] = np.round(np.clip(d['flut'], 0, 1) * 255); misc[:, 2] = d['reg'] * 16; misc[:, 3] = (z - z.min()) / (np.ptp(z) + 1e-6) * 255
+    return uv.tobytes() + col.tobytes() + misc.tobytes()
+def vat(pack, name, mesh, rig, clips, scale=1.0, tris=800, size=256, **kw):
+    """動作貼圖的來源：靜止頂點＋權重＋每格骨頭矩陣，由載入程式逐格展開（同一支腳本、同一個頂點順序）"""
+    if hasattr(mesh, 'pr'): import sculpt; d = sculpt.bake(mesh, name, tris, size, rig); P = d['pos']; Nn = d['nor']; J, W = d['J'], d['W']; st = baked_block(d); idx = np.array(d['idx'], np.uint16); tx = size
+    else: d = finalize(mesh, **kw); J, W = skin_arrays(mesh, rig, d['src']); P = np.array([list(p) for p in d['pos']]); Nn = np.array([list(n) for n in d['nor']]); st = static_block(mesh, d); idx = np.array(d['idx'], np.uint16); tx = 0
+    n = len(P); M, meta, row = clip_mats(rig, clips); G = lambda A: np.stack([A[:, 0], A[:, 2], -A[:, 1]], 1); Ph = np.concatenate([G(P), np.ones((n, 1))], 1); w8 = np.round(W * 255).astype(int); w8[:, 0] += 255 - w8.sum(1); hm = 0
+    for r in range(row): hm = max(hm, float((np.einsum('nk,nkj->nj', w8 / 255., M[r][J][:, :, 1]) * Ph).sum(1).max()))
+    nb = np.zeros((n, 4), np.int8); nb[:, :3] = np.round(G(Nn) * 127)
+    pack.h[name] = dict(k='vat', nv=n, ni=len(idx), rows=row, nb=len(rig.names), tx=tx, clips=meta, st=pack.put(st), ix=pack.put(idx.tobytes()), pos=pack.put(G(P).astype(np.float32).tobytes()), nor=pack.put(nb.tobytes()), ji=pack.put(J.astype(np.uint8).tobytes()), jw=pack.put(w8.astype(np.uint8).tobytes()), bm=pack.put(M.tobytes()), h=hm)
+    if not tx: print(f'{name:12s} 面 {len(idx)//3:5d} 頂點 {n:5d} 格 {row}')
 
 def skinned(pack, name, mesh, rig, clips, fps=20, **kw):
     d = finalize(mesh, **kw); J, W = skin_arrays(mesh, rig, d['src']); n = len(d['pos']); pos = np.array([[p.x, p.z, -p.y] for p in d['pos']], np.float32); nor = np.array([[q.x, q.z, -q.y] for q in d['nor']]); nb = np.zeros((n, 4), np.int8); nb[:, :3] = np.round(nor * 127); idx = np.array(d['idx'], np.uint16); anim = {}

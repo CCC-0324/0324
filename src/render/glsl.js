@@ -27,6 +27,6 @@ vec4 noi(vec2 p){ return texture(tNoise,p); }
 vec3 fogMix(vec3 c, vec3 w){ float d=length((w.xz-uFocus.xz)*vec2(1.,.82)); float f=smoothstep(uFogP.x,uFogP.y,d); float ex=max(abs(w.x)-uEdge.x,0.)+max(abs(w.z)-uEdge.y,0.); f=1.-(1.-f)*exp(-ex*.055*max(.25,1.-w.y*.08)); vec3 fc=uFogCol+light(w.xz)*.10; return mix(c,fc,f*uFogP.w); }
 vec3 lampLight(vec3 w, vec3 n){ vec3 L=uLamp.xyz-w; float d=length(L); float a=uLamp.w*sat(1.-d/7.5); a*=a; return uLampCol*a*(sat(dot(n,L/d))*.8+.2); }
 `;
-export const mat = (o) => { const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, ...o, uniforms: Object.assign({}, G, o.uniforms || {}), vertexShader: COMMON + o.vertexShader, fragmentShader: COMMON + o.fragmentShader }); return m; };
+export const mat = ({ baked, ...o }) => { const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, ...(baked ? { defines: { BAKED: 1 } } : {}), ...o, uniforms: Object.assign({}, G, o.uniforms || {}), vertexShader: COMMON + o.vertexShader, fragmentShader: COMMON + o.fragmentShader }); return m; };
 export const QUAD = new THREE.BufferGeometry(); QUAD.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
 export const fsMat = o => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, ...o, vertexShader: 'in vec3 position; out vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }' });

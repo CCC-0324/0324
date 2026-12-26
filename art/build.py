@@ -6,7 +6,7 @@ def one(a):
     import bpy  # noqa: F401  提供 mathutils / bmesh
     kind, name = a; import export as X, lib, importlib
     mod = importlib.import_module(kind); pk = X.Pack(); r = mod.ALL[name]()
-    if kind in ('allies', 'enemies'): X.vat(pk, name, r[0], r[1], r[2])
+    if kind in ('allies', 'enemies'): X.vat(pk, name, r[0], r[1], r[2], **(r[3] if len(r) > 3 else {}))
     elif kind in ('heroes',): X.skinned(pk, name, r[0], r[1], r[2], ao_dist=.40)
     else: X.static(pk, name, r, ao_dist=getattr(r, 'ao_dist', .9))
     return name, pk.h, bytes(pk.b)
@@ -25,10 +25,15 @@ if __name__ == '__main__':
         h, b = pickle.load(open(f'.tmp/parts/{n}.pkl', 'rb')); base = pk.put(b)[0]
         def fix(o): return [o[0] + base, o[1]]
         m = h[n]
-        for k in ('st', 'ix', 'vp', 'vn', 'pos', 'nor', 'ji', 'jw'):
+        for k in ('st', 'ix', 'pos', 'nor', 'ji', 'jw', 'bm'):
             if k in m: m[k] = fix(m[k])
         if m['k'] == 'skin':
             for c in m['clips'].values(): c[3] = fix(c[3])
         pk.h[n] = m
+    import shutil, glob
+    for _, n in jobs:   # 有烘焙貼圖的模型
+        f, g = f'.tmp/parts/{n}.webp', f'assets/t_{n}.webp'
+        if pk.h[n].get('tx'): shutil.copy(f, g)
+        elif os.path.exists(g): os.remove(g)
     print('raw %d → %d bytes' % pk.save('assets/models.bin'), f'{time.time() - t:.1f}s')
     import subprocess; subprocess.run(['node', os.path.join(here, 'lod.mjs')], check=True)

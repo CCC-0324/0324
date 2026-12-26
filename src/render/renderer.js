@@ -15,6 +15,7 @@ import { Hyakki } from './hyakki.js';
 import { Field } from './field.js';
 import { Bolts } from './bolts.js';
 import { Quality } from './quality.js';
+import { loadBaked } from './baked.js';
 import { Parade } from './parade.js';
 import { MZ, PH } from '../sim/const.js';
 
@@ -25,7 +26,7 @@ export class Renderer {
   }
   async load(onP = () => {}) {
     const img = async (id, r) => loadImage(id, { repeat: r }); onP(0.1); G.tAtlas.value = await img('a-atlas'); const sp = await img('a-sprites'), dc = await img('a-decals'); G.tNoise.value = await img('a-noise', true); onP(0.3); await tick();
-    this.models = unpack(b64('a-models')); onP(0.6); await tick();
+    this.models = unpack(b64('a-models')); await loadBaked(this.gl, this.models); onP(0.6); await tick();
     this.post = new Post(this.gl); this.lm = new LightMap(this.post.type); this.units = new Units(this.models, this.scene); this.decal = new Decals(dc, this.scene); this.part = new Particles(sp, this.scene); this.ribbon = new Ribbons(this.scene); this.warn = new Warnings(dc, this.scene); this.digits = new Digits(this.scene, 'HY'); this.stage = new Stage(this); this.field = new Field(this.post.type); await this.stage.load(); this.dir = new Director(this); this.hero = new Hero(this); this.foe = new Foe(this); this.hy = new Hyakki(this); this.units.hy = this.hy; this.bolts = new Bolts(sp, this.scene); this.parade = new Parade(this); onP(0.8); await tick();
   }
   setStage(i) { this.stage.set(i); }

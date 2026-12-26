@@ -405,3 +405,10 @@ def bell_l():
     return m, rig, dict(idle=(14, 2.4, 1, idle), walk=(12, 1.2, 1, walk), atk=(14, .6, 0, atk), hit=(5, .3, 0, hit), die=(5, .4, 0, die), rise=(12, .75, 0, rise))
 
 ALL = dict(lantern_s=lantern_s, lantern_l=lantern_l, fox_s=fox_s, fox_l=fox_l, lion_s=lion_s, lion_l=lion_l, crow_s=crow_s, crow_l=crow_l, bell_s=bell_s, bell_l=bell_l)
+import spirits
+def _wrap(o, f):
+    def g():
+        r = o(); q = f(); q = q if isinstance(q, tuple) else (q,)   # 外型換成雕塑版；骨架與動作可個別覆寫
+        return q[0], q[1] if len(q) > 1 and q[1] else r[1], {**r[2], **(q[2] if len(q) > 2 else {})}, f.opt
+    return g
+for _n, _f in spirits.SC.items(): ALL[_n] = _wrap(ALL[_n], _f)

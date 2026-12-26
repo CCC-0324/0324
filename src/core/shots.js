@@ -28,6 +28,10 @@ export async function runShot(id, X) {
     R.cam.snap(0, 0, span); w.span = span; R.sync(w); if (name === 'summoner') { const K = R.hero.k; R.hero.fresh = true; R.hero.act = 99; K.clip = clip; K.t = t; K.bl = 1; for (let q = 0; q < 40; q++) { K.t = t; R.hero.update(R, w, 1 / 60); } } R.foe?.view?.(name, clip, t, yaw, w);
     R.cam.x = 0; R.cam.z = 0; R.skip = true; const h = R.hero, f = R.foe; if (name !== 'summoner') { R.hero = null; G.uLamp.value.set(-1.4, 2.2, 1.6, .8); h.k.mesh.visible = false; } else h.k.mesh.visible = true; if (f) R.foe = null; R.frame(w, 0, 1, 0, 0, 0); R.hero = h; R.foe = f; R.skip = false; R.cam.x = 0; R.cam.lx = 0; R.cam.z = -span * 0.32; R.cam.place(R.cw, R.ch); if (h && name === 'summoner') G.uLamp.value.w = 1; R.draw();
   };
+  // 卡片肖像：站在月亮前面
+  window.__X.portrait = (f, big, o = {}) => {
+    stand(() => { w.sx = w.spx = -40; const i = ally(f, big ? 4 : 1, 0, 0, o.yaw ?? 0.45); w.y[i] = w.py[i] = f === 3 ? 0.45 : 0; }, 8, 0); const r = big ? 1.3 : 0.37, c = R.cam; c.fix = null; c.x = 0; c.z = 0; c.lx = c.lz = 0; c.span = 8; c.fk = 1; const d = r * (o.d || 6.6), h = r * (o.h || 1.05); c.free.p.set(0, h + r * 0.35, d); c.free.l.set(0, h, 0); c.free.fov = 26; const S = R.parade.sky; S.mesh.visible = true; S.u.uM.value.set(0, 0.0 + (o.my ?? -0.02), 0.175, 0); R.stage.bake.mesh.visible = false; R.stage.leaves.visible = false; G.uLamp.value.set(-r * 2, r * 3.4, r * 3.2, 0.55); c.place(R.cw, R.ch); G.uFocus.value.z = 0; R.draw(); c.fk = 0;
+  };
   // 多格鏡頭：先跑到起點，再依序推進到各時間點
   const F = [], at = (ts, before) => { let t = 0; ts.forEach((q, i) => F.push(() => { if (!i) before?.(); adv(q - t); t = q; })); };
   const stand = (list, span, cz = 0) => { init(3); w.stress = 1; clearArmy(w); w.zAlive.fill(0); w.sx = w.spx = 0; w.sz = w.spz = 0; w.time = 50; w.shp = w.shpMax; list(); R.cam.fix = { x: 0, z: cz, span }; R.rx = w.sx; R.rz = w.sz; R.hero.fresh = true; R.skip = true; for (let k = 0; k < 20; k++) { R.sync(w); R.frame(w, 1 / 60, 1, 0, 0, 0); } R.skip = false; R.sync(w); R.frame(w, 0, 1, 0, 0, 0); };

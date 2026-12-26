@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mat, PAL } from './glsl.js';
 import { staticAttrs, lod } from './assets.js';
+import { BAKED } from './baked.js';
 import { MA, MC, NU, BOSS, S, C, CONV_T, F, DT, HY_IN, HY_SWEEP } from '../sim/const.js';
 import { hyFront } from '../sim/commands.js';
 const HA = [0, 0, 0, 0], HB = [0, 0, 0, 0];
@@ -40,17 +41,19 @@ void main(){
   p*=iE.x; float lean=iF.z; float cy=cos(yaw), sy=sin(yaw); p.z+=p.y*lean; vec3 w=vec3(p.x*cy+p.z*sy,p.y,-p.x*sy+p.z*cy); vN=vec3(n.x*cy+n.z*sy,n.y,-n.x*sy+n.z*cy); w+=vec3(P.x,P.w,P.y);
   vUv=uv; vCol=aCol; vM=aMisc; vW=w; vE=iG.rgb; vX.z=iE.y; vX.w=iF.w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 }`;
-export const FRAG = SHADE + /* glsl */`
+export const FRAG = SHADE + '#ifdef BAKED\n' + BAKED + '#endif\n' + /* glsl */`
 uniform float uFoe; in vec2 vUv; in vec4 vCol; in vec3 vN,vW; in vec4 vM; in vec4 vX; in vec3 vE; out vec4 o;
 void main(){
-  vec3 at=texture(tAtlas,vUv,-.25).rgb; vec3 V=normalize(uCam-vW), N=normalize(vN); if(!gl_FrontFacing) N=-N; float nv=sat(dot(N,V));
-  N=bump(N,vW,vUv,at.b,.035);
-  float reg=floor(vM.z*255./16.+.5); float rough=reg==7.?.25:reg==2.||reg==14.?.55:reg==11.?.35:.8;
-  float pulse=(.86+.14*sin(uT*3.1+vX.w*0.+vW.x*.7+vW.z*.9))*(1.+vX.w);
-  vec3 alb=vCol.rgb; alb=pow(alb,vec3(2.2));
-  vec3 c=shade(alb,at,N,vW,V,vM.x,vCol.a,vE,pulse,rough,vE*(uFoe>.5?.16:.34),uFoe);
+  vec3 V=normalize(uCam-vW), N=normalize(vN); if(!gl_FrontFacing) N=-N; float reg=floor(vM.z*255./16.+.5); float pulse=(.86+.14*sin(uT*3.1+vW.x*.7+vW.z*.9))*(1.+vX.w);
+#ifdef BAKED
+  vec4 ta=texture(tTex,vec2(vUv.x*.5,vUv.y),-.6), tb=texture(tTex,vec2(vUv.x*.5+.5,vUv.y),-.6); N=tnorm(N,vW,vUv,tb.xy*2.-1.); float nv=sat(dot(N,V)); vec3 at=vec3(.667,1.,.5); vec3 alb=pow(ta.rgb,vec3(2.2)); float gw=ta.a, ao=tb.b;
+  vec3 c=shade(alb,at,N,vW,V,ao,gw,vE,pulse,1.-tb.a,vE*(uFoe>.5?.16:.34),uFoe);
+#else
+  vec3 at=texture(tAtlas,vUv,-.25).rgb; float nv=sat(dot(N,V)); N=bump(N,vW,vUv,at.b,.035); float rough=reg==7.?.25:reg==2.||reg==14.?.55:reg==11.?.35:.8; vec3 alb=pow(vCol.rgb,vec3(2.2)); float gw=vCol.a;
+  vec3 c=shade(alb,at,N,vW,V,vM.x,gw,vE,pulse,rough,vE*(uFoe>.5?.16:.34),uFoe);
+#endif
   // 紙：火在裡面，正面透亮、邊緣沉下去；火焰：白芯往外轉深
-  if(uFoe<.5&&vCol.a>.12){ float fk=.86+.14*sin(uT*7.3+vX.w*9.+vW.x*3.1)*sin(uT*4.1+vW.z*2.7); if(reg<.5){ float hot=pow(nv,1.4)*smoothstep(.10,.62,vCol.a)*(.60+.95*at.g)*fk*1.55; c=c*(.10+.16*nv)+vE*(.045+.10*nv*vCol.a)+vE*hot*.78*(1.+vX.w)+vec3(1.,1.,.93)*smoothstep(.45,1.05,hot)*.55; } else if(reg==2.||reg==14.){ c+=vE*(.05+1.5*at.g*at.g*vCol.a)*fk*(1.+vX.w); } else if(reg==6.){ float hot=pow(nv,1.7)*(.45+.75*at.r)*fk; c=c*.30+vE*vE*(.16+.30*nv)*(1.+vX.w)+mix(vE,vec3(1.,.99,.96),smoothstep(.45,1.05,hot))*hot*.72*(1.+vX.w); } }
+  if(uFoe<.5&&gw>.12){ float fk=.86+.14*sin(uT*7.3+vX.w*9.+vW.x*3.1)*sin(uT*4.1+vW.z*2.7); if(reg<.5){ float hot=pow(nv,1.4)*smoothstep(.10,.62,gw)*(.60+.95*at.g)*fk*1.55; c=c*(.10+.16*nv)+vE*(.045+.10*nv*gw)+vE*hot*.78*(1.+vX.w)+vec3(1.,1.,.93)*smoothstep(.45,1.05,hot)*.55; } else if(reg==2.||reg==14.){ c+=vE*(.05+1.5*at.g*at.g*gw)*fk*(1.+vX.w); } else if(reg==6.){ float hot=pow(nv,1.7)*(.45+.75*at.r)*fk; c=c*.30+vE*vE*(.16+.30*nv)*(1.+vX.w)+mix(vE,vec3(1.,.99,.96),smoothstep(.45,1.05,hot))*hot*.72*(1.+vX.w); } }
   c=mix(c,vec3(1.,.97,.95)*1.15,vX.z);                                                            // 命中白閃
   float burn=max(vX.x,smoothstep(.10,.0,vX.y)); c=mix(c,vE*2.6+.35,burn*step(vX.y,2.));
   c=fogMix(c,vW); o=vec4(c*uDim,1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.);
@@ -60,7 +63,7 @@ class Batch {
   constructor(g, cap, foe) {
     this.g = g; this.cap = cap; this.data = new Float32Array(cap * STRIDE); this.n = 0; const geo = staticAttrs(new THREE.InstancedBufferGeometry(), g); this.ib = new THREE.InstancedInterleavedBuffer(this.data, STRIDE, 1).setUsage(THREE.DynamicDrawUsage);
     ['iA', 'iB', 'iC', 'iD', 'iE', 'iF', 'iG'].forEach((k, i) => geo.setAttribute(k, new THREE.InterleavedBufferAttribute(this.ib, 4, i * 4))); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3)); geo.instanceCount = 0;
-    this.mesh = new THREE.Mesh(geo, mat({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: { tPos: { value: g.posTex }, tNor: { value: g.norTex }, uFoe: { value: foe ? 1 : 0 } } })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 0; this.geo = geo;
+    this.mesh = new THREE.Mesh(geo, mat({ vertexShader: VERT, fragmentShader: FRAG, baked: !!g.tex, side: THREE.DoubleSide, uniforms: { tTex: { value: g.tex || null }, tPos: { value: g.posTex }, tNor: { value: g.norTex }, uFoe: { value: foe ? 1 : 0 } } })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 0; this.geo = geo;
   }
   flush(far) { lod(this.geo, this.g, far); this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0; if (this.n) { this.ib.clearUpdateRanges(); this.ib.addUpdateRange(0, this.n * STRIDE); this.ib.needsUpdate = true; } }
 }

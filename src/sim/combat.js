@@ -47,7 +47,7 @@ export const nearestFoe = (w, x, z, R) => nearest(w, x, z, R, 0, x, z, 99);
 
 export function dmgOf(w, i) {
   const f = w.kind[i];
-  return POW[w.tier[i] - 1] * FAM[f].atk * (w.dmgAll + w.famDmg[f]) * (w.chargeT > 0 ? 1.58 * w.chargeUp : 1);
+  return POW[w.tier[i] - 1] * FAM[f].atk * (w.dmgAll + w.famDmg[f]) * (w.chargeT > 0 ? 1.54 * w.chargeUp : 1);
 }
 
 // 傷害。(dx,dz) 是受力方向，kb 擊退
@@ -125,16 +125,16 @@ function wedge(w, ux, uz) {
   for (let i = 0; i < MA; i++) if (w.alive[i]) { key[i] = -Math.round(w.r[i] * 5) * 100 - (w.x[i] - w.sx) * ux - (w.z[i] - w.sz) * uz; let k = n++; /* 同級的照目前前後順序分，少繞路 */ while (k > 0 && key[order[k - 1]] > key[i]) { order[k] = order[k - 1]; k--; } order[k] = i; }
   let k = 0, f = A * WT;
   while (k < n) {
-    const r0 = w.r[order[k]], hw = Math.min(A * WC, 0.4 + 0.72 * (A * WT - f + r0)); f -= r0 * 1.04;
-    let m = 0, wide = 0; while (k + m < n && (m === 0 || wide + w.r[order[k + m]] * 2.2 <= hw * 2)) { wide += w.r[order[k + m]] * 2.2; m++; }
+    const r0 = w.r[order[k]], big = w.tier[order[k]] > 2, sp = big ? 1.42 : 1.1, rk = big ? 1.26 : 1.04, hw = Math.min(A * WC, 0.4 + (big ? 1.0 : 0.72) * (A * WT - f + r0)); /* 高大的前鋒左右、前後都拉開：斜俯視時才不會疊成一根柱子 */ f -= r0 * rk;
+    let m = 0, wide = 0; while (k + m < n && (m === 0 || (big === w.tier[order[k + m]] > 2 && wide + w.r[order[k + m]] * 2 * sp <= hw * 2))) { wide += w.r[order[k + m]] * 2 * sp; m++; }
     for (let a = k + 1; a < k + m; a++) { const i = order[a], l = (w.x[i] - w.sx) * -uz + (w.z[i] - w.sz) * ux; let b = a; while (b > k && (w.x[order[b - 1]] - w.sx) * -uz + (w.z[order[b - 1]] - w.sz) * ux > l) { order[b] = order[b - 1]; b--; } order[b] = i; } // 同一排照目前左右順序站，不互相穿過
     let l = -wide / 2;
     for (let a = k; a < k + m; a++) {
-      const i = order[a], r = w.r[i]; l += r * 1.1; let x = f * ux - l * uz, z = f * uz + l * ux; l += r * 1.1;
-      const d = Math.hypot(x, z) || 0.01, need = 2.0 + r + 0.8 * Math.max(0, z / d) - d; if (need > 0) { const s = l - r * 1.1 < 0 ? -1 : 1; x += -uz * s * need * 1.2; z += ux * s * need * 1.2; }
+      const i = order[a], r = w.r[i]; l += r * sp; let x = f * ux - l * uz, z = f * uz + l * ux; l += r * sp;
+      const d = Math.hypot(x, z) || 0.01, need = 2.0 + r + 0.8 * Math.max(0, z / d) - d; if (need > 0) { const s = l - r * sp < 0 ? -1 : 1; x += -uz * s * need * 1.2; z += ux * s * need * 1.2; }
       w.slotx[i] = x; w.slotz[i] = z; w.rank[i] = a;
     }
-    k += m; f -= r0 * 1.04;
+    k += m; f -= r0 * rk;
   }
 }
 

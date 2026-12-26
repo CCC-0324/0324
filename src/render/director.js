@@ -85,7 +85,7 @@ export class Director {
     const cam = G.uCam.value, fw = (x, y, z) => [x + (cam.x - x) * 0.17, y + (cam.y - y) * 0.17, z + (cam.z - z) * 0.17]; /* 沿視線往鏡頭移：畫面位置不變，但不會被前排單位擋住 */
     // 撞擊：白墨從撞點往兩側爆開，像船頭劈開的浪（原本是一把立著的白刀，擋住前線又看不出撞到什麼）
     for (const g of [-1, 1]) { const P = (l, f, y) => fw(a - d * l * g + c * f, y, b + c * l * g + d * f), S = (L, f0, h, dur, wd, cl, al, jg, dl) => rb.put(...P(0.05, f0, h * 0.8), ...P(L * 0.33, f0 - 0.15, h), ...P(L * 0.66, f0 - 0.9, h * 0.7), ...P(L, f0 - 2.3, 0.3), dur, wd, 0.9, cl, al, 0, 0, jg, dl);
-      S(6.4 * K, 1.9, 1.0, 0.42, 0.95 * K, PAL.ink, 1, 0, 0); S(5.8 * K, 1.7, 0.9, 0.34, 0.66 * K, PAL.frost, 1.5, 1, 0.01); }
+      S(6.6 * K, 2.0, 0.9, 0.36, 0.74 * K, PAL.frost, 1.4, 2, 0); }
     p.put(...fw(a, 1.6, b), 0, 0, 0, 0.16, 3.4 * K, 0.8, P.STAR, PAL.frost, 2.4); dc.put(a, b, Math.random() * 6, 1.6, 2.8 * K, 1.6, D.CRACK, PAL.ink, 0.95, 0, 0, 0.03, 3); dc.put(a + c, b + d, Math.random() * 6, 0.8, 2.4, 2.4, D.INK, PAL.ink, 0.9, 0, 0, 0.02, 5); dc.put(a, b, yw, 1.8, 5.4 * K, 0.36, D.CLAW, PAL.paper, 2.4, 1, 0.02, 0.02, 2.6);
     for (let k = 0; k < 16; k++) { const n = (k & 1 ? 1 : -1) * (0.35 + Math.random() * 0.65), v = 2 + Math.random() * 4; p.put(...fw(a + d * n, 1.2, b - c * n), c * v + d * n * 12, 3.5 + Math.random() * 4.5, d * v - c * n * 12, 0.44 + Math.random() * 0.14, 0.40, 0.70 - Math.random() * 0.40, P.SPLAT, PAL.ink, 0.9, 0, 13, 1.0, 1); } // 墨往兩側潑開：要近乎全黑，調亮就變成一片紫膜
     for (let k = 0; k < 8; k++) { const n = (Math.random() - 0.5) * 2; p.put(...fw(a, 1.4, b), c * 8 + d * n * 6, 5 + Math.random() * 5, d * 8 - c * n * 6, 0.55, 0.36, 0.12, P.SHARD, k & 1 ? PAL.blood : PAL.ink, 1.6, 0, 14, 0.4, 14, 0); }

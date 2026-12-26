@@ -25,26 +25,34 @@ def curlm(base):
     def q(P, N, ao, cav, t): o = base(P, N, ao, cav, t); g = ss(.50, .92, t) * (.55 + .45 * ao); o['glow'] = np.maximum(o['glow'], g * .95); o['rgb'] = o['rgb'] * (1 - .6 * g)[:, None]; return o
     q.reg = base.reg; return q
 
+class Big:
+    """把一組零件以某點為中心放大：頭身比要改時不用逐一改座標"""
+    def __init__(z, s, c, k): z.s, z.c, z.k = s, np.array(c, float), k
+    def p(z, q): return tuple(z.c + (np.array(q, float) - z.c) * z.k)
+    def ell(z, c, r, **k): z.s.ell(z.p(c), tuple(np.array(r) * z.k), **k)
+    def curve(z, P, r, *a, **k): z.s.curve([z.p(q) for q in P], [q * z.k for q in r] if isinstance(r, list) else r * z.k, *a, **k)
+    def spiral(z, c, r, t, w, *a, **k): z.s.spiral(z.p(c), r * z.k, t, w * z.k, *a, **{**k, 'rise': k.get('rise', 0) * z.k})
 @model('lion_s', tris=796, size=256)
 def lion_s():
     s = Sculpt(21, .0085); s.mats = dict(fire=M.fire(0, 0, .92, .34, axis=lambda P, t: cl(.10 + 1.25 * ss(.10, .58, P[:, 2])), seed=4), face=M.mask((.88, .90, .90), marks=lambda P: M.line(P, [(.16, .50), (.21, .545), (.25, .62)], .013, sym=True), markc=(.06, .26, .42), eyes=None, seed=3), tail=M.fire(0, 0, .80, .40, seed=6), stone=M.stone(mix(STONE, C['moon'], .10), cr=.95, cf=2.2, cw=.015, moss=.22, seed=3), mane=M.stone(mix(STONE, C['moon'], .20), cr=0, moss=.25, seed=8), mouth=M.glowm((.25, .9, .8), .95), curl=M.mask((.80, .86, .88), seed=5), eye=M.glowm((.9, 1, 1), 1.), ivory=M.flat((.80, .80, .72), .5, bump=.001), gold=M.gold(), cord=M.flat((.075, .10, .30), .2, var=.4, f=40, bump=.004, reg='rope'), dark=M.flat((.03, .04, .05), .5))
     st = dict(mat='fire'); fc = dict(mat='face')   # 和狐一樣兩塊分明：白臉白掌、青身青鬃，遠看先看到臉
     s.ell((0, .15, .37), (.295, .345, .275), k=.05, bone='body', **st); s.ell((0, -.05, .36), (.265, .20, .255), k=.09, bone='body', **st)
     for z, w in ((.30, .10), ): s.ell((.215, .30, z), (.13, .16, .17), k=.05, bone='body', sym=True, **st)  # 後臀
-    # 頭：額高、口鼻寬
-    s.ell((0, -.20, .635), (.285, .255, .255), k=.05, bone='head', **fc); s.ell((0, -.40, .585), (.185, .135, .115), k=.05, bone='head', **fc)
-    s.ell((.092, -.475, .575), (.098, .075, .068), k=.03, bone='head', sym=True, **fc); s.ell((0, -.535, .648), (.088, .050, .050), k=.016, mat='dark', bone='head')
-    s.ell((.042, -.578, .640), (.020, .022, .018), op='s', k=.010, mat='dark', sym=True)
-    s.curve([(.028, -.475, .705), (.120, -.480, .772), (.235, -.385, .775), (.300, -.285, .845)], [.040, .062, .046, .016], k=.022, bone='head', sym=True, mat='tail')     # 眉
-    s.ell((.128, -.418, .690), (.066, .046, .058), op='s', k=.012, mat='dark', sym=True); s.ell((.128, -.400, .688), (.052, .046, .046), k=.004, mat='eye', bone='head', sym=True, kc=.004)
+    # 頭：額高、口鼻寬。整顆放大兩成二：實際大小只有十幾個像素，先認臉
+    h = Big(s, (0, -.10, .46), 1.22)
+    h.ell((0, -.20, .635), (.285, .255, .255), k=.05, bone='head', **fc); h.ell((0, -.40, .585), (.185, .135, .115), k=.05, bone='head', **fc)
+    h.ell((.092, -.475, .575), (.098, .075, .068), k=.03, bone='head', sym=True, **fc); h.ell((0, -.535, .648), (.088, .050, .050), k=.016, mat='dark', bone='head')
+    h.ell((.042, -.578, .640), (.020, .022, .018), op='s', k=.010, mat='dark', sym=True)
+    h.curve([(.030, -.420, .790), (.120, -.400, .845), (.225, -.325, .850), (.300, -.225, .930)], [.030, .048, .040, .012], k=.022, bone='head', sym=True, mat='tail')     # 眉
+    h.ell((.120, -.415, .728), (.078, .056, .066), op='s', k=.012, mat='dark', sym=True); h.ell((.120, -.402, .724), (.064, .056, .054), k=.004, mat='eye', bone='head', sym=True, kc=.004)
     # 嘴：挖開、發光的喉嚨、四根牙、下顎
-    s.ell((0, -.47, .492), (.150, .130, .050), op='s', k=.02, mat='mouth'); s.ell((0, -.385, .425), (.150, .150, .058), k=.018, mat='face', bone='jaw'); s.ell((0, -.505, .435), (.085, .045, .044), k=.03, mat='face', bone='jaw')
-    s.curve([(.108, -.515, .535), (.110, -.530, .462)], [.024, .004], k=.006, mat='ivory', bone='head', sym=True, smooth=False); s.curve([(.070, -.515, .455), (.068, -.522, .518)], [.018, .004], k=.006, mat='ivory', bone='jaw', sym=True, smooth=False)
-    s.ell((.268, -.115, .800), (.040, .075, .085), R=rot(20, 38, 25), k=.025, bone='head', sym=True, mat='face')
+    h.ell((0, -.47, .492), (.150, .130, .050), op='s', k=.02, mat='mouth'); h.ell((0, -.385, .425), (.150, .150, .058), k=.018, mat='face', bone='jaw'); h.ell((0, -.505, .435), (.085, .045, .044), k=.03, mat='face', bone='jaw')
+    h.curve([(.108, -.515, .535), (.110, -.530, .462)], [.024, .004], k=.006, mat='ivory', bone='head', sym=True, smooth=False); h.curve([(.070, -.515, .455), (.068, -.522, .518)], [.018, .004], k=.006, mat='ivory', bone='jaw', sym=True, smooth=False)
+    h.ell((.268, -.115, .800), (.040, .075, .085), R=rot(20, 38, 25), k=.025, bone='head', sym=True, mat='face')
     # 捲雲鬃：大小錯落的渦卷包住後腦，頂上三個最大
-    hc = np.array([0, -.16, .63]); cur = [((0, .10, 1.), .135, 1), ((.62, .16, .80), .118, 1), ((-.62, .12, .80), .125, -1), ((.98, .20, .22), .112, -1), ((-1., .22, .24), .108, 1), ((.90, .20, -.42), .096, 1), ((-.90, .22, -.40), .100, -1), ((.42, .95, .50), .118, -1), ((-.42, .95, .52), .112, 1), ((.05, 1., -.06), .105, 1), ((.60, .85, -.30), .095, 1), ((-.58, .85, -.30), .098, -1), ((0, -.42, .98), .082, -1)]
+    hc = np.array([0, -.16, .63]); cur = [((0, .22, 1.), .185, 1), ((.80, .20, .62), .150, 1), ((-.80, .16, .62), .155, -1), ((.95, .30, -.20), .130, -1), ((-.95, .30, -.18), .130, 1), ((.45, 1., .30), .160, -1), ((-.45, 1., .32), .160, 1), ((.0, .95, -.30), .130, 1)]
     for i, (d, r, sg) in enumerate(cur):
-        d = np.array(d) / np.linalg.norm(d); R = look(d) @ rot(0, 0, i * 47); s.ell(hc + d * np.array([.262, .238, .235]), (r * 1.02, r * 1.02, .060), R=R, k=.022, mat='tail', bone='head'); s.spiral(hc + d * np.array([.292, .272, .268]), r * .82, 1.35 * sg, r * .30, R, a0=i * 1.3, rise=.022, k=.010, mat='curl', bone='head')
+        d = np.array(d) / np.linalg.norm(d); R = look(d) @ rot(0, 0, i * 47); h.ell(hc + d * np.array([.262, .238, .235]), (r * 1.02, r * 1.02, .060), R=R, k=.022, mat='tail', bone='head'); h.spiral(hc + d * np.array([.292, .272, .268]), r * .82, 1.35 * sg, r * .30, R, a0=i * 1.3, rise=.022, k=.010, mat='curl', bone='head')
     # 腿與掌
     s.curve([(.190, -.09, .36), (.222, -.13, .22), (.212, -.145, .08)], [.115, .092, .100], k=.045, bone=('fl', 'fr'), sym=True, **st); paw(s, (.214, -.180, 0), .105, .120, .088, 'face', ('fl', 'fr'))
     s.curve([(.200, .33, .34), (.238, .37, .20), (.222, .345, .08)], [.120, .088, .092], k=.045, bone=('bl', 'br'), sym=True, **st); paw(s, (.224, .305, 0), .100, .115, .084, 'face', ('bl', 'br'))
@@ -259,14 +267,14 @@ def lion_l():
     s = Sculpt(33, .0095); BK = lambda P: ss(.66, .80, P[:, 2]) * ss(-.12, .0, P[:, 1])
     carve = lambda P: M.line(np.stack([P[:, 1], P[:, 1], P[:, 2]], 1), [(-.02, .50), (.10, .42), (.22, .50), (.34, .43)], .012, .006) * (np.abs(P[:, 0]) > .22)
     def lk(P):   # 獅面上的墨：粗眼眶、額上一筆、頰鬚三道、鼻樑到嘴角
-        k = np.maximum(M.line(P, [(.050, .895), (.125, .955), (.225, .965)], .030, .008, True), M.line(P, [(.215, .885), (.275, .850), (.300, .790)], .017, .008, True)); k = np.maximum(k, np.maximum(M.line(P, [(.150, .815), (.215, .820), (.265, .800)], .011, .007, True), M.line(P, [(.160, .775), (.215, .765), (.250, .740)], .010, .007, True)))
+        k = np.maximum(M.line(P, [(.045, .900), (.125, .985), (.235, .985)], .046, .008, True), M.line(P, [(.205, .900), (.270, .860), (.300, .780)], .026, .008, True)); k = np.maximum(k, np.maximum(M.line(P, [(.150, .815), (.215, .820), (.265, .800)], .011, .007, True), M.line(P, [(.160, .775), (.215, .765), (.250, .740)], .010, .007, True)))
         return np.maximum(k, M.line(P, [(.0, .825), (.055, .790), (.135, .800)], .012, .006, True)) * (P[:, 1] < -.30)
     s.mats = dict(stone=M.stone(mix(STONE, C['moon'], .0), cr=.95, cf=1.7, cw=.014, moss=.16, seed=3, carve=carve), face=M.mask((.92, .87, .74), marks=lk, markc=(.030, .024, .020), seed=4, gloss=.5), mane=M.stone(mix(STONE, C['moon'], .95), cr=0, moss=.0, seed=8, reg='fur'), tile=M.stone((.085, .125, .175), cr=0, moss=.45, seed=9, reg='tile'), mouth=M.glowm((.25, .9, .8), .95), curl=curlm(M.stone(mix(STONE, C['moon'], .95), cr=0, moss=.0, seed=8, reg='fur')), eye=M.glowm((.9, 1, 1), 1.), ivory=M.flat((.80, .80, .72), .5, bump=.001), gold=M.gold(), cord=M.flat((.075, .10, .30), .2, var=.4, f=60, bump=.004, reg='rope'), dark=M.flat((.03, .04, .05), .5), core=M.fire(0, 0, 1., .7, seed=3, axis=lambda P, t: 0 * t))
     CH = lambda P: {'chest': 1 - ss(.08, .26, P[:, 1]), 'hip': ss(.08, .26, P[:, 1])}; st = dict(mat='stone')
     s.ell((0, -.08, .56), (.330, .340, .320), k=.05, bone='chest', **st); s.ell((0, .20, .53), (.290, .34, .270), k=.12, bone=CH, **st); s.ell((0, .38, .52), (.285, .22, .270), k=.10, bone='hip', **st); s.ell((0, -.30, .50), (.240, .17, .230), k=.08, bone='chest', **st)
     # 頭
     hd = dict(bone='head'); fc = dict(mat='face'); s.ell((0, -.36, .86), (.265, .255, .245), k=.06, **hd, **fc); s.ell((0, -.58, .80), (.185, .145, .110), k=.05, **hd, **fc); s.ell((.095, -.665, .795), (.100, .080, .068), k=.03, sym=True, **hd, **fc); s.ell((0, -.735, .868), (.092, .055, .052), k=.016, mat='dark', **hd); s.ell((.045, -.782, .858), (.022, .024, .020), op='s', k=.008, mat='dark', sym=True)
-    s.curve([(.020, -.668, .915), (.100, -.690, .985), (.200, -.625, .990), (.285, -.520, 1.060), (.330, -.440, 1.190)], [.034, .056, .058, .040, .006], k=.02, sym=True, mat='mane', **hd); s.ell((.128, -.600, .912), (.064, .046, .048), R=rot(0, -14, 0), op='s', k=.010, mat='dark', sym=True); s.ell((.128, -.578, .908), (.052, .046, .038), R=rot(0, -14, 0), k=.004, mat='eye', sym=True, kc=.004, **hd)
+    s.curve([(.030, -.590, 1.015), (.110, -.580, 1.060), (.210, -.520, 1.060), (.300, -.430, 1.110), (.350, -.350, 1.240)], [.026, .044, .050, .036, .006], k=.02, sym=True, mat='mane', **hd); s.ell((.126, -.596, .938), (.082, .062, .056), R=rot(0, -14, 0), op='s', k=.010, mat='dark', sym=True); s.ell((.126, -.582, .936), (.066, .060, .044), R=rot(0, -14, 0), k=.004, mat='eye', sym=True, kc=.004, **hd)
     s.ell((0, -.63, .690), (.155, .150, .056), op='s', k=.02, mat='mouth'); s.ell((0, -.545, .618), (.160, .165, .060), k=.02, mat='face', bone='jaw'); s.ell((0, -.690, .628), (.085, .045, .046), k=.03, mat='face', bone='jaw')
     for (x, y, z, L, w, b, u) in ((.122, -.700, .755, .125, .028, 'head', -1), (.050, -.745, .748, .060, .018, 'head', -1), (.085, -.690, .660, .095, .024, 'jaw', 1), (.030, -.715, .660, .045, .015, 'jaw', 1)): s.curve([(x, y, z), (x * 1.04, y - .020, z + u * L * .6), (x * .98, y - .006, z + u * L)], [w, w * .7, .003], k=.006, mat='ivory', bone=b, sym=True)
     s.ell((.300, -.30, 1.07), (.042, .085, .125), R=rot(16, 40, 25), k=.025, sym=True, mat='mane', **hd)

@@ -23,7 +23,7 @@
   const open_ = v => { $('book').classList.toggle('on', v); document.body.classList.toggle('reading', v); if (v) { W.keys = {}; try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { } } };
   W.map = () => { if ($('book').classList.contains('on') && group === 'map') return open_(false); group = 'map'; $('q').value = ''; $('book').classList.remove('one'); list(); open_(true); };
   W.book = () => { if (group === 'map') group = 'law'; if ($('book').classList.contains('on') && !$('book').classList.contains('one')) return open_(false); $('book').classList.remove('one'); list(); open_(true); };
-  W.sit = v => { W.me.sit = v ? 1 : 0; W.time.warp = v ? W.riding ? 5 : 40 : 1; W.sitT = 0; $('sit').setAttribute('aria-pressed', !!v); if (v) W.toast(W.riding ? '你坐了下來。籠子裡的時間過得快一些。再按一次起身。' : '靜坐中，時間會越流越快。坐得夠久再回到緣上，城會換過一代。移動即可起身。'); };
+  W.sit = v => { W.me.sit = v ? 1 : 0; W.time.warp = v ? W.deep ? 1 : W.riding ? 5 : 40 : 1; W.sitT = 0; $('sit').setAttribute('aria-pressed', !!v); if (v) W.toast(W.deep ? '聽。' : W.riding ? '你坐了下來。籠子裡的時間過得快一些。再按一次起身。' : '靜坐中，時間會越流越快。坐得夠久再回到緣上，城會換過一代。移動即可起身。'); };
   const ago = s => { const d = s / W.DAY; if (d < 1) return `${Math.floor(d * 24)} 時`; if (d < W.YEAR) return `${num(+(d < 10 ? d.toFixed(1) : Math.floor(d)))} 日`; const y = Math.floor(d / W.YEAR); return `${num(y)} 年 ${Math.floor(d % W.YEAR)} 日`; };
   const act = {
     off: () => W.rideOff(), walk: () => { if (W.tripping() || W.riding) return; W.setWalk(!W.me.walk); W.toast(W.me.walk ? '落地行走。空白鍵跳躍。' : '漂浮。空白鍵上升，C 下降。', 2.5); },
@@ -34,23 +34,23 @@
   W.onMode = w => { $('walk').textContent = w ? '改為漂浮' : '改為行走'; };
   W.onKey = k => { if (k === 'Escape') { open_(false); W.unsay(); return; } if (k === 'KeyK' || k === 'Tab') return W.book(); if (k === 'KeyM') return W.map(); if ($('book').classList.contains('on')) return; if (k === 'KeyF') act.walk(); if (k === 'KeyR') act.sit(); if (k === 'KeyL') act.light(); if (k === 'KeyQ') W.drop(); if (k === 'KeyG') W.follow(); if (k === 'KeyT') W.tour(0); if (k === 'KeyM') act.snd(); if (k === 'KeyE') W.look(); if (/^Digit\d$/.test(k)) W.goLevel(+k[5]); W.onKey2 && W.onKey2(k); };
   W.goLevel = n => { W.riding && W.rideOff(1); open_(false); W.unsay(); W.travel(Object.assign({ done: () => { W.toast(`第 ${n} 階・${W.names[n]}　此處 1 日等於緣上 ${num(2 ** n)} 日`); } }, W.view(n))); };
-  W.look = () => { if (W.riding && !near) return W.rideOff(); if (near) { near.act && near.act() !== undefined || W.card(near.id); } else W.card(W.codex.find(c => c.lv === W.clamp(Math.round(W.levelOf(W.me.p.y)), 0, 9)).id); };
+  W.look = () => { if (W.deep && !near) return; if (W.riding && !near) return W.rideOff(); if (near) { near.act && near.act() !== undefined || W.card(near.id); } else W.card(W.codex.find(c => c.lv === W.clamp(Math.round(W.levelOf(W.me.p.y)), 0, 9)).id); };
   const v = new THREE.Vector3(), F = new THREE.Vector3(); let pickT = 0, gaugeT = 0, uiT = 0, lastLv = -1;
   const pick = (mx = 0, my = 0, tap) => {
     let best = null, bs = 1e9; F.set(0, 0, -1).applyQuaternion(W.cam.quaternion);
-    for (const t of W.things) { const p = typeof t.p === 'function' ? t.p() : t.p; if (!p) continue; v.set(...p).sub(W.cam.position); const D = v.length(); if (D > (t.far || 260)) continue; if (v.dot(F) < 0) continue; const ang = t.r / D; v.set(...p).project(W.cam); const s = Math.hypot((v.x - mx) * W.cam.aspect, v.y - my) * .65; if (s < Math.max(ang, tap ? .07 : .045)) { const sc = s / Math.max(ang, .03) + D / (t.far || 260) * .8; if (sc < bs) { bs = sc; best = t; } } }
+    for (const t of W.things) { if (!t.deep !== !W.deep) continue; const p = typeof t.p === 'function' ? t.p() : t.p; if (!p) continue; v.set(...p).sub(W.cam.position); const D = v.length(); if (D > (t.far || 260)) continue; if (v.dot(F) < 0) continue; const ang = t.r / D; v.set(...p).project(W.cam); const s = Math.hypot((v.x - mx) * W.cam.aspect, v.y - my) * .65; if (s < Math.max(ang, tap ? .07 : .045)) { const sc = s / Math.max(ang, .03) + D / (t.far || 260) * .8; if (sc < bs) { bs = sc; best = t; } } }
     return best;
   };
   W.onTap = (x, y) => { const t = pick(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, true); if (t) { near = t; W.look(); } };
   // 測時儀：準星指到的地方，時間比你快或慢幾倍
-  W.aim = () => {
+  W.aim = () => { if (W.deep) return '';
     F.set(0, 0, -1).applyQuaternion(W.cam.quaternion); const c = W.cam.position, me = W.U.uCamL.value; let y = null, s = 4, p = 0;
     if (near && near.r < 70) { const q = typeof near.p === 'function' ? near.p() : near.p; if (q && near.id !== 'sun' && near.id !== 'eye') y = q[1]; }
     if (y == null) while (s < 3800) { const x = c.x + F.x * s, yy = c.y + F.y * s, z = c.z + F.z * s; if (yy > 460) break; if (yy < Math.max(W.H(x, z), W.SEA)) { let a = p, b = s; for (let i = 0; i < 6; i++) { const m = (a + b) / 2; c.y + F.y * m < Math.max(W.H(c.x + F.x * m, c.z + F.z * m), W.SEA) ? b = m : a = m; } y = c.y + F.y * b; break; } p = s; s += Math.max(3, s * .045); }
     if (y == null) return ''; const L = W.levelOf(y), r = Math.pow(2, me - L), t = r > 1.04 ? `比你快 ${r < 10 ? r.toFixed(1) : Math.round(r)} 倍` : r < .96 ? `比你慢 ${1 / r < 10 ? (1 / r).toFixed(1) : Math.round(1 / r)} 倍` : '與你同時'; return `第 ${Math.max(0, L).toFixed(1)} 階　${t}`;
   };
   // 從理由書直接飛到實物前：挑離你最近的一個，從淵心那側看過去
-  W.findThing = id => { let best = null; const c = W.me.p; for (const t of W.things) { if (t.id !== id || t.act && t.n && !/^folk/.test(id)) continue; const p = typeof t.p === 'function' ? t.p() : t.p; if (!p) continue; const d = Math.hypot(p[0] - c.x, (p[1] - c.y) * 1.5, p[2] - c.z); if (!best || d < best.d) best = { d, p, r: t.r }; } return best; };
+  W.findThing = id => { let best = null; const c = W.me.p; for (const t of W.things) { if (t.deep || t.id !== id || t.act && t.n && !/^folk/.test(id)) continue; const p = typeof t.p === 'function' ? t.p() : t.p; if (!p) continue; const d = Math.hypot(p[0] - c.x, (p[1] - c.y) * 1.5, p[2] - c.z); if (!best || d < best.d) best = { d, p, r: t.r }; } return best; };
   W.seeThing = id => {
     const h = (W.halls || []).find(h => h.id === id), t = W.findThing(id); if (!h && !t) return; let to;
     if (h) to = h.view(); else { const p = t.p, folk = /^folk/.test(id), D = folk ? 4 : Math.min(Math.max(t.r * 2.8, 9), 420), k = Math.hypot(p[0], p[2]) || 1, sx = k < 30 ? -.8 : -p[0] / k, sz = k < 30 ? -.6 : -p[2] / k; let q = [p[0] + sx * D, p[1] + (folk ? .4 : D * .28), p[2] + sz * D]; for (let i = 0; i < 9; i++) { const a = [0, .5, -.5, 1, -1, 1.5, -1.5, 2.2, 3.1][i], x = p[0] + (sx * Math.cos(a) - sz * Math.sin(a)) * D, z = p[2] + (sx * Math.sin(a) + sz * Math.cos(a)) * D; if (W.solids.every(s => Math.hypot(s.x - x, s.z - z) > s.r + 1.5 || Math.abs(s.y - p[1]) > 25) && W.H(x, z) < p[1] + D * .6) { q = [x, q[1], z]; break; } } q[1] = Math.max(q[1], W.H(q[0], q[2]) + 1.8, W.SEA + 2); to = { p: q, yaw: Math.atan2(q[0] - p[0], q[2] - p[2]), pitch: Math.atan2(p[1] - q[1], Math.hypot(p[0] - q[0], p[2] - q[2])) }; }
@@ -58,13 +58,13 @@
   };
   { const tr = W.travel; W.travel = (...a) => { W.riding && W.rideOff(1); tr(...a); }; }
   W.uiFrame = (dt, L) => {
-    if (W.me.sit) { W.sitT += dt; W.time.warp = W.riding ? 5 : Math.min(1200, 40 * Math.pow(1.16, Math.max(0, W.sitT - 4))); }
+    if (W.me.sit) { W.sitT += dt; W.time.warp = W.deep ? 1 : W.riding ? 5 : Math.min(1200, 40 * Math.pow(1.16, Math.max(0, W.sitT - 4))); }
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('on');
-    if ((pickT -= dt) < 0) { pickT = .12; const t = W.started && !W.tripping() ? pick() : null; if (t !== near) { near = t; const e = $('near'); if (t) { e.textContent = (t.verb || '問這是什麼') + '：' + (typeof t.n === 'function' ? t.n() : t.n || find(t.id).n); e.classList.add('on'); } else e.classList.remove('on'); } }
+    if ((pickT -= dt) < 0) { pickT = .12; const t = W.started && !W.tripping() ? pick() : null; if (t !== near) { near = t; const e = $('near'); if (t) { e.textContent = (t.verb === '' ? '' : (t.verb || '問這是什麼') + '：') + (typeof t.n === 'function' ? t.n() : t.n || find(t.id).n); e.classList.add('on'); } else e.classList.remove('on'); } }
     if ((gaugeT -= dt) < 0) { gaugeT = .2; const g = W.started && !W.tripping() && !$('say').classList.contains('on') ? W.aim() : null; $('gauge').textContent = g || ''; }
     $('mark').style.top = W.clamp((L + .35) / 9.7, 0, 1) * 100 + '%';
     if ((uiT -= dt) > 0) return; uiT = .1; const T = W.time, l = Math.max(L, -2), k = Math.pow(2, l);
-    $('lv').textContent = `${Math.max(0, Math.round(l))}　${W.names[W.clamp(Math.round(l), 0, 9)]}`; $('mine').textContent = ago(T.body); $('rim').textContent = ago(T.rimSpent); $('rate').textContent = l < -.03 ? `此處比緣還快 ${(1 / k).toFixed(2)} 倍` : `此處 1 日＝緣上 ${k < 10 ? k.toFixed(1) : num(Math.round(k))} 日`; const y = W.rimYear(); $('year').textContent = `鐘曆 ${num(Math.floor(y))} 年 第 ${Math.floor((y % 1) * W.YEAR) + 1} 響`;
+    $('lv').textContent = W.deep ? '10　無聲處' : `${Math.max(0, Math.round(l))}　${W.names[W.clamp(Math.round(l), 0, 9)]}`; $('mine').textContent = ago(T.body); $('rim').textContent = ago(T.rimSpent); $('rate').textContent = l < -.03 ? `此處比緣還快 ${(1 / k).toFixed(2)} 倍` : `此處 1 日＝緣上 ${k < 10 ? k.toFixed(1) : num(Math.round(k))} 日`; const y = W.rimYear(); $('year').textContent = `鐘曆 ${num(Math.floor(y))} 年 第 ${Math.floor((y % 1) * W.YEAR) + 1} 響`;
     const n = W.clamp(Math.round(l), 0, 9); if (n !== lastLv) { lastLv = n; document.querySelectorAll('#ruler button').forEach((b, i) => b.setAttribute('aria-current', i === n)); }
   };
   W.initUI = () => {

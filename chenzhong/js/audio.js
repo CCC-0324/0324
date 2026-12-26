@@ -14,7 +14,7 @@
   W.audio = {
     get on() { return on; },
     start() {
-      if (A) { A.resume(); on = true; master.gain.setTargetAtTime(.8, A.currentTime, .4); return; }
+      if (A) { A.resume(); on = true; master.gain.setTargetAtTime(W.deep ? 0 : .8, A.currentTime, .4); return; }
       A = W.audio.ctx = new (window.AudioContext || window.webkitAudioContext)(); on = true; master = A.createGain(); master.gain.value = 0; master.gain.setTargetAtTime(.8, A.currentTime, 1.2);
       const cmp = A.createDynamicsCompressor(); master.connect(cmp); cmp.connect(A.destination); W.audio.out = cmp;
       const n = A.sampleRate * 5, ir = A.createBuffer(2, n, A.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
@@ -24,6 +24,7 @@
       const ch = (type, f, q) => { const F = A.createBiquadFilter(), g = A.createGain(); F.type = type; F.frequency.value = f; F.Q.value = q; g.gain.value = 0; s.connect(F); F.connect(g); g.connect(master); return [F, g]; }; water = ch('bandpass', 620, .4); rain = ch('highpass', 2600, .3);
       for (let i = 0; i < 4; i++) { const o = A.createOscillator(), g = A.createGain(), f = A.createBiquadFilter(); o.type = i % 2 ? 'triangle' : 'sine'; f.type = 'lowpass'; f.frequency.value = 700; g.gain.value = 0; o.connect(f); f.connect(g); g.connect(master); g.connect(wet); o.start(); pads.push([o, g]); }
     },
+    hush(v) { if (A && on) master.gain.setTargetAtTime(v ? 0 : .8, A.currentTime, .5); },
     stop() { if (A) { master.gain.setTargetAtTime(0, A.currentTime, .2); } on = false; },
     tone(f, v = .1, dur = 2, type = 'sine', when = 0, w = .6, pan = 0, f2 = 0) { if (!on || f > 17000 || f < 12) return; const t = A.currentTime + when, o = A.createOscillator(), g = A.createGain(), q = A.createGain(); o.type = type; o.frequency.value = f; if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + dur); q.gain.value = w; o.connect(g); if (pan && A.createStereoPanner) { const p = A.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(master); } else g.connect(master); g.connect(q); q.connect(wet); o.start(t); o.stop(t + dur + .1); },
     bell(L, v = 1) {

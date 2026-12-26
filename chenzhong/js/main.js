@@ -20,7 +20,7 @@
   W.view = n => { const o = Object.assign({ a: W.va[n], f: n === 0 ? .1 : n === 9 ? .1 : .12, h: n === 0 ? 34 : n === 9 ? 22 : 34, turn: .95, pitch: -.10 }, W.vo[n]); const q = W.floorPoint(n, o.a, o.f); return { p: [q[0], Math.max(q[1], W.SEA) + o.h, q[2]], yaw: Math.atan2(q[0], q[2]) + o.turn, pitch: o.pitch }; };
   W.place = (n) => { const v = W.view(n); P.p.set(...v.p); P.yaw = v.yaw; P.pitch = v.pitch; P.v.set(0, 0, 0); };
   let trip = null;
-  W.travel = (to, dur) => { const a = P.p.clone(), b = new V(...to.p); const dy = Math.abs(a.y - b.y), ra = Math.hypot(a.x, a.z), dist = a.distanceTo(b); W.setWalk(false); let dyaw = to.yaw - P.yaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw)); trip = { a, b, t: 0, dur: dur || W.clamp(2.5 + dist / 260, 3, 11), y0: P.yaw, dy: dyaw, p0: P.pitch, p1: to.pitch || 0, done: to.done }; };
+  W.travel = (to, dur) => { if (W.deep) W.leaveDeep(); const a = P.p.clone(), b = new V(...to.p); const dy = Math.abs(a.y - b.y), ra = Math.hypot(a.x, a.z), dist = a.distanceTo(b); W.setWalk(false); let dyaw = to.yaw - P.yaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw)); trip = { a, b, t: 0, dur: dur || W.clamp(2.5 + dist / 260, 3, 11), y0: P.yaw, dy: dyaw, p0: P.pitch, p1: to.pitch || 0, done: to.done }; };
   W.setWalk = w => { P.walk = w; W.onMode && W.onMode(w); };
   W.tripping = () => !!trip;
   const dir = new V(), f = new V(), r = new V();
@@ -49,13 +49,14 @@
       const sp = fast ? 120 : 30; dir.y += up; dir.multiplyScalar(sp); P.v.lerp(dir, 1 - Math.exp(-dt * 3.2)); P.p.addScaledVector(P.v, dt);
       const h = W.groundAt(P.p.x, P.p.z, P.p.y) + 1.6; if (P.p.y < h) { P.p.y = h; if (P.v.y < 0) P.v.y = 0; }
     }
+    if (W.deep) return;
     for (const q of W.solids || []) { if (q.hall) continue; const dx = P.p.x - q.x, dz = P.p.z - q.z, d2 = dx * dx + dz * dz, R_ = q.r + .4; if (d2 < R_ * R_ && Math.abs(P.p.y - q.y) < 5) { const d = Math.sqrt(d2) || .01; P.p.x = q.x + dx / d * R_; P.p.z = q.z + dz / d * R_; } }
     // 廳堂的圓牆：只有門口能進出
     for (const q of W.walls || []) { if (P.p.y < q.y - 3 || P.p.y > q.y + q.h) continue; const dx = P.p.x - q.x, dz = P.p.z - q.z, d = Math.hypot(dx, dz) || .01, d0 = Math.hypot(old3.x - q.x, old3.z - q.z); if (d > q.r + 4 && d0 > q.r + 4) continue; let a = Math.atan2(dx, dz) - q.ry; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); if (a < .15) continue; const inn = d0 < q.r, w = inn ? q.r - .75 : q.r + .75; if (inn ? d > w : d < w) { P.p.x = q.x + dx / d * w; P.p.z = q.z + dz / d * w; } }
     const rr = Math.hypot(P.p.x, P.p.z); if (rr > 3900) { P.p.x *= 3900 / rr; P.p.z *= 3900 / rr; } P.p.y = Math.min(P.p.y, 420);
   };
   W.platforms = []; // {x,z,r,y}：可以站的人造平台
-  W.groundAt = (x, z, y) => { let h = Math.max(W.H(x, z), W.SEA - .4); for (const q of W.platforms) { const dx = x - q.x, dz = z - q.z; if (dx * dx + dz * dz < q.r * q.r && (!q.ri || dx * dx + dz * dz > q.ri * q.ri) && y > q.y - 1 && q.y > h) h = q.y; } return h; };
+  W.groundAt = (x, z, y) => { if (W.deep) return -2404; let h = Math.max(W.H(x, z), W.SEA - .4); for (const q of W.platforms) { const dx = x - q.x, dz = z - q.z; if (dx * dx + dz * dz < q.r * q.r && (!q.ri || dx * dx + dz * dz > q.ri * q.ri) && y > q.y - 1 && q.y > h) h = q.y; } return h; };
 
   // W.systems 每個系統：fn(dt 本地秒, tau, camL)
   let lastBell = 0, shake = 0; W.bellR = 1e9;
@@ -73,7 +74,7 @@
   let last = 0, acc = 0, frames = 0, lodT = 0; const lodP = new THREE.Vector3(1e9, 0, 0); const e = new THREE.Euler(0, 0, 0, 'YXZ');
   const step = W.step = dt => {
     move(dt); const L = W.lerp(W.levelOf(P.p.y), W.FLAT.L, W.flatMask(P.p.x, P.p.y, P.p.z)), ld = W.tick(dt, L), T = W.time;
-    const bc = Math.floor(T.tau / W.DAY - .405); if (bc > lastBell) { lastBell = bc; const now = performance.now(); if (!W._lb || now - W._lb > 420) { W._lb = now; W.ringBell(1); } }
+    const bc = Math.floor(T.tau / W.DAY - .405); if (bc > lastBell) { lastBell = bc; const now = performance.now(); if (!W._lb || now - W._lb > 420) { W._lb = now; if (!W.deep) W.ringBell(1); } }
     W.bellR += dt * 170; shake *= Math.exp(-dt * 1.6);
     W.cordU.value = (T.tau / 60 * Math.PI * 2) % (Math.PI * 200);
     // 太陽：本地一日短於約 20 秒時，太陽融成一圈平均的光
@@ -86,11 +87,11 @@
     W.sea.uniforms.uRip.value = W.bellR;
     for (const s of W.systems) s(ld, T.tau, L, dt);
     if ((lodT -= dt) < 0 || lodP.distanceToSquared(cam.position) > 400) { lodT = .3; lodP.copy(cam.position); for (const m of W.lod || []) { const c = m.boundingSphere; const d = c.center.distanceTo(cam.position) - c.radius, u = m.userData; m.visible = d < u.far; if (u.full) m.count = Math.ceil(u.full * (1 - .7 * W.ss(.25, 1, d / u.far))); } }
-    W.uiFrame && W.uiFrame(dt, L); W.audio.frame(L, P.v.length(), dt);
+    if (W.deep) W.deepFrame(dt); W.uiFrame && W.uiFrame(dt, L); W.audio.frame(L, P.v.length(), dt);
   };
   const loop = t => {
     requestAnimationFrame(loop); if (W.paused) { last = t; return; } const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; step(dt);
-    post.out.uniforms.time.value = t * .001 % 10; post.out.uniforms.shear.value = W.calm ? 0 : Math.min(1, P.v.length() / 160) + shake * .4; post.render(scene, cam);
+    post.out.uniforms.time.value = t * .001 % 10; post.out.uniforms.shear.value = W.calm ? 0 : Math.min(1, P.v.length() / 160) + shake * .4; post.render(W.scene, cam);
     acc += dt; if (++frames >= 50) { const ms = acc / frames; W.ms = ms; acc = frames = 0; if (!W.noAdapt) { if (ms > .036 && dpr > .6) { dpr *= .82; size(); } else if (ms > .036 && W.shadowOn && !W._cut) { W.shadowOn = 0; W.U.uShOn.value = 0; } else if (ms > .036 && !W._cut) { W._cut = 1; (W.lod || []).forEach(m => m.userData.far *= .6); } } }
   };
 

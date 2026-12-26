@@ -5,6 +5,7 @@ body{margin:0;background:#1c0b0f;color:var(--ink);font:16px/1.6 "Noto Sans TC",s
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}canvas:active{cursor:grabbing}
+#veil{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s;z-index:1}#veil.on{opacity:1}.deep #ruler,.deep #drop,.deep #watch,.deep #gauge{display:none}
 h1,h2,#lv,#toast,#load p{font-family:"LXGW WenKai TC","Noto Serif TC",serif}
 #load{position:fixed;inset:0;display:grid;align-items:end;padding:clamp(24px,7vh,90px) max(8vw,24px);z-index:5;background:#1c0b0f;transition:background 1.6s,opacity 1s}
 .ready #load{background:linear-gradient(90deg,#1c0b0fd9,#1c0b0f00 70%)}.in #load{opacity:0;pointer-events:none;visibility:hidden;transition:opacity 1s,visibility 0s 1s}

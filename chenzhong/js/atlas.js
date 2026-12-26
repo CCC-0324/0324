@@ -17,7 +17,7 @@
   };
   W.atlas = () => {
     if (!base) build(); const go = (id, t) => `<button data-see="${id}">${t}</button>`;
-    return `<p class="mapnote">高度與寬度同比例。橘點是你。每一條橫帶是一階，往下一階，時間慢一半。</p>${base}<h3>慢慢走</h3><p class="l"><button data-ride="1">搭索籠往下</button><button data-ride="0">搭索籠往上</button><button data-see="journey">找朵芮，帶一只風箏下去</button></p><h3>直接前往</h3><p class="l">${go('bell', '母鐘')}${go('flat', '平崖')}${go('whale', '縱鯨')}${go('hang', '懸城')}${go('court', '仲裁廳')}${W.halls.map(h => go(h.id, h.name)).join('')}${go('tent', '初城')}</p><h3>十階對照</h3><div id="rows">${W.names.map((nm, n) => `<button data-lv="${n}"><i style="background:${css(W.pal.mist[n])}"></i><b>${n}　${nm}</b><span>此處 1 日＝緣上 ${2 ** n} 日。${what[n]}。</span></button>`).join('')}</div>`;
+    return `<p class="mapnote">高度與寬度同比例。橘點是你。每一條橫帶是一階，往下一階，時間慢一半。</p>${base}<h3>慢慢走</h3><p class="l"><button data-ride="1">搭索籠往下</button><button data-ride="0">搭索籠往上</button><button data-see="journey">找朵芮，帶一只風箏下去</button></p><h3>直接前往</h3><p class="l">${go('bell', '母鐘')}${go('flat', '平崖')}${go('whale', '縱鯨')}${go('hang', '懸城')}${go('court', '仲裁廳')}${W.halls.map(h => go(h.id, h.name)).join('')}${go('tent', '初城')}${go('well', '無聲井')}</p><h3>十階對照</h3><div id="rows">${W.names.map((nm, n) => `<button data-lv="${n}"><i style="background:${css(W.pal.mist[n])}"></i><b>${n}　${nm}</b><span>此處 1 日＝緣上 ${2 ** n} 日。${what[n]}。</span></button>`).join('')}</div>`;
   };
   W.atlasMe = () => { const g = document.getElementById('me'); if (!g) return; const p = W.me.p, r = Math.hypot(p.x, p.z), side = Math.cos(Math.atan2(p.z, p.x) - A) < 0 ? -1 : 1; g.setAttribute('transform', `translate(${X(Math.min(r, RM - 60) * side)} ${Y(Math.max(-2200, Math.min(370, p.y)))})`); };
 

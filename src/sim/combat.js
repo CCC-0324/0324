@@ -113,7 +113,7 @@ function reslot(w) {
   }
   let area = 8.6; // 召喚師身邊留空
   for (let k = 0; k < n; k++) {
-    const i = order[k], a = w.r[i] * w.r[i] * 3.1416 / 0.62, rad = Math.max(w.tier[i] > 2 ? 1.5 + w.r[i] : 0, Math.sqrt((area + a * 0.5) / 3.1416)); area += a; w.rank[i] = k; // 大型不貼著召喚師站，免得把玩家蓋住
+    const i = order[k], a = w.r[i] * w.r[i] * 3.1416 / 0.62, rad = Math.max(w.tier[i] > 2 ? (w.kind[i] === F.FOX ? 2.5 : 1.7) + w.r[i] : 0, Math.sqrt((area + a * 0.5) / 3.1416)); area += a; w.rank[i] = k; // 大型不貼著召喚師站，免得把玩家蓋住
     const ang = k * 2.399963; w.slotx[i] = Math.cos(ang) * rad; w.slotz[i] = Math.sin(ang) * rad;
   }
 }
@@ -144,7 +144,7 @@ export function stepAllies(w) {
       else j = nearest(w, w.x[i], w.z[i], fd.aggro + sz, 0, w.sx, w.sz, leash + (f === F.FOX || f === F.CROW ? 3 : 0));
       w.target[i] = j; if (j >= 0) w.tgen[i] = w.gen[j];
     }
-    if (t < 4 && !charmed && st !== S.DIVE && f !== F.CROW) { const dx = w.x[i] - w.sx, dz = w.z[i] - w.sz, d = Math.hypot(dx, dz) || 1, g = 1.5 + 0.75 * Math.max(0, dz / d) + sz - d; if (g > 0) { const q = Math.min(g, 0.09); w.x[i] += dx / d * q; w.z[i] += dz / d * q; } } // 不貼到召喚師身上
+    if (t < 4 && !charmed && st !== S.DIVE && f !== F.CROW) { const dx = w.x[i] - w.sx, dz = w.z[i] - w.sz, d = Math.hypot(dx, dz) || 1, g = 1.5 + 0.75 * Math.max(0, dz / d) + sz + (w.tier[i] > 2 && w.kind[i] === F.FOX ? 0.9 : 0) - d; if (g > 0) { const q = Math.min(g, 0.09); w.x[i] += dx / d * q; w.z[i] += dz / d * q; } } // 不貼到召喚師身上
     let j = w.target[i]; if (j >= 0 && (!w.alive[j] || w.gen[j] !== w.tgen[i] || w.state[j] === S.GONE)) j = w.target[i] = -1;
 
     if (st === S.DIVE) { // 夜鴉俯衝：0.42 秒穿過目標

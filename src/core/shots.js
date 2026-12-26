@@ -18,5 +18,14 @@ export async function runShot(id, X) {
     S10() { init(20); army(w, [16, 2, 0, 0], [0, 1]); w.stageT = -99; cut(); w.span = 15; R.snap(w); hook.f = () => { w.span = 15; }; z = -0.7; adv(2.2); }, S11() { init(21, 1); army(w, [16, 2, 0, 0], [0, 1]); w.stageT = -99; cut(); w.span = 15; R.snap(w); hook.f = () => { w.span = 15; }; z = -0.7; adv(2.2); }, S12() { init(22, 2); army(w, [16, 2, 0, 0], [0, 1]); w.stageT = -99; cut(); w.span = 15; R.snap(w); hook.f = () => { w.span = 15; }; z = -0.7; adv(2.2); },
   };
   window.__D = D; window.__X = { ...X, adv, init, cut, army, horde, step, hook, set: (a, b) => { x = a; z = b; }, toStage, spawnBoss, clearArmy, FULL, MIX, T, C, S, MA, BOSS, G, World };
+  // 近看一個模型：X.view(名稱, 動作, 時間, 角度, 視野)
+  window.__X.view = (name, clip = 'idle', t = 0, yaw = 0.5, span = 3, tier = 1) => {
+    init(3); w.stress = 1; clearArmy(w); w.zAlive.fill(0); w.syaw = yaw; R.ryaw = yaw; w.sx = w.spx = w.sz = w.spz = 0; R.rx = R.rz = 0; R.vx = R.vz = 0; const U = R.units, own = { lantern: 0, fox: 1, lion: 2, crow: 3, bell: 4 }, foes = ['grunt', 'shield', 'caster', 'assassin', 'bomber', 'exorcist'], ci = ['idle', 'walk', 'atk', 'hit', 'die', 'rise'].indexOf(clip); let i = -1;
+    if (name !== 'summoner') { R.rx = 99; w.sx = w.spx = 99; }
+    if (own[name] !== undefined) { i = 0; army(w, tier === 1 ? [1, 0, 0, 0] : tier === 2 ? [0, 1, 0, 0] : tier === 3 ? [0, 0, 1, 0] : [0, 0, 0, 1], [own[name]]); } else if (foes.includes(name)) { spawnBoss; i = 100; horde(w, 1, [1, 0, 0, 0, 0, 0], 0, 0); for (let k = MA; k < BOSS; k++) if (w.alive[k]) i = k; w.kind[i] = foes.indexOf(name); }
+    if (i >= 0) { w.x[i] = w.px[i] = 0; w.z[i] = w.pz[i] = 0; w.y[i] = w.py[i] = 0; w.yaw[i] = w.pyaw[i] = yaw; w.clip[i] = ci; w.spin[i] = 0; w.time = 50; w.clipT[i] = 50 - t; w.state[i] = 0; U.lc[i] = ci; U.lcT[i] = w.clipT[i]; U.pc[i] = 255; U.gen[i] = w.gen[i]; w.r[i] = w.r[i]; }
+    R.cam.snap(0, 0, span); w.span = span; R.sync(w); if (name === 'summoner') { const K = R.hero.k; R.hero.fresh = true; R.hero.act = 99; K.clip = clip; K.t = t; K.bl = 1; for (let q = 0; q < 40; q++) { K.t = t; R.hero.update(R, w, 1 / 60); } } R.foe?.view?.(name, clip, t, yaw, w);
+    R.cam.x = 0; R.cam.z = 0; R.skip = true; const h = R.hero, f = R.foe; if (name !== 'summoner') { R.hero = null; G.uLamp.value.set(-1.4, 2.2, 1.6, .8); h.k.mesh.visible = false; } else h.k.mesh.visible = true; if (f) R.foe = null; R.frame(w, 0, 1, 0, 0, 0); R.hero = h; R.foe = f; R.skip = false; R.cam.x = 0; R.cam.lx = 0; R.cam.z = -span * 0.32; R.cam.place(R.cw, R.ch); if (h && name === 'summoner') G.uLamp.value.w = 1; R.draw();
+  };
   ui.show(id === 'S15' ? 'title' : 'play', w, game); if (D[id]) D[id](); ui.hud(w, R, 0.016); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); R.draw(); window.__ready = true;
 }

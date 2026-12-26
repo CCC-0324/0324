@@ -20,7 +20,7 @@ class Mesh:
     """累積零件。bone 可為名字或 fn(p)->{bone:weight}"""
     def __init__(s, seed=1):
         s.v = []; s.f = []; s.uv = []; s.col = []; s.glow = []; s.flut = []; s.bw = []; s.mat = []; s.sharp = []; s.rng = random.Random(seed); s.seed = seed
-    def add(s, verts, faces, uvs=None, col=(1, 1, 1), glow=0.0, flut=0.0, bone='root', region='plain', sharp=35, uvs_face=None, tone=0.0):
+    def add(s, verts, faces, uvs=None, col=(1, 1, 1), glow=0.0, flut=0.0, bone='root', region='plain', sharp=35, uvs_face=None, tone=0.0, rep=None):
         """verts: Nx3；faces: 索引；uvs: 每頂點 0..1（區域內）；col/glow/flut 可為常數或 fn(p,uv)；tone: 每頂點明度雜訊"""
         b = len(s.v); r = REG[region]
         for i, p in enumerate(verts):
@@ -30,8 +30,11 @@ class Mesh:
             s.col.append(np.clip(c, 0, 1)); s.glow.append(float(np.clip(glow(p, uv) if callable(glow) else glow, 0, 1)))
             s.flut.append(float(np.clip(flut(p, uv) if callable(flut) else flut, 0, 1)))
             w = bone(p) if callable(bone) else {bone: 1.0}; t = sum(w.values()) or 1; s.bw.append({k: x / t for k, x in w.items() if x > 1e-4}); s.mat.append(r)
+        tri = lambda x: 1 - abs((x % 2) - 1)
         for k, f in enumerate(faces):
-            s.f.append(tuple(b + i for i in f)); s.uv.append([uvs_face[k][j] for j in range(len(f))] if uvs_face else [uvs[i] if uvs is not None else (0.5, 0.5) for i in f]); s.sharp.append(sharp)
+            q = [uvs_face[k][j] for j in range(len(f))] if uvs_face and uvs_face[k] else [uvs[i] if uvs is not None else (0.5, 0.5) for i in f]
+            if rep: q = [(tri(u * rep[0]), tri(v * rep[1])) for u, v in q]
+            s.f.append(tuple(b + i for i in f)); s.uv.append(q); s.sharp.append(sharp)
         return range(b, len(s.v))
     def tris(s): return sum(len(f) - 2 for f in s.f)
 
@@ -54,9 +57,10 @@ class Mesh:
             for i in range(seg):
                 if hole and hole((i + .5) / seg, (j + .5) / (n - 1)): continue
                 a, b = j * cols + i, j * cols + i + 1; fs.append((a, b, b + cols, a + cols))
-        if full and close[0] and prof[0][0] > 1e-4: fs.append(tuple(reversed(range(0, seg))))
-        if full and close[1] and prof[-1][0] > 1e-4: fs.append(tuple((n - 1) * cols + i for i in range(seg)))
-        return s.add(vs, fs, uv, **k)
+        uf = [None] * len(fs); disc = [(.5 + .48 * math.cos(TAU * i / seg), .5 + .48 * math.sin(TAU * i / seg)) for i in range(seg)]
+        if full and close[0] and prof[0][0] > 1e-4: fs.append(tuple(reversed(range(0, seg)))); uf.append(disc[::-1])
+        if full and close[1] and prof[-1][0] > 1e-4: fs.append(tuple((n - 1) * cols + i for i in range(seg))); uf.append(disc)
+        return s.add(vs, fs, uv, uvs_face=uf, **k)
     def tube(s, pts, rad, seg=6, flat=1.0, twist=0.0, cap=True, up=(0, 0, 1), fn=None, **k):
         """沿折線的管，rad 為常數、列表或 fn(t)；flat 壓扁截面"""
         pts = [Vector(p) for p in pts]; n = len(pts); vs = []; uv = []; U = Vector(up)
@@ -68,8 +72,9 @@ class Mesh:
                 a = TAU * i / seg + twist * t; q = p + side * math.cos(a) * r + nn * math.sin(a) * r * flat
                 vs.append(Vector(fn(q, t, i / seg)) if fn else q); uv.append((i / seg, t))
         c = seg + 1; fs = [(j * c + i, j * c + i + 1, (j + 1) * c + i + 1, (j + 1) * c + i) for j in range(n - 1) for i in range(seg)]
-        if cap: fs += [tuple(reversed(range(seg))), tuple((n - 1) * c + i for i in range(seg))]
-        return s.add(vs, fs, uv, **k)
+        uf = [None] * len(fs)
+        if cap: disc = [(.5 + .3 * math.cos(TAU * i / seg), .5 + .3 * math.sin(TAU * i / seg)) for i in range(seg)]; fs += [tuple(reversed(range(seg))), tuple((n - 1) * c + i for i in range(seg))]; uf += [disc[::-1], disc]
+        return s.add(vs, fs, uv, uvs_face=uf, **k)
     def slab(s, size, center=(0, 0, 0), rot=None, bevel=0.12, taper=(1, 1), jitter=0.0, bend=0.0, fn=None, lo=False, **k):
         """倒角板塊：八邊形截面拉伸，上下可收分，頂點可抖動（石、木、瓦）"""
         sx, sy, sz = size; b = min(sx, sy) * bevel; hx, hy = sx / 2, sy / 2
@@ -90,7 +95,11 @@ class Mesh:
             if fn: p = Vector(fn(p))
             if rot is not None: p = rot @ p
             out.append(p + Vector(center))
-        return s.add(out, fs, uv, **k)
+        M = max(sx, sy, sz); uf = []; ou, ov = s.rng.random(), s.rng.random()   # 每塊貼圖密度一致，位置錯開
+        for f in fs[:-2]:
+            a0, b0, c0, d0 = (vs[i] for i in f); w = min(1, max((b0 - a0).length, (c0 - d0).length) / M); h = min(1, max((d0 - a0).length, (c0 - b0).length) / M); u0 = (ou * 7.3 + f[0] * .37) % 1 * (1 - w); v0 = min(1 - h, max(0, (a0.z + sz / 2) / M * .98 + ov * max(0, 1 - sz / M))); uf.append([(u0, v0), (u0 + w, v0), (u0 + w, v0 + h), (u0, v0 + h)])
+        for f in fs[-2:]: uf.append([(min(1, max(0, vs[i].x / M + .5)), min(1, max(0, vs[i].y / M + .5))) for i in f])
+        return s.add(out, fs, uv, uvs_face=uf, **k)
     def blob(s, r, center=(0, 0, 0), sub=2, squash=(1, 1, 1), amp=0.0, freq=1.5, rot=None, fn=None, cut=None, **k):
         """球面起手的有機塊：雜訊、壓扁、fn 雕形。cut=z 以下壓平"""
         import bmesh, bpy

@@ -1,0 +1,13 @@
+// 飛行物：狐火。火頭＋沿速度拉長的火尾，一次繪製
+import * as THREE from 'three';
+import { mat, G } from './glsl.js';
+import { MP } from '../sim/const.js';
+import { TIERC } from './units.js';
+export class Bolts {
+  constructor(tex, scene) {
+    const g = new THREE.InstancedBufferGeometry(), pos = [], idx = []; for (let k = 0; k < 2; k++) { const b = k * 4; pos.push(-1, -1, k, 1, -1, k, 1, 1, k, -1, 1, k); idx.push(b, b + 1, b + 2, b, b + 2, b + 3); } g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); this.d = new Float32Array(MP * 12); this.ib = new THREE.InstancedInterleavedBuffer(this.d, 12, 1).setUsage(THREE.DynamicDrawUsage); ['a', 'b', 'c'].forEach((n, i) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(this.ib, 4, i * 4))); g.instanceCount = 0; this.g = g;
+    this.mesh = new THREE.Mesh(g, mat({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { t: { value: tex } }, vertexShader: `in vec3 position; in vec4 a,b,c; uniform mat4 viewMatrix,projectionMatrix; out vec2 u; out vec3 v; out float fk; void main(){ vec3 p=mix(a.xyz,b.xyz,uA), d=normalize(b.xyz-a.xyz+vec3(1e-4,0.,0.)); vec3 V=normalize(uCam-p), S=normalize(cross(d,V)); float s=a.w; fk=position.z; vec2 q=position.xy; float wob=.86+.14*sin(uT*31.+c.w*17.); vec3 w; if(position.z<.5){ w=p+S*q.x*s*.62*wob-d*(q.y*.5+.5)*s*3.3; u=vec2(q.x*.5+.5+0.,.5-q.y*.5)*.98+.01; u=(vec2(3.,0.)+u)/4.; } else { vec3 U=normalize(cross(V,S)); w=p+(S*q.x+U*q.y)*s*.95*wob; u=(vec2(0.,0.)+vec2(q.x*.5+.5,.5-q.y*.5)*.98+.01)/4.; } v=c.rgb; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+      fragmentShader: `uniform sampler2D t; in vec2 u; in vec3 v; in float fk; out vec4 o; void main(){ if(uDebug>.5){ o=vec4(1./64.,0.,0.,0.); return; } vec2 s=texture(t,u).rg; o=vec4((v*s.r*(fk>.5?.9:1.05)+vec3(1.,.98,.95)*s.g*(fk>.5?1.1:.25))*uDim,0.); }` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 19; scene.add(this.mesh);
+  }
+  sync(w) { let n = 0; const d = this.d; for (let i = 0; i < MP; i++) { if (!w.pAlive[i]) continue; const o = n++ * 12, t = w.pTier[i], c = TIERC[Math.max(0, t - 1)]; d[o] = w.ppX[i]; d[o + 1] = w.ppY[i]; d[o + 2] = w.ppZ[i]; d[o + 3] = [0.24, 0.32, 0.46, 0.66][t - 1] || 0.24; d[o + 4] = w.pX[i]; d[o + 5] = w.pY[i]; d[o + 6] = w.pZ[i]; d[o + 8] = c.r; d[o + 9] = c.g; d[o + 10] = c.b; d[o + 11] = i; } this.g.instanceCount = n; this.mesh.visible = n > 0; if (n) { this.ib.clearUpdateRanges(); this.ib.addUpdateRange(0, n * 12); this.ib.needsUpdate = true; } }
+}

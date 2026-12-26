@@ -62,7 +62,7 @@ _, e2 = voronoi(N, 40, 37); ic = 1 - sm(0, .012, warp(e2, .05, 38)); cells[11] =
 # 12 瓦：魚鱗狀
 ty = (y * 8) % 1; row = np.floor(y * 8); tx = ((x * 8 + (row % 2) * .5) % 1) - .5; arc = np.hypot(tx, (ty - .1) * .9); tl = sm(.5, .44, arc); cells[12] = (cl(.32 + .38 * tl * (.6 + .5 * ty) + .3 * (fbm(N, 20, seed=40) - .5)), cl(1 - tl) * .3, cl(tl * ty))
 # 13 繩
-rp = .5 + .5 * np.sin((x * 3 + y * 14) * 2 * np.pi); cells[13] = (cl(.35 + .45 * rp + .2 * (fbm(N, 40, seed=41) - .5)), 0 * x, rp)
+rp = .5 + .5 * np.sin((x * 3 + y * 14) * 2 * np.pi); cells[13] = (cl(.50 + .24 * rp + .22 * (fbm(N, 40, seed=41) - .5)), 0 * x, .3 + .4 * rp)
 # 14 強裂縫
 _, e3 = voronoi(N, 14, 42); e3 = warp(e3, .16, 43); c3 = 1 - sm(.0, .05, e3); cells[14] = (cl(.55 + .4 * (b - .5) - .4 * c3 + .2 * (fi - .5)), c3, cl(.7 - .7 * c3))
 # 15 素面

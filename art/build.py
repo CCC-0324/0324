@@ -7,7 +7,7 @@ def one(a):
     kind, name = a; import export as X, lib, importlib
     mod = importlib.import_module(kind); pk = X.Pack(); r = mod.ALL[name]()
     if kind in ('allies', 'enemies'): X.vat(pk, name, r[0], r[1], r[2])
-    elif kind in ('heroes',): X.skinned(pk, name, r[0], r[1], r[2])
+    elif kind in ('heroes',): X.skinned(pk, name, r[0], r[1], r[2], ao_dist=.40)
     else: X.static(pk, name, r, ao_dist=getattr(r, 'ao_dist', .9))
     return name, pk.h, bytes(pk.b)
 if __name__ == '__main__':

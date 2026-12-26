@@ -46,7 +46,7 @@ uniform float uFoe; in vec2 vUv; in vec4 vCol; in vec3 vN,vW; in vec4 vM; in vec
 void main(){
   vec3 V=normalize(uCam-vW), N=normalize(vN); if(!gl_FrontFacing) N=-N;
 #ifdef BAKED
-  vec3 Ng=N; vec3 c=bakedShade(N,V,Ng,vW,vUv,vE,vX.w,vX.w*9.,uFoe); float nv=sat(dot(N,V));
+  vec3 Ng=N; vec3 c=bakedShade(N,V,Ng,vW,vUv,vE,vX.w,vX.w*9.,uFoe,vM.y); float nv=sat(dot(N,V));
 #else
   float reg=floor(vM.z*255./16.+.5); float pulse=(.86+.14*sin(uT*3.1+vW.x*.7+vW.z*.9))*(1.+vX.w);
   vec3 at=texture(tAtlas,vUv,-.25).rgb; float nv=sat(dot(N,V)); N=bump(N,vW,vUv,at.b,.035); float rough=reg==7.?.25:reg==2.||reg==14.?.55:reg==11.?.35:.8; vec3 alb=pow(vCol.rgb,vec3(2.2)); float gw=vCol.a;
@@ -54,7 +54,7 @@ void main(){
   // 紙：火在裡面，正面透亮、邊緣沉下去；火焰：白芯往外轉深
   if(uFoe<.5&&gw>.12){ float fk=.86+.14*sin(uT*7.3+vX.w*9.+vW.x*3.1)*sin(uT*4.1+vW.z*2.7); if(reg<.5){ float hot=pow(nv,1.4)*smoothstep(.10,.62,gw)*(.60+.95*at.g)*fk*1.55; c=c*(.10+.16*nv)+vE*(.045+.10*nv*gw)+vE*hot*.78*(1.+vX.w)+vec3(1.,1.,.93)*smoothstep(.45,1.05,hot)*.55; } else if(reg==2.||reg==14.){ c+=vE*(.05+1.5*at.g*at.g*gw)*fk*(1.+vX.w); } else if(reg==6.){ float hot=pow(nv,1.7)*(.45+.75*at.r)*fk; c=c*.30+vE*vE*(.16+.30*nv)*(1.+vX.w)+mix(vE,vec3(1.,.99,.96),smoothstep(.45,1.05,hot))*hot*.72*(1.+vX.w); } }
 #endif
-  c=mix(c+(c*2.2+vE*.35*pow(1.-nv,2.5)+vec3(.30,.28,.27)*pow(1.-nv,3.))*vX.z,vec3(1.,.97,.95)*1.15,vX.z*vX.z*vX.z);                                                            // 命中白閃
+  c=mix(c+(c*2.2+vE*.35*pow(1.-nv,2.5)+vec3(.30,.28,.27)*pow(1.-nv,3.))*vX.z,vec3(1.,.97,.95)*1.05,vX.z*vX.z*vX.z*.45);                                                            // 命中白閃
   float burn=max(vX.x,smoothstep(.10,.0,vX.y)); c=mix(c,vE*2.6+.35,burn*step(vX.y,2.));
   c=fogMix(c,vW); o=vec4(c*uDim,1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.);
 }`;

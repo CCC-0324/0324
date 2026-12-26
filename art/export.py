@@ -84,8 +84,7 @@ def baked_block(d):
 def vat(pack, name, mesh, rig, clips, scale=1.0, tris=800, size=256, **kw):
     """動作貼圖的來源：靜止頂點＋權重＋每格骨頭矩陣，由載入程式逐格展開（同一支腳本、同一個頂點順序）"""
     if hasattr(mesh, 'pr'):
-        import sculpt; d = sculpt.bake(mesh, name, tris, size, rig); d = owners(d) if split else d   # Boss 崩解用
-        J, W = d['J'], d['W']; st = baked_block(d); tx = size
+        import sculpt; d = sculpt.bake(mesh, name, tris, size, rig); P = d['pos']; Nn = d['nor']; J, W = d['J'], d['W']; st = baked_block(d); idx = np.array(d['idx'], np.uint16); tx = size
     else: d = finalize(mesh, **kw); J, W = skin_arrays(mesh, rig, d['src']); P = np.array([list(p) for p in d['pos']]); Nn = np.array([list(n) for n in d['nor']]); st = static_block(mesh, d); idx = np.array(d['idx'], np.uint16); tx = 0
     n = len(P); M, meta, row = clip_mats(rig, clips); G = lambda A: np.stack([A[:, 0], A[:, 2], -A[:, 1]], 1); Ph = np.concatenate([G(P), np.ones((n, 1))], 1); w8 = np.round(W * 255).astype(int); w8[:, 0] += 255 - w8.sum(1); hm = 0
     for r in range(row): hm = max(hm, float((np.einsum('nk,nkj->nj', w8 / 255., M[r][J][:, :, 1]) * Ph).sum(1).max()))

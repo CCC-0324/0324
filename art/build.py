@@ -21,9 +21,12 @@ if __name__ == '__main__':
         if os.path.exists(f): jobs += [(kind, n) for n in re.findall(r'(\w+)=', re.search(r'^ALL = dict\((.*?)\)$', open(f, encoding='utf8').read(), re.S | re.M).group(1))]
     os.makedirs('.tmp/parts', exist_ok=True)
     todo = [j for j in jobs if any(q in j[1] for q in pat.split(',')) or not os.path.exists(f'.tmp/parts/{j[1]}.pkl')]
+    bad = []
     with mp.get_context('spawn').Pool(4) as p:
         for name, h, b in p.imap_unordered(one, todo, 1):
             if h: pickle.dump((h, b), open(f'.tmp/parts/{name}.pkl', 'wb'))
+            else: bad.append(name)
+    if bad: sys.exit('建模失敗，models.bin 沒有更新：' + '、'.join(bad))
     from pack import Pack; pk = Pack()
     for kind, n in jobs:   # 固定順序合併
         h, b = pickle.load(open(f'.tmp/parts/{n}.pkl', 'rb')); base = pk.put(b)[0]

@@ -10,18 +10,19 @@ export class LightMap {
     this.rt = new THREE.WebGLRenderTarget(256, 256, { type, format: THREE.RGBAFormat, depthBuffer: false, generateMipmaps: false }); this.scene = new THREE.Scene(); this.cam = new THREE.Camera(); this.d = new Float32Array(CAP * 8); this.n = 0;
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.ib = new THREE.InstancedInterleavedBuffer(this.d, 8, 1).setUsage(THREE.DynamicDrawUsage); g.setAttribute('a', new THREE.InterleavedBufferAttribute(this.ib, 4, 0)); g.setAttribute('b', new THREE.InterleavedBufferAttribute(this.ib, 4, 4)); this.geo = g;
     this.mesh = new THREE.Mesh(g, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { uLm: G.uLm }, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation,
-      vertexShader: 'in vec3 position; in vec4 a,b; uniform vec4 uLm; out vec2 q; out vec3 c; void main(){ q=position.xy; c=b.rgb*b.a; vec2 w=a.xy+q*a.z; gl_Position=vec4((w-uLm.xy)*uLm.zw*2.,0.,1.); }',
-      fragmentShader: 'precision highp float; in vec2 q; in vec3 c; out vec4 o; void main(){ float d=dot(q,q); float f=max(0.,1.-d); f*=f; o=vec4(c*f*(.35+.65*f),1.); }' })); this.mesh.frustumCulled = false; this.scene.add(this.mesh); G.tLm.value = this.rt.texture;
+      vertexShader: 'in vec3 position; in vec4 a,b; uniform vec4 uLm; out vec2 q; out vec3 c; out float s; void main(){ q=position.xy; s=a.w>0.?a.z*a.z/(a.w*a.w):1e4; c=b.rgb*b.a; vec2 w=a.xy+q*a.z; gl_Position=vec4((w-uLm.xy)*uLm.zw*2.,0.,1.); }',
+      fragmentShader: 'precision highp float; in vec2 q; in vec3 c; in float s; out vec4 o; void main(){ float d=dot(q,q); float f=max(0.,1.-d); f*=f; float k=max(0.,1.-d*s); o=vec4(c*f*(.35+.65*f),k); }' })); this.mesh.frustumCulled = false; this.scene.add(this.mesh); G.tLm.value = this.rt.texture;
   }
-  add(x, z, r, col, k) { if (this.n >= CAP) return; const o = this.n++ * 8, d = this.d; d[o] = x; d[o + 1] = z; d[o + 2] = r; d[o + 4] = col.r; d[o + 5] = col.g; d[o + 6] = col.b; d[o + 7] = k; }
+  add(x, z, r, col, k, sh = 0) { // sh：腳下接觸陰影的半徑，寫進 alpha
+    if (this.n >= CAP) return; const o = this.n++ * 8, d = this.d; d[o] = x; d[o + 1] = z; d[o + 2] = r; d[o + 3] = sh; d[o + 4] = col.r; d[o + 5] = col.g; d[o + 6] = col.b; d[o + 7] = k; }
   begin(cx, cz, sx, sz) { const tx = sx / 256, tz = sz / 256; G.uLm.value.set(Math.round(cx / tx) * tx, Math.round(cz / tz) * tz, 1 / sx, 1 / sz); this.n = 0; }
   units(w, a, hide) {
     const L = (p, c) => p + (c - p) * a;
     this.add(w.sx, w.sz, w.armyR * 1.7 + 4.2, PAL.cyan, 0.12 + 0.07 * Math.min(1, w.nA / 60)); // 整支軍團的底光
     for (let i = 0; i < BOSS; i++) {
       if (!w.alive[i] || w.state[i] === S.GONE) continue; const x = L(w.px[i], w.x[i]), z = L(w.pz[i], w.z[i]);
-      if (i < MA) { if (hide && w.state[i] === S.HY) continue; const t = w.tier[i], fl = 0.88 + 0.12 * Math.sin(w.time * 7 + i * 2.1); const rs = w.state[i] === S.RISE ? 2.4 : 1; this.add(x, z, w.r[i] * 2.3 + 1.15, w.charm[i] > 0 ? PAL.poison : TIERC[t - 1], [0.30, 0.36, 0.52, 0.9][t - 1] * fl * rs * (w.kind[i] === F.CROW ? 0.6 : 1)); }
-      else { const k = w.kind[i], s = w.state[i]; this.add(x, z, 1.35, k === ET.EXORCIST ? PAL.poison : PAL.blood, (s === S.FUSE ? 1.1 : s === S.CAST ? 0.6 : s === S.ATK ? 0.3 : 0.12)); }
+      if (i < MA) { if (hide && w.state[i] === S.HY) continue; const t = w.tier[i], fl = 0.88 + 0.12 * Math.sin(w.time * 7 + i * 2.1); const rs = w.state[i] === S.RISE ? 2.4 : 1; this.add(x, z, w.r[i] * 2.3 + 1.15, w.charm[i] > 0 ? PAL.poison : TIERC[t - 1], [0.30, 0.36, 0.52, 0.9][t - 1] * fl * rs * (w.kind[i] === F.CROW ? 0.6 : 1), w.r[i] * (w.kind[i] === F.CROW ? 0.8 : 1.45)); }
+      else { const k = w.kind[i], s = w.state[i]; this.add(x, z, 1.35, k === ET.EXORCIST ? PAL.poison : PAL.blood, (s === S.FUSE ? 1.1 : s === S.CAST ? 0.6 : s === S.ATK ? 0.3 : 0.12), w.r[i] * 1.35); }
     }
     for (let i = 0; i < MP; i++) if (w.pAlive[i]) this.add(L(w.ppX[i], w.pX[i]), L(w.ppZ[i], w.pZ[i]), 1.5, w.pTier[i] > 3 ? PAL.gold : PAL.cyan, 0.45);
     for (let c = 0; c < MC; c++) if (w.cAlive[c] && w.cState[c]) { const u = w.cConv[c]; this.add(w.cX[c], w.cZ[c], 1.4 + u * 1.3, PAL.cyan, 0.4 + u * 0.9); }

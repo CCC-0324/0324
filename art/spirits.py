@@ -78,7 +78,7 @@ def fox_face(s, c, R, sc, bone, big):
 
 @model('fox_s', tris=796, size=256)
 def fox_s():
-    s = Sculpt(22, .009); FB = mix(BL, hexc('#0b2a66'), .55); s.mats = dict(fire=M.fire(0, 0, .95, .30, axis=lambda P, t: cl(ss(-.20, .34, P[:, 1]) * .7 + .35 * ss(.55, .05, P[:, 2])), seed=2), tail=M.fire(0, 0, .30, .95, seed=6), gold=M.gold(), cord=M.flat((.45, .08, .02), .2, var=.4, f=40, reg='rope'))
+    s = Sculpt(22, .009); FB = mix(BL, hexc('#0b2a66'), .55); s.mats = dict(fire=M.fire(0, 0, .95, .30, axis=lambda P, t: cl(ss(-.20, .34, P[:, 1]) * .7 + .35 * ss(.55, .05, P[:, 2])), seed=2), tail=M.fire(0, 0, .92, .50, seed=6), gold=M.gold(), cord=M.flat((.45, .08, .02), .2, var=.4, f=40, reg='rope'))
     f = dict(mat='fire')
     fox_face(s, (0, -.17, .69), rot(-16, 0, 0) @ rot(0, 5, 0), .80, 'head', False)
     # 火身：前胸鼓、腰收、像蓄勢的小獸
@@ -105,7 +105,7 @@ def fox_l():
         for y, z, r in ((.20, .64, .075), (-.20, .63, .060)):   # 肩與臀的火焰渦紋
             d = np.hypot(P[:, 1] - y, P[:, 2] - z); an = np.arctan2(P[:, 2] - z, P[:, 1] - y); q = np.maximum(q, ss(.30, .12, np.abs(((d / r * 1.6 - an / TAU) % 1) - .5) * 2) * ss(r * 1.25, r * .9, d) * (np.abs(P[:, 0]) > .05))
         a['rgb'] = a['rgb'] * (1 - .8 * q)[:, None] + np.array([[.04, .20, .62]]) * (.8 * q)[:, None]; a['glow'] = cl(q * .60); return a
-    body.reg = 'fur'; s.mats = dict(fur=body, fire=M.fire(0, 0, .95, .25, seed=2), tail=M.fire(0, 0, .18, .95, seed=6), gold=M.gold(), cord=M.flat((.45, .08, .02), .2, var=.4, f=40, reg='rope'))
+    body.reg = 'fur'; s.mats = dict(fur=body, fire=M.fire(0, 0, .95, .25, seed=2), tail=M.fire(0, 0, 1.0, .52, seed=6), gold=M.gold(), cord=M.flat((.45, .08, .02), .2, var=.4, f=40, reg='rope'))
     CH = lambda P: {'chest': 1 - ss(-.1, .15, P[:, 1]), 'hip': ss(-.1, .15, P[:, 1])}; f = dict(mat='fur')
     s.curve([(0, -.30, .72), (0, -.18, .69), (0, .0, .70), (0, .16, .72), (0, .29, .70)], [.115, .150, .112, .108, .125], .82, up=(0, 0, 1), k=.04, bone=CH, **f); s.ell((0, -.27, .68), (.105, .120, .150), k=.06, bone='chest', **f); s.ell((.062, .25, .66), (.090, .125, .140), k=.05, bone='hip', sym=True, **f); s.ell((.075, -.24, .70), (.060, .090, .120), k=.05, bone='chest', sym=True, **f)
     s.curve([(0, -.28, .76), (0, -.36, .88), (0, -.40, 1.01)], [.125, .095, .085], k=.05, bone=lambda P: {'chest': 1 - ss(.78, .95, P[:, 2]), 'head': ss(.78, .95, P[:, 2])}, **f)
@@ -120,10 +120,10 @@ def fox_l():
         a = -.55 + k / 10 * (math.pi + 1.1); r = k % 2; b = (C_(a) * .085, -.33 + .03 * r, .93 + .085 * S_(a) - .06 * r); flick(s, b, (C_(a) * .75, .62, .10 + .55 * S_(a)), .24 + .07 * S_(k * 2.4) + .05 * r, .042, 'fire', 'head' if r == 0 else 'chest', bend=(0, .15, .45), up=(-S_(a), 0, C_(a)), k=.022)
     for k in range(5): flick(s, (0, -.18 + k * .10, .79 + .015 * (k % 2)), (0, .9, .5), .13 - .012 * k, .024, 'fire', 'chest' if k < 2 else 'hip', bend=(0, 0, .4), k=.012)
     # 七尾：扇形展開，長短、弧度、尖端捲向都不同
-    for k in range(7):
-        a = (k - 3) / 3; L = 1.02 - .20 * abs(a) + .10 * S_(k * 4); w = .075 + .012 * S_(k * 2.2); sg = -1 if k % 2 else 1; pts = [(a * .04, .32, .70), (a * .22, .48 + .05 * abs(a), .72 + .03 * S_(k)), (a * .46, .62 + .06 * S_(k * 2), .70 + .36 * L), (a * .66 + .06 * sg, .60 + .05 * S_(k * 3), .76 + .78 * L), (a * .72 - .05 * sg, .68, .82 + 1.02 * L)]
+    for k in range(5):
+        a = (k - 2) / 2; L = .92 - .20 * abs(a) + .10 * S_(k * 4); w = .066 + .010 * S_(k * 2.2); sg = -1 if k % 2 else 1; pts = [(a * .04, .32, .70), (a * .22, .48 + .05 * abs(a), .72 + .03 * S_(k)), (a * .46, .62 + .06 * S_(k * 2), .70 + .36 * L), (a * .66 + .06 * sg, .60 + .05 * S_(k * 3), .76 + .78 * L), (a * .72 - .05 * sg, .68, .82 + 1.02 * L)]
         s.curve(pts, lambda t, w=w: w * (.42 + .85 * math.sin(math.pi * min(1, t * .80 + .06)) ** 1.2) * (1 - t ** 5) + .003, .72, up=(0, 1, .4), n=15, k=.022, mat='tail', bone=lambda P, b='tail%d' % (k % 3): {b: ss(.30, .46, P[:, 1]), 'hip': 1 - ss(.30, .46, P[:, 1])}, flut=lambda P, t: .9 * t ** 1.5); 
-        if k in (0, 2, 4, 6): p = pts[2]; flick(s, p, (a * .8 + .25 * sg, .35, .75), .30, .042, 'tail', 'tail%d' % (k % 3), bend=(-.2 * sg, 0, .3), up=(0, 1, .3), k=.02, fl=.9)
+        if k in (0, 2, 4): p = pts[2]; flick(s, p, (a * .8 + .25 * sg, .35, .75), .30, .042, 'tail', 'tail%d' % (k % 3), bend=(-.2 * sg, 0, .3), up=(0, 1, .3), k=.02, fl=.9)
     s.curve([(.108 * S_(a), -.325 - .10 * C_(a), .845 - .03 * C_(a)) for a in np.linspace(-math.pi, math.pi, 15)], .015, k=.004, mat='cord', bone='head', smooth=False); s.ell((0, -.445, .790), (.036, .034, .036), k=.004, mat='gold', bone='head'); s.box((0, -.476, .780), (.05, .03, .009), op='s', r=.003, k=.003, mat='dark')
     s.dens = lambda V: V + np.stack([V[:, 0], V[:, 1] + .45, V[:, 2] - 1.10], 1) * (.55 * ss(-.32, -.42, V[:, 1]) * ss(.95, 1.02, V[:, 2]))[:, None] + np.stack([V[:, 0], V[:, 1] * 0, V[:, 2] * 0], 1) * .0
     return s
@@ -210,7 +210,8 @@ def lantern_s():
     flick(s, (.02, -.34, .575), (.15, -1, .25), .24, .058, 'flame', 'flame', bend=(-.2, .25, 1.3), k=.03, up=(0, 0, 1), fl=.6)   # 火舌
     for (a, b, c) in (((.18, .42, .78), (.30, .355, .70), (.405, .235, .66)), ((.17, .42, .66), (.32, .33, .78), (.40, .22, .80))): s.curve([a, b, c], .017, k=.004, mat='bam', bone='top')     # 破洞露出的竹骨
     for (a, b, c) in (((-.38, .20, .72), (-.47, .23, .86), (-.52, .22, .97)), ((-.28, .34, .80), (-.36, .43, .93), (-.36, .50, 1.03))): s.curve([a, b, c], [.017, .015, .006], k=.006, mat='bam', bone='top')
-    s.rev([(.23, .0), (.245, .03), (.225, .085), (.17, .10)], (.02, 0, .965), R=rot(0, 7, 0), r=.008, k=.008, mat='wood', bone='top'); s.rev([(.13, 0), (.235, .02), (.225, .07), (.14, .09)], (.02, 0, .175), r=.008, k=.008, mat='wood', bone='body'); s.curve([(.248 * C_(a) + .02, .248 * S_(a), 1.005 - .03 * C_(a)) for a in np.linspace(0, TAU, 15)], .013, k=.003, mat='gold', bone='top', smooth=False)
+    s.rev([(.235, .0), (.262, .03), (.250, .075), (.205, .085)], (.02, 0, .955), R=rot(0, 7, 0), r=.008, k=.008, mat='gold', bone='top'); s.ell((.02, 0, 1.03), (.195, .195, .13), R=rot(0, 7, 0), op='s', k=.008, mat='fire', kc=.006); flick(s, (.02, .0, .90), (.05, .10, 1), .34, .085, 'flame', 'top', bend=(-.10, .05, .2), k=.03, up=(0, 1, 0), fl=.35); flick(s, (-.03, .03, .92), (-.45, .25, 1), .22, .055, 'flame', 'top', bend=(.2, 0, .2), k=.03, up=(0, 1, 0), fl=.35);   # 頂口敞開，火光往上透
+    s.rev([(.13, 0), (.235, .02), (.225, .07), (.14, .09)], (.02, 0, .175), r=.008, k=.008, mat='wood', bone='body'); s.curve([(.248 * C_(a) + .02, .248 * S_(a), 1.005 - .03 * C_(a)) for a in np.linspace(0, TAU, 15)], .013, k=.003, mat='gold', bone='top', smooth=False)
     s.curve([(-.15, 0, 1.04), (-.19, .01, 1.17), (-.07, .02, 1.29), (.10, .01, 1.26), (.19, 0, 1.14), (.17, 0, 1.03)], .026, k=.006, mat='bam', bone='hook'); s.curve([(-.02, .02, 1.28), (.10, .06, 1.37), (.25, .10, 1.32), (.33, .14, 1.18), (.38, .20, 1.09)], [.018, .018, .024, .020, .005], k=.006, mat='cord', bone='hook', flut=lambda P, t: t)
     s.ext([(-.065, -.16), (.065, -.17), (.060, .15), (-.055, .16)], .014, (.40, -.225, .47), look((.86, -.50, .06)) @ rot(0, 0, 8), r=.003, k=.003, mat='tal', bone='body'); s.ell((.02, -.02, .165), (.042, .042, .036), k=.004, mat='gold', bone='body'); s.curve([(.02, -.02, .14), (.02, .00, .08), (.03, .03, .02)], [.030, .048, .030], k=.004, mat='tas', bone='body', flut=lambda P, t: t)
     for sx, b in ((-1, 'legL'), (1, 'legR')): # 外翻的膝、木屐
@@ -228,7 +229,7 @@ def lantern_l():
     for i, (z0, R, h, ox, b) in enumerate(T):
         n = 9; pr = [(R * (.52 + .48 * math.sin(math.pi * (.10 + .78 * j / n)) ** .75), h * j / n) for j in range(n + 1)]; jw = (lambda P: {'low': ss(.36, .44, P[:, 2]) * 1., 'jaw': 1 - ss(.36, .44, P[:, 2])}) if i == 0 else b
         s.rev(pr, (ox, 0, z0), r=.004, k=.012, mat='paper', bone=jw, disp=lambda P, t, h=h, z0=z0, i=i: .013 * np.cos((P[:, 2] - z0) * math.pi * 7 / h) ** 2 - .010 * np.sin(np.arctan2(P[:, 1], P[:, 0]) * 4 + i) ** 2)
-        tile_eave(s, (ox, 0, z0 + h + .015), R * (1.03, 1.05, 1.10)[i], R * .52, .026, 'eave', b, 6, (.15, .13, .11)[i], 0.0, .075, k=.008)
+        tile_eave(s, (ox, 0, z0 + h + .015), R * (.97, .97, 1.02)[i], R * .52, .026, 'eave', b, 6, (.15, .13, .11)[i], 0.0, .075, k=.008)
         for q in range(6):
             a = q * TAU / 6; c = np.array([ox + C_(a) * R * 1.02, S_(a) * R * 1.02, z0 + h + .075]); s.ell(c + [0, 0, .010], (.028, .028, .034), k=.005, mat='gold', bone=b)
             if (q + i) % 2 == 0: L = .20 + .04 * S_(q * 3 + i); s.curve([c + [0, 0, -.01], c + [C_(a) * .015, S_(a) * .015, -L * .5], c + [C_(a) * .03, S_(a) * .03, -L]], [.007, .026, .017], k=.004, mat='tas', bone=b, flut=lambda P, t: t)

@@ -14,6 +14,16 @@ PAPER = P['paper'] * .85; WOOD = mix(P['slate'], P['lamp'], .10) * 1.3; WOODL = 
 def eul(r): return Euler([math.radians(a) for a in r]).to_matrix()
 
 # ---------- 燈籠鬼 ----------
+def tilt(clips, **b):
+    """鏡頭從上往下看，讓模型固定往後仰，臉才露得出來。b: 骨頭=度數"""
+    def wrap(fn):
+        def g(t):
+            d = {k: dict(v) for k, v in fn(t).items()}
+            for k, a in b.items(): q = d.setdefault(k, {}); r = q.get('r', (0, 0, 0)); q['r'] = (r[0] + a, r[1], r[2])
+            return d
+        return g
+    return {k: (*v[:3], wrap(v[3])) for k, v in clips.items()}
+
 def lantern_s():
     m = Mesh(3); lean = Vector((.05, .02, 0)); prof = [(.17, .24), (.31, .29), (.41, .38), (.455, .50), (.465, .62), (.435, .75), (.37, .87), (.27, .96), (.17, 1.0)]
     seam = 4  # 嘴裂在第 4 圈：上半屬 top 骨，張口會掀開
@@ -63,7 +73,7 @@ def lantern_s():
     def hit(t): k = key(t, [(0, 0), (.3, 1), (1, 0)]); return dict(body=dict(r=(-24 * k, 9 * k, 0), s=(1 + .12 * k, 1 + .12 * k, 1 - .16 * k)), top=dict(r=(-20 * k, 0, 0)), hook=dict(r=(-30 * k, 0, 0)))
     def die(t): k = ease(t); return dict(body=dict(r=(-70 * k, 0, 0), s=1 - .5 * k, t=(0, 0, -.1 * k)), top=dict(r=(-60 * k, 0, 0)))
     def rise(t): z = key(t, [(0, -.25), (.4, .22), (.7, 0), (1, 0)]); q = key(t, [(0, .55), (.38, 1.28), (.65, .86), (.82, 1.05), (1, 1)]); return dict(root=dict(t=(0, 0, max(0, z))), body=dict(s=(1 / math.sqrt(q), 1 / math.sqrt(q), q), r=(key(t, [(0, 25), (.4, -14), (1, 0)]), 0, key(t, [(0, 60), (.5, -8), (1, 0)]))), top=dict(r=(key(t, [(0, 0), (.4, -46), (.7, -6), (1, 0)]), 0, 0)))
-    return m, rig, dict(idle=(12, 1.8, 1, idle), walk=(12, .52, 1, walk), atk=(14, .46, 0, atk), hit=(5, .3, 0, hit), die=(5, .4, 0, die), rise=(10, .55, 0, rise))
+    return m, rig, tilt(dict(idle=(12, 1.8, 1, idle), walk=(12, .52, 1, walk), atk=(14, .46, 0, atk), hit=(5, .3, 0, hit), die=(5, .4, 0, die), rise=(10, .55, 0, rise)), body=-6, legL=6, legR=6)
 
 def lantern_l():
     m = Mesh(5)
@@ -108,7 +118,7 @@ def lantern_l():
     def rise(t):
         def dr(s, h): return key(t, [(0, h), (s, 0), (min(1, s + .12), .05), (min(1, s + .24), 0), (1.01, 0)])
         return dict(low=dict(t=(0, 0, dr(.35, .5)), s=key(t, [(0, .7), (.35, 1.06), (.5, 1), (1, 1)])), mid=dict(t=(0, 0, dr(.52, .5)), r=(0, 0, key(t, [(0, 90), (.55, 0), (1, 0)]))), cap=dict(t=(0, 0, dr(.68, .6)), r=(0, 0, key(t, [(0, -140), (.7, 0), (1, 0)]))))
-    return m, rig, dict(idle=(12, 2.6, 1, idle), walk=(12, .8, 1, walk), atk=(14, .5, 0, atk), hit=(5, .3, 0, hit), die=(5, .4, 0, die), rise=(12, .75, 0, rise))
+    return m, rig, tilt(dict(idle=(12, 2.6, 1, idle), walk=(12, .8, 1, walk), atk=(14, .5, 0, atk), hit=(5, .3, 0, hit), die=(5, .4, 0, die), rise=(12, .75, 0, rise)), low=-3, mid=-3, cap=-3)
 
 # ---------- 狐火 ----------
 def fox_mask(m, xf, s, bone, dark, nu=12, nv=10):

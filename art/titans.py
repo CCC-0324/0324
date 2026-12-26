@@ -124,6 +124,23 @@ def bronze(seed=0, relief=None):
     """古銅：綠鏽往凹處積、稜邊磨亮"""
     def q(P, N, ao, cav, t): n = noise(P, 5, 3, seed); f = noise(P, 22, 2, seed + 3); r = relief(P) if relief else np.zeros(len(P)); g = cl(ss(.46, .62, n * .7 + f * .3) * .9 + ss(-.02, -.4, cav) + r * .5); a = np.array([[.34, .20, .085]]) * (.7 + .5 * f)[:, None] * (1 - g)[:, None] + np.array([[.075, .19, .165]]) * (.55 + .8 * f)[:, None] * g[:, None]; a = a * (.4 + .6 * ao)[:, None] + np.array([[.62, .42, .20]]) * (.6 * ss(.2, .8, cav) * (1 - r))[:, None]; k = crack(P, 2.0, .013, seed + 6, .2) * ss(.52, .60, noise(P, 1.5, 2, seed + 11)); return dict(rgb=a * (1 - .8 * k)[:, None], glow=k, gloss=.92 - .50 * g, h=-.010 * r + .003 * f - .016 * k)
     q.reg = 'metal'; return q
+def glyphs(text, px=256):
+    """匾上的字：直接用標題的毛筆字型算成灰階圖，每字一格橫排"""
+    import glob, io; from fontTools.ttLib import TTFont; from PIL import Image, ImageDraw, ImageFont, ImageFilter
+    im = Image.new('L', (px * len(text), px), 0); d = ImageDraw.Draw(im)
+    for i, ch in enumerate(text):
+        for f in sorted(glob.glob('node_modules/@fontsource/yuji-boku/files/*-400-normal*.woff2')):
+            t = TTFont(f)
+            if ord(ch) in t.getBestCmap(): t.flavor = None; b = io.BytesIO(); t.save(b); b.seek(0); d.text((px * (i + .5), px * .5), ch, font=ImageFont.truetype(b, int(px * .94)), fill=255, anchor='mm'); break
+    return np.asarray(im.filter(ImageFilter.GaussianBlur(px / 90)), F32) / 255
+def signboard(base, c, R, w, h, text, col_=(.95, .10, .07), glow=.95):
+    """把字投影到匾面：c 匾心、R 匾的方向、w×h 字的範圍"""
+    G = glyphs(text)
+    def q(P, N, ao, cav, t):
+        o = base(P, N, ao, cav, t); L = (P - np.asarray(c, F32)) @ np.asarray(R, F32); u = L[:, 0] / w + .5; v = .5 - L[:, 2] / h; f = (N @ np.asarray(R, F32))[:, 1] < -.5
+        x = np.clip((u * G.shape[1]).astype(int), 0, G.shape[1] - 1); y = np.clip((v * G.shape[0]).astype(int), 0, G.shape[0] - 1); k = ss(.30, .62, G[y, x]) * (u > 0) * (u < 1) * (v > 0) * (v < 1) * f
+        o['rgb'] = o['rgb'] * (1 - k)[:, None] + np.array([col_]) * k[:, None]; o['glow'] = np.maximum(o['glow'] * (1 - k), glow * k); return o
+    q.reg = base.reg; return q
 FST = (.078, .084, .104)
 @model('colossus', tris=7900, size=640, split=True)
 def colossus():
@@ -141,17 +158,16 @@ def colossus():
     for z, sc, r in ((1.28, 1.02, 4), (1.66, 1.18, -5)): s.curve([rot(0, r, 0) @ np.array([C_(a) * .49 * sc, S_(a) * .41 * sc, 0]) + [0, 0, z + .02 * S_(a * 3)] for a in np.linspace(0, TAU, 23)], .050, k=.006, mat='rope', bone='chest', smooth=False)
     bl((0, .04, 2.03), (1.34, .82, .27), (6, -4, 3), 'chest', 'step'); bl((.06, .09, 2.23), (.76, .56, .20), (4, 5, 12), 'chest'); bl((-.22, .18, 2.36), (.34, .36, .16), (10, -8, 30), 'chest', 'step'); bl((0, .02, 1.05), (.66, .54, .30), (0, 4, 8), 'hip', 'step'); bl((0, .0, .89), (.80, .60, .17), (0, -3, -4), 'hip')
     # 匾額
-    pr = rot(-10, 9, 0); pc = np.array([.03, -.52, 1.66]); s.box(pc, (.80, .085, .40), R=pr, r=.016, k=.006, mat='lacq', bone='chest'); s.box(pc + pr @ np.array([0, -.045, 0]), (.66, .04, .27), R=pr, r=.008, k=.004, mat='plaq', bone='chest'); s.box(pc + pr @ np.array([.36, 0, .19]), (.22, .3, .16), R=pr @ rot(0, 35, 0), op='s', r=.01, k=.01, mat='timb')
-    for x0, x1, z0, z1 in ((-.21, -.05, .07, .075), (-.13, -.13, .10, -.09), (-.21, -.06, .0, -.01), (-.20, -.09, -.08, -.04), (.07, .22, .08, .07), (.09, .08, .06, -.09), (.14, .20, .03, -.09), (.07, .21, -.01, -.005)): s.curve([pc + pr @ np.array([x0, -.066, z0]), pc + pr @ np.array([x1, -.066, z1])], [.014, .009], .6, up=(0, -1, 0), k=.004, mat='word', bone='chest', smooth=False)
+    pr = rot(-16, 7, 0); pc = np.array([.03, -.55, 1.62]); s.mats['plaq'] = signboard(lacq(9, (.020, .016, .020)), pc, pr, .74, .37, '荒寺'); s.box(pc, (.94, .085, .50), R=pr, r=.016, k=.006, mat='lacq', bone='chest'); s.box(pc + pr @ np.array([0, -.045, 0]), (.80, .04, .38), R=pr, r=.008, k=.004, mat='plaq', bone='chest'); s.box(pc + pr @ np.array([.45, 0, .25]), (.22, .3, .16), R=pr @ rot(0, 35, 0), op='s', r=.01, k=.01, mat='timb')
     for sx in (-1, 1): s.curve([(.03 + sx * .32, -.53, 1.84 - sx * .05), (sx * .28, -.45, 1.97), (sx * .24, -.33, 2.10)], .020, k=.006, mat='rope', bone='chest')
     # 頭：石燈籠
-    hc = np.array([0, -.34, 2.30]); T9 = rot(16, -4, 6); Hp = lambda p: hc + T9 @ np.array(p, float)
-    s.ell(Hp((0, 0, .055)), (.150, .150, .125), k=.004, mat='core', bone='head'); s.rev([(.12, -.18), (.200, -.15), (.205, -.10), (.150, -.05)], hc, R=T9, r=.010, k=.01, mat='stone', bone='head')
-    for k in range(6): a = (k + .5) / 6 * TAU; s.curve([Hp((C_(a) * .165, S_(a) * .165, -.07)), Hp((C_(a) * .170, S_(a) * .170, .19))], .036, k=.012, mat='stone', bone='head', smooth=False)
-    for a in (-1.57,): s.curve([Hp((-.12, -.165, .115)), Hp((0, -.195, .075)), Hp((.12, -.165, .125))], [.030, .038, .026], k=.012, mat='stone', bone='head'); s.curve([Hp((-.11, -.160, -.015)), Hp((0, -.19, -.035)), Hp((.11, -.160, -.010))], [.026, .034, .026], k=.012, mat='stone', bone='head')
-    lift = lambda P: (lambda a, r: np.stack([P[:, 0], P[:, 1], P[:, 2] - .115 * np.maximum(0, np.cos((a) * 6)) ** 2.5 * (r / .37) ** 3], 1))(np.arctan2(P[:, 1], P[:, 0]), np.hypot(P[:, 0], P[:, 1]))
-    s.rev([(.12, .165), (.36, .150), (.385, .180), (.375, .215), (.255, .285), (.135, .355), (.065, .400), (.092, .440), (.075, .505), (.02, .565)], hc, R=T9, warpf=lift, r=.012, k=.01, mat='step', bone='head')
-    for sx, z in ((-1, .06), (1, .16)): s.curve([Hp((sx * .30, .04, .24)), Hp((sx * .47, .06, .30 + z)), Hp((sx * .50, .09, .50 + z))], [.052, .042, .006], k=.02, mat='stone', bone='head')
+    hc = np.array([0, -.44, 2.42]); T9 = rot(-24, -4, 6); HS = 1.34; Hp = lambda p: hc + T9 @ (np.array(p, float) * HS)   # 往後仰：俯視時臉才看得到
+    s.ell(Hp((0, -.01, .045)), (.160 * HS, .160 * HS, .105 * HS), k=.004, mat='core', bone='head'); s.rev([(a * HS, b * HS) for a, b in ((.12, -.18), (.200, -.15), (.205, -.10), (.150, -.05))], hc, R=T9, r=.010, k=.01, mat='stone', bone='head')
+    for k in range(6): a = (k + .5) / 6 * TAU; s.curve([Hp((C_(a) * .165, S_(a) * .165, -.07)), Hp((C_(a) * .170, S_(a) * .170, .19))], .034 * HS, k=.012, mat='stone', bone='head', smooth=False)
+    for a in (-1.57,): s.curve([Hp((-.15, -.150, .135)), Hp((0, -.200, .060)), Hp((.15, -.150, .145))], [.040, .052, .036], k=.012, mat='stone', bone='head'); s.curve([Hp((0, -.195, .07)), Hp((.004, -.215, -.02)), Hp((0, -.190, -.06))], [.030, .036, .030], k=.012, mat='stone', bone='head'); s.curve([Hp((-.12, -.155, -.040)), Hp((0, -.19, -.060)), Hp((.12, -.155, -.035))], [.034, .044, .034], k=.012, mat='stone', bone='head')
+    lift = lambda P: (lambda a, r: np.stack([P[:, 0], P[:, 1], P[:, 2] - .10 * HS * np.maximum(0, np.cos((a) * 6)) ** 2.5 * (r / (.35 * HS)) ** 3], 1))(np.arctan2(P[:, 1], P[:, 0]), np.hypot(P[:, 0], P[:, 1]))
+    s.rev([(a * HS, b * HS) for a, b in ((.12, .185), (.30, .175), (.325, .200), (.315, .230), (.225, .290), (.125, .350), (.060, .395), (.085, .430), (.070, .490), (.02, .550))], hc, R=T9, warpf=lift, r=.012, k=.01, mat='step', bone='head')
+    for sx, z in ((-1, .06), (1, .16)): s.curve([Hp((sx * .26, .04, .25)), Hp((sx * .40, .06, .30 + z)), Hp((sx * .43, .09, .46 + z))], [.052, .042, .006], k=.02, mat='stone', bone='head')
     # 左肩：塌落的翹簷屋角，正脊、筒瓦、椽頭、渦卷脊獸
     rc = np.array([-.80, .03, 2.24]); RR = rot(0, -20, 8)
     def rw(Q): d = np.abs(Q[:, 0] + .05) * .50 + np.maximum(0, np.abs(Q[:, 1]) - .1) * .20; up = .28 * (np.abs(Q[:, 0] / 1.14) * 2) ** 4 * (np.abs(Q[:, 1] / 1.24) * 2) ** 3; return np.stack([Q[:, 0], Q[:, 1], Q[:, 2] - (.20 - d + up)], 1)

@@ -84,7 +84,6 @@ export function stepSouls(w) {
     w.cX[c] += w.cKx[c] * DT; w.cZ[c] += w.cKz[c] * DT; w.cKx[c] *= 0.85; w.cKz[c] *= 0.85;
     if (w.cState[c] === 1) {
       w.cConv[c] += DT;
-      if (w.cConv[c] < 0.7 && (w.stepN + c) % 2) for (let k = 0; k < MC; k++) if (w.cAlive[k] && w.cState[k] === 0) { const dx = w.cX[k] - w.cX[c], dz = w.cZ[k] - w.cZ[c], d = Math.hypot(dx, dz); if (d < 2.4) { const v = 2.6 * (2.4 - d), n = d > 0.05 ? 1 / d : 0; w.cKx[k] += (n ? dx * n : 1) * v; w.cKz[k] += dz * n * v; } } // 旁邊的屍體被魂風推開：站起來的那一隻腳邊要乾淨，才看得出是哪一具變的
       if (w.cConv[c] >= CONV_T) {
         w.cAlive[c] = 0; w.pending--; if (w.nA < MA) { const i = spawnAlly(w, w.cFam[c], 1, w.cX[c], w.cZ[c]); w.yaw[i] = w.pyaw[i] = w.cYaw[c]; w.recruits++; w.emit(T.RISE, w.cX[c], w.cZ[c], w.cFam[c], 1, 0, i); }
       }

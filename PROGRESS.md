@@ -13,16 +13,16 @@
 - 工具：shots（標準鏡頭）、scene（不含介面看場景）、strip／seqsheet（連續格）、ab（盲比拼圖）、oldbuild（重建舊版比對）、err（查錯）、turn、portraits、play、audio、sim、verify
 
 ## 進行中
-- 第 65–75、77、80 輪已合併，第 76、78、79 輪盲比輸了、已還原（細節在 `ART_LOG.md`）。目前採用版本是第 80 輪（`.tmp/hist/r80.html`）
-- 完整驗證最近一次全過的是第 77 輪版本（83 項、535 秒），artifact 也是那一版；第 80 輪合併後還沒跑
-- 第 81 輪製作中：合成（三狐死白、中心像綠草）、頭目倒下時小兵同步褪墨、換場保留石板線、牌樓整座淡出、題字墨底加寬
+- 第 65–75、77、80、81、82 輪已合併，第 76、78、79 輪盲比輸了、已還原（細節在 `ART_LOG.md`）。目前採用版本是第 82 輪（`.tmp/hist/r82.html`）
+- 完整驗證全過：第 80 輪版本（83 項、517 秒），artifact 已更新到第 80 輪；第 82 輪版本驗證中，全過就更新 artifact 給使用者試玩
+- 第 83 輪製作中：打不到主角的警示圈中間透空（`.tmp/fx83.js` 是改好的 `src/render/fx.js`）、我方密集處拉開
 - 已進階段 E（13 小時起）；13 小時檢查過 `DEVICE.md`，不存在
-- 工作目錄是 worktree `/home/user/0324/.tmp/wt67`（分離的 HEAD），推送用 `git push origin HEAD:claude/nice-dirac-0jb6ti`。主目錄 `/home/user/0324` 的舊修改已備份在 `.tmp/backup_main` 後清乾淨，跟到同一個分支
+- 工作目錄是 worktree `/home/user/0324/.tmp/wt67`（分離的 HEAD），推送用 `git push origin HEAD:claude/nice-dirac-0jb6ti`。主目錄 `/home/user/0324` 的舊修改已備份在 `.tmp/backup_main` 後清乾淨
 
 ## 下一步
-1. 第 81 輪盲比、記錄
-2. 合併後跑完整驗證，全過就更新 artifact
-3. 之後照全遊戲評審的低分項：滿編、頭目戰、轉化、獻祭、合成；整體明暗（敵方地面更暗、我方的光真的照亮地）
+1. 第 82 輪驗證全過後更新 artifact，請使用者試玩；使用者的實機感想優先處理
+2. 第 83 輪：警示圈、密集處黏連
+3. 之後照全遊戲評審的低分項：頭目戰、獻祭、飛鳥；第三關右側白雲與白燈籠太亮
 4. 最後寫 `REPORT.md`、`docs/shots/`、`DONE`
 
 ## 決策

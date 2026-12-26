@@ -64,7 +64,7 @@ function bridge() {
   return it;
 }
 export const LAYOUTS = [
-  { items: temple(), canopy: CANOPY, leaves: 1, fog: { y: 0.5, k: 0.34, near: 24, far: 58, col: [0.020, 0.036, 0.062] }, moon: [0.98, 1.18, 1.46], ambT: [0.054, 0.086, 0.146], ambB: [0.016, 0.024, 0.040], wind: [0.8, 0.35], tint: [0.74, 0.76, 0.80] },
+  { items: temple(), canopy: CANOPY, leaves: 1, fog: { y: 0.5, k: 0.34, near: 24, far: 58, col: [0.020, 0.036, 0.062] }, moon: [0.98, 1.18, 1.48], ambT: [0.054, 0.086, 0.146], ambB: [0.016, 0.024, 0.040], wind: [0.8, 0.35], tint: [0.62, 0.65, 0.70] },
   { items: ferry(), leaves: 0, fog: { y: 0.62, k: 0.34, near: 22, far: 54, col: [0.020, 0.044, 0.060] }, moon: [0.56, 0.80, 0.98], ambT: [0.060, 0.118, 0.165], ambB: [0.012, 0.028, 0.038], wind: [0.55, 0.2], tint: [0.80, 0.82, 0.84] },
-  { items: bridge(), leaves: 0, edge: [44, 60], fog: { y: 0.45, k: 0.20, near: 34, far: 84, col: [0.034, 0.052, 0.086] }, moon: [0.80, 0.98, 1.26], ambT: [0.046, 0.066, 0.108], ambB: [0.024, 0.034, 0.056], wind: [1.0, 0.45], tint: [0.86, 0.87, 0.90] },
+  { items: bridge(), leaves: 0, edge: [44, 60], fog: { y: 0.45, k: 0.20, near: 34, far: 84, col: [0.034, 0.052, 0.086] }, moon: [0.72, 0.90, 1.20], ambT: [0.030, 0.046, 0.082], ambB: [0.014, 0.021, 0.036], wind: [1.0, 0.45], tint: [0.66, 0.68, 0.74] },
 ];

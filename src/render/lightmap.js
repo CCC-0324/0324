@@ -18,10 +18,10 @@ export class LightMap {
   begin(cx, cz, sx, sz) { const tx = sx / 256, tz = sz / 256; G.uLm.value.set(Math.round(cx / tx) * tx, Math.round(cz / tz) * tz, 1 / sx, 1 / sz); this.n = 0; }
   units(w, a, hide) {
     const L = (p, c) => p + (c - p) * a;
-    this.add(w.sx, w.sz, w.armyR * 1.7 + 4.2, PAL.cyan, 0.12 + 0.07 * Math.min(1, w.nA / 60)); // 整支軍團的底光
+    this.add(w.sx, w.sz, w.armyR * 1.7 + 4.2, PAL.cyan, 0.085 + 0.035 * Math.min(1, w.nA / 60)); // 整支軍團的底光
     for (let i = 0; i < BOSS; i++) {
       if (!w.alive[i] || w.state[i] === S.GONE) continue; const x = L(w.px[i], w.x[i]), z = L(w.pz[i], w.z[i]);
-      if (i < MA) { if (hide && w.state[i] === S.HY) continue; const t = w.tier[i], fl = 0.88 + 0.12 * Math.sin(w.time * 7 + i * 2.1); const rs = w.state[i] === S.RISE ? 2.4 : 1; this.add(x, z, w.r[i] * 2.3 + 1.15, w.charm[i] > 0 ? PAL.poison : TIERC[t - 1], [0.30, 0.36, 0.52, 0.9][t - 1] * fl * rs * (w.kind[i] === F.CROW ? 0.6 : 1), w.r[i] * (w.kind[i] === F.CROW ? 0.8 : 1.45)); }
+      if (i < MA) { if (hide && w.state[i] === S.HY) continue; const t = w.tier[i], fl = 0.88 + 0.12 * Math.sin(w.time * 7 + i * 2.1); const rs = w.state[i] === S.RISE ? 2.4 : 1; this.add(x, z, w.r[i] * 2.3 + 1.15, w.charm[i] > 0 ? PAL.poison : TIERC[t - 1], [0.19, 0.23, 0.33, 0.50][t - 1] * fl * rs * (w.kind[i] === F.CROW ? 0.6 : 1), w.r[i] * (w.kind[i] === F.CROW ? 0.8 : 1.45)); }
       else { const k = w.kind[i], s = w.state[i]; this.add(x, z, 1.35, k === ET.EXORCIST ? PAL.poison : PAL.blood, (s === S.FUSE ? 1.1 : s === S.CAST ? 0.6 : s === S.ATK ? 0.3 : 0.12), w.r[i] * 1.35); }
     }
     for (let i = 0; i < MP; i++) if (w.pAlive[i]) this.add(L(w.ppX[i], w.pX[i]), L(w.ppZ[i], w.pZ[i]), 1.5, w.pTier[i] > 3 ? PAL.gold : PAL.cyan, 0.45);

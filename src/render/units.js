@@ -11,17 +11,18 @@ const HA = [0, 0, 0, 0], HB = [0, 0, 0, 0];
 const STRIDE = 28, SMALL = ['lantern_s', 'fox_s', 'lion_s', 'crow_s', 'bell_s'], LARGE = ['lantern_l', 'fox_l', 'lion_l', 'crow_l', 'bell_l'], FOES = ['grunt', 'shield', 'caster', 'assassin', 'bomber', 'exorcist'];
 export const FACE = [0.98, 0.86, 1.42, 0.55, 0.92, 1.22], FOE_SCALE = [1.06, 1.42, 1.16, 1.18, 1.25, 1.28];
 export const SHADE = /* glsl */`
+float gMV=1.;   // 這個像素照到多少月光（角色才算，物件自己就是影子的來源）
 // 由圖集高度導出的凹凸：沿螢幕軸各多取一點，避免 2×2 區塊
 vec3 bump(vec3 N,vec3 W,vec2 uv,float h0,float k){ vec2 ux=dFdx(uv),uy=dFdy(uv); float hx=texture(tAtlas,uv+ux).b-h0,hy=texture(tAtlas,uv+uy).b-h0; vec3 dx=dFdx(W),dy=dFdy(W),r1=cross(dy,N),r2=cross(N,dx); float det=dot(dx,r1); vec3 g=sign(det)*(hx*r1+hy*r2); return normalize(abs(det)*N-g*k); }
 // 共用上色：底色×圖集、月光、半球光、光照圖染色、邊緣光、自發光
 vec3 shade(vec3 alb, vec3 atl, vec3 N, vec3 W, vec3 V, float ao, float glow, vec3 emC, float pulse, float rough, vec3 rimC, float foe){
   vec3 A=alb*(.30+1.05*atl.r); float ndl=dot(N,uMoonDir); vec3 lm=light(W.xz+N.xz*.55); float hgt=sat(1.-W.y*.38);
-  vec3 c=A*(uMoonCol*(sat(ndl*.75+.25)*sat(ndl*.75+.25)*1.05)*mix(.45,1.,ao)+mix(uAmbB,uAmbT,N.y*.5+.5)*1.7*ao);
+  vec3 c=A*(uMoonCol*gMV*(sat(ndl*.75+.25)*sat(ndl*.75+.25)*1.05)*mix(.45,1.,ao)+mix(uAmbB,uAmbT,N.y*.5+.5)*1.7*ao);
   c+=A*lm*(1.15*(.55-.45*N.y)*hgt+.18)*mix(.35,1.,ao);                                  // 從地面往上打的光
   c+=A*lampLight(W,N)*2.2*ao;
   c+=A*uMoonCol*sat(dot(N,vec3(.30,.42,.857))+.15)*.26*mix(.4,1.,ao);                                    // 正面補光，讓臉看得見
   float fr=1.-sat(dot(N,V)); float f3=fr*fr*fr; vec3 H=normalize(uMoonDir+V); float sp=pow(sat(dot(N,H)),mix(60.,8.,rough))*(1.-rough)*1.5;
-  c+=uMoonCol*(sp*ao+f3*sat(N.y*.5+.55)*sat(dot(N,uMoonDir)*.6+.55)*.62*mix(.4,1.,ao));       // 月光細亮邊
+  c+=uMoonCol*mix(vec3(1.),vec3(.62,.38,.42),foe)*mix(.30,1.,gMV)*(sp*ao+f3*sat(N.y*.5+.55)*sat(dot(N,uMoonDir)*.6+.55)*.62*mix(.4,1.,ao));       // 月光細亮邊
   c+=rimC*f3*(.55+.45*ao);
   float crack=mix(atl.g,atl.g*atl.g,foe); float e=glow*(mix(.22,.015,foe)+mix(1.05,.95,foe)*crack)+smoothstep(.72,1.,glow)*mix(.75,.95,foe); vec3 core=mix(emC,mix(vec3(1.,.98,.95),emC*1.6+vec3(.55,.16,.10),foe),smoothstep(.82,1.,glow)*mix(.55,.45,foe)+smoothstep(.75,1.,crack*glow)*.25);
   c+=core*e*pulse; return c;
@@ -41,12 +42,12 @@ void main(){
   vHy=step(20.,iF.x); float top=iF.x, bot=iF.y;                                                                      // 燃燒線：把頂點壓到線上，不用 discard
   float h=p.y; vX=vec4(0.); if(h>top){ vX.x=1.; p.y=top; p.xz*=.86; } if(h<bot){ vX.x=1.; p.y=bot; p.xz*=.86; } vX.y=min(abs(h-top),abs(h-bot));
   p*=iE.x; float lean=iF.z; float cy=cos(yaw), sy=sin(yaw); p.z+=p.y*lean; vec3 w=vec3(p.x*cy+p.z*sy,p.y,-p.x*sy+p.z*cy); vN=vec3(n.x*cy+n.z*sy,n.y,-n.x*sy+n.z*cy); w+=vec3(P.x,P.w,P.y);
-  vUv=uv; vCol=aCol; vM=aMisc; vW=w; vE=iG.rgb; vX.z=iE.y; vX.w=iF.w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
+  vUv=uv; vCol=aCol; vM=aMisc; vW=w; vE=iG.rgb*(.84+.30*fract(seed*7.13)); vX.z=iE.y; vX.w=iF.w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 }`;
 export const FRAG = SHADE + '#ifdef BAKED\n' + BAKED + '#endif\n' + /* glsl */`
-uniform float uFoe; in vec2 vUv; in vec4 vCol; in vec3 vN,vW; in vec4 vM; in vec4 vX; in vec3 vE; flat in float vHy; out vec4 o;
+uniform float uFoe,uHero; in vec2 vUv; in vec4 vCol; in vec3 vN,vW; in vec4 vM; in vec4 vX; in vec3 vE; flat in float vHy; out vec4 o;
 void main(){
-  vec3 V=normalize(uCam-vW), N=normalize(vN); if(!gl_FrontFacing) N=-N;
+  vec3 V=normalize(uCam-vW), N=normalize(vN); if(!gl_FrontFacing) N=-N; gMV=moonVis(vW);
 #ifdef BAKED
   vec3 Ng=N; vec3 c=bakedShade(N,V,Ng,vW,vUv,vE,vX.w,vX.w*9.,uFoe,vM.y); float nv=sat(dot(N,V));
 #else
@@ -56,7 +57,7 @@ void main(){
   // 紙：火在裡面，正面透亮、邊緣沉下去；火焰：白芯往外轉深
   if(uFoe<.5&&gw>.12){ float fk=.86+.14*sin(uT*7.3+vX.w*9.+vW.x*3.1)*sin(uT*4.1+vW.z*2.7); if(reg<.5){ float hot=pow(nv,1.4)*smoothstep(.10,.62,gw)*(.60+.95*at.g)*fk*1.55; c=c*(.10+.16*nv)+vE*(.045+.10*nv*gw)+vE*hot*.78*(1.+vX.w)+vec3(1.,1.,.93)*smoothstep(.45,1.05,hot)*.55; } else if(reg==2.||reg==14.){ c+=vE*(.05+1.5*at.g*at.g*gw)*fk*(1.+vX.w); } else if(reg==6.){ float hot=pow(nv,1.7)*(.45+.75*at.r)*fk; c=c*.30+vE*vE*(.16+.30*nv)*(1.+vX.w)+mix(vE,vec3(1.,.99,.96),smoothstep(.45,1.05,hot))*hot*.72*(1.+vX.w); } }
 #endif
-  if(uFoe>.5) c*=mix(.42,1.18,smoothstep(.05,1.25,vW.y)); /* 敵人：頭亮腳暗 */ if(uFoe>.5&&vX.w<-.1){ float q=smoothstep(-.1,-.5,vX.w); c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.9,.85,1.),.55*q)*(1.-.58*q)+vE*q*.10*pow(1.-nv,2.); } /* 屍體：褪色、壓暗 */ if(uFoe<.5) c*=mix(.58,1.,smoothstep(.8,2.6,length(vW.xz-uLamp.xz))); /* 貼近召喚師的靈體壓暗，讓出主角 */ c=mix(c+(c*1.5+vE*.30*pow(1.-nv,2.5)+vec3(.42,.38,.36)*pow(1.-nv,2.5))*vX.z,vec3(1.,.97,.95)*1.05,vX.z*vX.z*vX.z*.16);                                                            // 命中白閃
+  if(uFoe>.5) c*=mix(.42,1.18,smoothstep(.05,1.25,vW.y)); /* 敵人：頭亮腳暗 */ if(uFoe>.5){ float hi=max(c.r,max(c.g,c.b)),st=1.-min(c.r,min(c.g,c.b))/max(.01,hi); c*=mix(vec3(1.),vec3(.62,.40,.42),smoothstep(.14,.42,hi)*smoothstep(.45,.10,st)); } /* 骨白的角與甲往暗紅收，不和我方霜白混 */ if(uFoe>.5&&vX.w>-.1) c+=uMoonCol*gMV*pow(1.-nv,2.6)*sat(dot(N,uMoonDir)*.6+.5)*smoothstep(.1,.9,vW.y)*.30; if(uFoe>.5&&vX.w<-.1){ float q=smoothstep(-.1,-.5,vX.w); c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.9,.85,1.),.55*q)*(1.-.58*q)+vE*q*.10*pow(1.-nv,2.); } /* 屍體：褪色、壓暗 */ if(uFoe<.5&&uHero<.5){ c*=mix(mix(.50,.30,uHc),mix(.86,.74,uHc),smoothstep(.8,3.4+uHc*1.8,length(vW.xz-uLamp.xz))); float gd=smoothstep(.05,.35,vE.r-vE.b); c*=mix(vec3(1.),vec3(.72,.63,.52),gd); float hi=max(c.r,max(c.g,c.b)); if(hi>.62) c*=(.62+(hi-.62)*.45)/hi; } /* 貼近召喚師的靈體壓暗，讓出主角；金色單位收斂；亮部不炸白 */ if(uHero>.5){ float f=1.-nv; c=c*1.24+uLampCol*vec3(1.,1.05,1.3)*pow(f,2.6)*.80*smoothstep(.0,.9,vW.y)+uMoonCol*pow(f,3.)*sat(N.y*.6+.4)*.25; float hi=max(c.r,max(c.g,c.b)); if(hi>.60&&vX.w<.5) c*=(.60+(hi-.60)*.55)/hi; } /* 召喚師：披風看得見、暖色輪廓光 */ if(uFoe>.5){ float z=min(1.,vX.z); c=c*(1.+.35*z)+(vec3(.50,.030,.045)*(.30+.55*nv)+vec3(.95,.42,.36)*pow(1.-nv,4.)*.75)*z; float hi=max(c.r,max(c.g,c.b)); if(hi>.66) c*=(.66+(hi-.66)*.5)/hi; } else c=mix(c+(c*1.5+vE*.30*pow(1.-nv,2.5)+vec3(.42,.38,.36)*pow(1.-nv,2.5))*vX.z,vec3(1.,.97,.95)*1.05,vX.z*vX.z*vX.z*.16);                                                            // 命中白閃
   float wk=smoothstep(1.,2.,vX.z); if(vHy>.5) c=mix(c*(1.-wk*.75),vE*(.13+.85*pow(1.-nv,1.5))+vec3(.55,.88,1.)*pow(1.-nv,4.)*.42+(vE*.7+vec3(.2))*smoothstep(.75,1.,wk)*.34,min(1.,wk*3.)); /* 百鬼夜行：身體溶成光，只剩輪廓與臉 */ else c=mix(c,vE*.9+vec3(1.),wk); /* 閃光值超過 1 變成整隻發白的剪影 */
   float bn=.05+.16*noi(vW.xz*.9+vW.y*.7).r, burn=max(vX.x,smoothstep(bn,bn*.35,vX.y)); if(vX.y<2.){ if(uFoe>.5) c=mix(c,vec3(.012,.008,.010)+vec3(1.,.30,.05)*smoothstep(bn*2.6,bn,vX.y)*.8,smoothstep(bn*6.,bn*1.6,vX.y)); c=mix(c,uFoe>.5?vec3(2.6,1.7,.8):vE*1.6+vec3(1.1,.8,.4),burn); } /* 線上焦黑、線邊橘紅、線心白熱 */
   if(uFoe>.5&&uBz.w>0.){ vec2 bd=vW.xz-uBz.xy; bd.y=bd.y<0.?bd.y*.55:bd.y*1.5; c*=1.-uBz.w*.62*smoothstep(uBz.z*2.7,uBz.z*1.3,length(bd)); }

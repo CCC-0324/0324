@@ -6,7 +6,7 @@ import { PH, T, EV } from '../sim/const.js';
 const CC = 7, CR = 3, SCALE = 1.32;
 export class Hero {
   constructor(R) {
-    const g = R.models.summoner, k = this.k = new Skin(g, R.scene, 0); k.u.uEm.value.set(PAL.lamp.r * 1.9, PAL.lamp.g * 1.45, PAL.lamp.b * 1.0, 0); k.play('idle'); this.x = 0; this.z = 0; this.spd = 0; this.lean = 0; this.roll = 0; this.py = 0; this.act = 0; this.o = new Float32Array(3); this.o2 = new Float32Array(3); this.fresh = true;
+    const g = R.models.summoner, k = this.k = new Skin(g, R.scene, 0, { uHero: { value: 1 } }); k.u.uEm.value.set(PAL.lamp.r * 1.9, PAL.lamp.g * 1.45, PAL.lamp.b * 1.0, 0); k.play('idle'); this.x = 0; this.z = 0; this.spd = 0; this.lean = 0; this.roll = 0; this.py = 0; this.act = 0; this.o = new Float32Array(3); this.o2 = new Float32Array(3); this.fresh = true;
     // 被別的單位擋住的部分，透出燈橙色的輪廓：同一個網格再畫一次，只畫比前景更遠的地方
     this.ghost = new THREE.Mesh(k.mesh.geometry, mat({ vertexShader: VERT(k.n), transparent: true, depthWrite: false, depthFunc: THREE.GreaterDepth, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: k.u, fragmentShader: `in vec2 vUv; in vec4 vCol; in vec3 vN,vW; in vec4 vM; in vec4 vX; in vec3 vE; out vec4 o; void main(){ if(uDebug>.5){ o=vec4(1./64.,0.,0.,0.); return; } vec3 V=normalize(uCam-vW); float e=1.-abs(dot(normalize(vN),V)); float a=.20+.62*smoothstep(.35,.9,e); o=vec4(uLampCol*vec3(1.,.92,1.)*a*1.15*uDim,a*.62); }` })); this.ghost.frustumCulled = false; this.ghost.renderOrder = 3; R.scene.add(this.ghost); const hm = k.mesh.material; hm.transparent = true; hm.blending = THREE.NoBlending; k.mesh.renderOrder = 4; // 本體排在輪廓之後畫，輪廓才不會疊到自己身上
     // 燈的光暈：不受遮擋，玩家永遠找得到自己

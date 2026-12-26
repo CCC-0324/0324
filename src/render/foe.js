@@ -7,14 +7,16 @@ import * as THREE from 'three';
 import { BOSS, S, C, T, DT } from '../sim/const.js';
 const NAMES = ['colossus', 'splitter', 'devourer'], SC = [2.72, 3.25, 2.62], N8 = 40;
 // Boss 專用打光：比小怪多一道左上方的月光輪廓、一道由地面往上的怨火；明暗拉到整個身高
-const BIG = FRAG.replace('if(uFoe>.5&&uBz.w>0.)', 'if(false)').replace('c*=mix(.42,1.18,smoothstep(.05,1.25,vW.y));', '{ float lu=dot(c,vec3(.3,.55,.15)); c=mix(c,c*c*2.6,.35); c*=mix(.40,1.28,smoothstep(.1,4.6,vW.y)); }').replace('c=fogMix(c,vW);', `
+// 找不到要替換的片段就直接報錯，免得改了共用著色器後 Boss 悄悄少掉效果
+class Src { constructor(s) { this.s = s; } sub(a, b) { if (!this.s.includes(a)) throw new Error('Boss 著色器替換失敗：' + a.slice(0, 60)); this.s = this.s.replace(a, b); return this; } }
+const BIG = new Src(FRAG).sub('if(uFoe>.5&&uBz.w>0.)', 'if(false)').sub('c*=mix(.42,1.18,smoothstep(.05,1.25,vW.y));', '{ float lu=dot(c,vec3(.3,.55,.15)); c=mix(c,c*c*2.6,.35); c*=mix(.40,1.28,smoothstep(.1,4.6,vW.y)); }').sub('c=fogMix(c,vW);', `
   { float f=1.-sat(dot(N,V)); float mr=pow(f,2.2)*smoothstep(-.15,.75,dot(N,normalize(vec3(-.55,.62,-.56)))); c+=vec3(.50,.70,.98)*mr*.50; float gr=pow(f,1.6)*smoothstep(.35,-.65,N.y)+.22*smoothstep(1.6,.0,vW.y)*sat(.4-N.y); c+=uEm2*gr*.42*(.85+.15*sin(uT*5.+vW.y*3.)); c*=1.+.10*uWd; c+=uEm2*uWd*(.48*pow(f,3.)+.34*smoothstep(1.8,.0,vW.y)*(.4+.6*sat(-N.y+.4))); float hi=max(c.r,max(c.g,c.b)); if(hi>.62) c*=(.62+(hi-.62)*.42)/hi; }
-  c=fogMix(c,vW);`).replace('uniform float uFoe;', 'uniform float uFoe,uWd; uniform vec3 uEm2;');
-const BELLY = BIG.replace('c=fogMix(c,vW);', `
+  c=fogMix(c,vW);`).sub('uniform float uFoe,uHero;', 'uniform float uFoe,uHero,uWd; uniform vec3 uEm2;').s;
+const BELLY = new Src(BIG).sub('c=fogMix(c,vW);', `
   { vec4 ta=texture(tTex,vec2(vUv.x*.5,vUv.y)), tb=texture(tTex,vec2(vUv.x*.5+.5,vUv.y)); float th=ta.a*smoothstep(.115,.14,tb.a)*(1.-smoothstep(.21,.27,tb.a)); // 半透肚皮：沿視線往肚裡找被吞的光點
     if(uBel.w>0.&&th>.02){ vec3 acc=vec3(0.); for(int i=0;i<7;i++){ float f=float(i); vec3 s=uBel.xyz+uBR*vec3(sin(uT*.9+f*2.1)*.52,sin(uT*.7+f*1.3)*.34-.12,cos(uT*.8+f*1.7)*.52); vec3 q=s-vW; float b=max(0.,dot(q,-V)); float d2=dot(q,q)-b*b; acc+=(f>4.5?vec3(1.,.55,.12):vec3(.06,.75,.62))*.10/(d2*1.1+.05)*exp(-b*.32); }
       float vein=smoothstep(.13,.36,dot(ta.rgb,vec3(.4,.4,.2))); c=mix(c,c*.40,th)+acc*uBel.w*smoothstep(.02,.45,th)*(.12+.88*vein)*sat(dot(N,V)*1.25)+vec3(.04,.42,.38)*uBel.w*th*vein*.30; } }
-  c=fogMix(c,vW);`).replace('uniform float uFoe,uWd;', 'uniform float uFoe,uWd; uniform vec4 uBel; uniform float uBR;');
+  c=fogMix(c,vW);`).sub('uniform float uFoe,uHero,uWd;', 'uniform float uFoe,uHero,uWd; uniform vec4 uBel; uniform float uBR;').s;
 export class Foe {
   constructor(R) {
     this.R = R; this.wd = { value: 0 }; this.bel = { uBel: { value: new THREE.Vector4() }, uBR: { value: 2 } };

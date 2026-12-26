@@ -95,6 +95,7 @@ export function stepSouls(w) {
       w.mAlive[m] = 0; for (let n = 0; n < 3; n++) { const i = n === 0 ? w.mA[m] : n === 1 ? w.mB[m] : w.mC[m]; w.alive[i] = 0; w.gen[i]++; w.nA--; }
       const i = spawnAlly(w, w.mFam[m], w.mTier[m], w.mX[m], w.mZ[m]); w.yaw[i] = w.pyaw[i] = 0.5; w.emit(T.MERGED, w.mX[m], w.mZ[m], w.mTier[m], w.mFam[m], 0, i);
       if (w.mTier[m] === 4) for (let k = 0; k < MA; k++) if (w.alive[k] && k !== i) { const dx = w.x[k] - w.mX[m], dz = w.z[k] - w.mZ[m], d = Math.hypot(dx, dz); if (d < 3.2 && d > 0.2) { w.kx[k] += dx / d * 6; w.kz[k] += dz / d * 6; } } // 4 階登場，周圍讓開
+      if (w.mTier[m] === 4) for (let k = MA; k < BOSS; k++) if (w.alive[k]) { const dx = w.x[k] - w.mX[m], dz = w.z[k] - w.mZ[m], d = Math.hypot(dx, dz); if (d < 5 && d > 0.2) { const v = 13 * (1 - d / 6); w.kx[k] += dx / d * v; w.kz[k] += dz / d * v; } } // 敵人被墨浪推出陣外
     }
   }
   if (w.phase === PH.CLEAR || w.hyT > 0) return;

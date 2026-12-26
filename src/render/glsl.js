@@ -9,7 +9,7 @@ const v3 = () => ({ value: new THREE.Vector3() }), v4 = () => ({ value: new THRE
 export const G = {
   uT: { value: 0 }, uSim: { value: 0 }, uA: { value: 0 }, tAtlas: { value: null }, tLm: { value: null }, uLm: v4(), tField: { value: null }, uField: v4(), tNoise: { value: null },
   uMoonDir: { value: new THREE.Vector3(-0.42, 0.72, -0.55).normalize() }, uMoonCol: { value: new THREE.Color(0.62, 0.76, 0.98) }, uAmbT: { value: new THREE.Color(0.10, 0.15, 0.24) }, uAmbB: { value: new THREE.Color(0.020, 0.028, 0.045) },
-  uLamp: v4(), uLampCol: { value: new THREE.Color(1, 0.40, 0.095) }, uCam: v3(), uFocus: v3(), uFogCol: { value: new THREE.Color(0.030, 0.050, 0.085) }, uFogP: { value: new THREE.Vector4(26, 60, 0.0, 1) }, uWind: { value: new THREE.Vector2(0.8, 0.35) }, uDim: { value: 1 }, uB: v4(), uEdge: { value: new THREE.Vector4(18.5, 36, 0, 0) }, uDebug: { value: 0 },
+  uLamp: v4(), uLampCol: { value: new THREE.Color(1, 0.36, 0.06) }, uCam: v3(), uFocus: v3(), uFogCol: { value: new THREE.Color(0.030, 0.050, 0.085) }, uFogP: { value: new THREE.Vector4(26, 60, 0.0, 1) }, uWind: { value: new THREE.Vector2(0.8, 0.35) }, uDim: { value: 1 }, uB: v4(), uEdge: { value: new THREE.Vector4(18.5, 36, 0, 0) }, uDebug: { value: 0 },
 };
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
@@ -20,12 +20,14 @@ float lum(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }
 // 地面光照圖：疊加後壓縮，避免軍團腳下變成一片白
 vec3 lmRaw(vec2 xz){ return texture(tLm,(xz-uLm.xy)*uLm.zw+.5).rgb; }
 vec3 lmC(vec3 c){ float l=max(max(c.r,c.g),c.b)+1e-4; return c*((1.-exp(-l*.85))/l); }
-vec3 light(vec2 xz){ return lmC(lmRaw(xz)); }
+// 杖頭燈在地上的光池：靠近召喚師的地方，橙光把軍團的青光推開
+float lampQ(vec2 xz){ float q=sat(1.-length(xz-uLamp.xz)/6.4); return q*q*(3.-2.*q)*min(uLamp.w,1.5); }
+vec3 light(vec2 xz){ float q=lampQ(xz); return lmC(lmRaw(xz))*(1.-.80*sat(q))+uLampCol*q*.42; }
 vec4 field(vec2 xz){ return texture(tField,(xz-uField.xy)*uField.zw+.5); }
 vec4 noi(vec2 p){ return texture(tNoise,p); }
 // 貼地霧與遠霧。d: 與焦點的水平距離
 vec3 fogMix(vec3 c, vec3 w){ float d=length((w.xz-uFocus.xz)*vec2(1.,.82)); float f=smoothstep(uFogP.x,uFogP.y,d); float ex=max(abs(w.x)-uEdge.x,0.)+max(abs(w.z)-uEdge.y,0.); f=1.-(1.-f)*exp(-ex*.055*max(.25,1.-w.y*.08)); vec3 fc=uFogCol+light(w.xz)*.10; return mix(c,fc,f*uFogP.w); }
-vec3 lampLight(vec3 w, vec3 n){ vec3 L=uLamp.xyz-w; float d=length(L); float a=uLamp.w*sat(1.-d/7.5); a*=a; return uLampCol*a*(sat(dot(n,L/d))*.8+.2); }
+vec3 lampLight(vec3 w, vec3 n){ vec3 L=uLamp.xyz-w; float d=length(L); float a=sat(1.-d/8.); a*=a*uLamp.w; return uLampCol*a*(sat(dot(n,L/d))*.8+.2); }
 `;
 export const mat = ({ baked, ...o }) => { const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, ...(baked ? { defines: { BAKED: 1 } } : {}), ...o, uniforms: Object.assign({}, G, o.uniforms || {}), vertexShader: COMMON + o.vertexShader, fragmentShader: COMMON + o.fragmentShader }); return m; };
 export const QUAD = new THREE.BufferGeometry(); QUAD.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));

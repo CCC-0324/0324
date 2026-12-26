@@ -40,9 +40,10 @@ uniform sampler2D tMap,tMask,tDet; uniform vec4 uMapS; in vec3 vW; out vec4 o;
 vec2 mapUv(vec2 p){ return clamp(p*uMapS.xy+.5,.001,.999); }
 float cloudSh(vec2 p){ return smoothstep(.30,.62,noi(p*.011+uT*vec2(.0045,.0022)).r); }
 vec3 lit(vec3 alb,vec3 N,float ao,float wet,float rough){
-  vec2 p=vW.xz; vec3 V=normalize(uCam-vW); float sh=cloudSh(p); vec3 l0=lmRaw(p); vec3 lx=lmRaw(p+vec2(.9,0.)),lz=lmRaw(p+vec2(0.,.9)); vec2 g=vec2(lum(lx-l0),lum(lz-l0)); float gl=length(g); vec2 ld=g/(gl+.03); vec3 L=lmC(l0);
+  vec2 p=vW.xz; vec3 V=normalize(uCam-vW); float sh=cloudSh(p); vec3 l0=lmRaw(p); vec3 lx=lmRaw(p+vec2(.9,0.)),lz=lmRaw(p+vec2(0.,.9)); vec2 g=vec2(lum(lx-l0),lum(lz-l0)); float gl=length(g); vec2 ld=g/(gl+.03); float lq=lampQ(p); vec3 L=lmC(l0)*(1.-.80*sat(lq));
+  vec2 lp=p-uLamp.xz; float la=atan(lp.y,lp.x), lr=length(lp); float spoke=mix(1.,.62+.38*smoothstep(-.75,-.35,cos(la*6.+sin(uT*1.3)*.35)),smoothstep(.5,1.6,lr)); // 燈骨在地上拖出六道淡影
   float ndl=sat(dot(N,uMoonDir)); vec3 c=alb*(uMoonCol*pow(ndl,2.)*(.14+.86*sh*sh)*ao+mix(uAmbB,uAmbT,N.y)*(.55+.5*ao));
-  float dirl=1.+dot(N.xz,ld)*2.8; c+=alb*L*max(.10,dirl)*4.2*ao+L*.012; c+=alb*lampLight(vW,N)*3.4*ao;
+  float dirl=1.+dot(N.xz,ld)*2.8; c+=alb*L*max(.10,dirl)*4.2*ao+L*.012; c*=1.-.42*sat(lq); c+=mix(alb,vec3(lum(alb))*1.15,.7)*lampLight(vW,N)*(8.5+5.*lq)*spoke*ao+uLampCol*lq*lq*.022;
   vec3 R=reflect(-V,N); float fr=.05+.55*pow(1.-sat(dot(N,V)),3.); float sp=pow(sat(dot(R,uMoonDir)),mix(14.,70.,wet)); c+=uMoonCol*sp*(.10+1.5*wet)*fr*3.*(.25+.75*sh)*ao*(1.-rough);
   vec2 rp=p+R.xz*(.75/max(R.y,.25)); c+=light(rp)*wet*(.10+fr*1.6); float ls=pow(sat(dot(R,normalize(uLamp.xyz-vW))),26.); c+=uLampCol*uLamp.w*ls*(.10+.9*wet)*.9/(1.+.06*dot(uLamp.xyz-vW,uLamp.xyz-vW));
   return c; }`;

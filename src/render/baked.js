@@ -39,8 +39,8 @@ vec3 bakedShade(out vec3 N,vec3 V,vec3 Ng,vec3 W,vec2 uv,vec3 E,float flare,floa
   float pulse=(.86+.14*sin(uT*3.1+W.x*.7+W.z*.9))*(1.+flare), fk=.86+.14*sin(uT*7.3+ph+W.x*3.1)*sin(uT*4.1+W.z*2.7);
   vec3 c=shade(alb,vec3(.667,1.,.5),N,W,V,ao,g*(1.-fl)*(1.-pa),E,pulse,1.-gs*.9,E*(foe>.5?.16:.34),foe);
   if(me>.01){ vec3 R=reflect(-V,N); vec3 sky=mix(uAmbT*2.6,uMoonCol*.55,smoothstep(.1,.9,R.y))+uMoonCol*2.6*pow(sat(dot(R,uMoonDir)),24.); vec3 gr=light(W.xz+R.xz*.8)*1.25+uAmbB*1.2+uAmbT*.25; vec3 env=mix(gr,sky,smoothstep(-.25,.30,R.y))+lampLight(W,R)*1.6; c=mix(c,alb*env*(1.35+1.1*(1.-nv)*(1.-nv))*mix(.25,1.,ao)+E*g*pulse,me); }
-  if(pa>.01){ float lum=.35+.95*dot(alb,vec3(.3,.5,.2)); float hot=pow(nv,1.1)*smoothstep(.06,.80,g)*fk*1.35; vec3 q=c*(.34+.16*nv)+E*(.03+.12*nv*g)+E*hot*lum*.95*(1.+flare)+vec3(1.,1.,.93)*smoothstep(.50,1.12,hot*lum)*.62; c=mix(c,q,pa); }
-  if(fl>.01){ float h=g*(.30+.70*pow(nv,1.4))*fk; vec3 dp=mix(vec3(.012,.115,.32),E*vec3(.60,.27,.05),smoothstep(.05,.35,E.r-E.b)); vec3 q=dp*(.22+.55*nv)*(.5+.5*ao)+E*smoothstep(.10,.62,h)*.60*(1.+flare)+mix(E,vec3(1.,.99,.96),foe>.5?.35:.75)*smoothstep(.50,.92,h)*.85*(1.+flare); c=mix(c,q,fl); }
+  if(pa>.01){ float lum=.35+.95*dot(alb,vec3(.3,.5,.2)); float hot=pow(nv,1.1)*smoothstep(.06,.80,g)*fk*1.35; vec3 q=c*(.34+.16*nv)+E*(.03+.12*nv*g)+E*hot*lum*.95*(1.+flare)+mix(vec3(1.,1.,.93),vec3(1.,.66,.26),smoothstep(.05,.35,E.r-E.b))*smoothstep(.50,1.12,hot*lum)*.62; c=mix(c,q,pa); }
+  if(fl>.01){ float h=g*(.30+.70*pow(nv,1.4))*fk; vec3 dp=mix(vec3(.012,.115,.32),E*vec3(.80,.62,.60),smoothstep(.05,.35,E.r-E.b)); vec3 q=dp*(.22+.55*nv)*(.5+.5*ao)+E*smoothstep(.10,.62,h)*.60*(1.+flare)+mix(E,vec3(1.,.99,.96),foe>.5?.35:.75)*smoothstep(.50,.92,h)*.85*(1.+flare); c=mix(c,q,fl); }
   return c;
 }
 `;

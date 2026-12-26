@@ -108,12 +108,12 @@ function reslot(w) {
   let n = 0;
   for (let i = 0; i < MA; i++) if (w.alive[i]) {
     const f = w.kind[i], t = w.tier[i];
-    key[i] = (f === F.LION ? 3 : f === F.LANTERN ? 2 : f === F.CROW ? 1.4 : f === F.FOX ? 1 : 0.6) + (t === 4 ? 1.1 : t === 3 ? 0.7 : t === 2 ? 0.2 : 0) + (i % 7) * 0.11;
+    key[i] = (f === F.LION ? 3 : f === F.LANTERN ? 2 : f === F.CROW ? 1.4 : f === F.FOX ? 1 : 0.6) + (t === 4 ? 2.4 : t === 3 ? 1.7 : t === 2 ? 0.2 : 0) + (i % 7) * 0.11;
     let k = n++; while (k > 0 && key[order[k - 1]] > key[i]) { order[k] = order[k - 1]; k--; } order[k] = i;
   }
-  let area = 1.5;
+  let area = 4.4; // 召喚師身邊留空
   for (let k = 0; k < n; k++) {
-    const i = order[k], a = w.r[i] * w.r[i] * 3.1416 / 0.62, rad = Math.sqrt((area + a * 0.5) / 3.1416); area += a; w.rank[i] = k;
+    const i = order[k], a = w.r[i] * w.r[i] * 3.1416 / 0.62, rad = Math.max(w.tier[i] > 2 ? 1.5 + w.r[i] : 0, Math.sqrt((area + a * 0.5) / 3.1416)); area += a; w.rank[i] = k; // 大型不貼著召喚師站，免得把玩家蓋住
     const ang = k * 2.399963; w.slotx[i] = Math.cos(ang) * rad; w.slotz[i] = Math.sin(ang) * rad;
   }
 }

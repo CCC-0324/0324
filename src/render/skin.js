@@ -4,7 +4,7 @@ import { mat } from './glsl.js';
 import { staticAttrs } from './assets.js';
 import { FRAG } from './units.js';
 
-const VERT = N => /* glsl */`
+export const VERT = N => /* glsl */`
 uniform vec4 uBone[${N * 3}]; uniform vec4 uFx; uniform vec4 uEm; uniform mat4 viewMatrix,projectionMatrix;
 in vec3 position,normal; in vec2 uv; in vec4 aCol,aMisc,aJ,aW; out vec2 vUv; out vec4 vCol; out vec3 vN,vW; out vec4 vM; out vec4 vX; out vec3 vE;
 void main(){

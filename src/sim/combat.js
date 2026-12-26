@@ -118,6 +118,18 @@ function reslot(w) {
   }
 }
 
+// 過關的行列：左右各三路，召喚師提燈走在中間；同族同階排在一起，左右對稱，像一條夜行的隊伍。大的走最外側
+function march(w) {
+  let n = 0, m = 0;
+  for (let i = 0; i < MA; i++) if (w.alive[i]) { key[i] = (w.tier[i] > 2 ? 0 : 1e4) + ((w.kind[i] * 2 + 3) % 5) * 1000 + w.tier[i] * 200 + (w.z[i] - w.sz); let k = n++; while (k > 0 && key[order[k - 1]] > key[i]) { order[k] = order[k - 1]; k--; } order[k] = i; if (w.tier[i] > 2) m++; }
+  const s = n - m, rows = Math.ceil(s / 6), gap = 1.12, top = -(rows - 1) * gap * 0.5, big = Math.ceil(m / 2);
+  for (let k = 0; k < n; k++) {
+    const i = order[k]; w.rank[i] = k;
+    if (k < m) { const r = k >> 1; w.slotx[i] = (k & 1 ? 1 : -1) * 5.3; w.slotz[i] = big > 1 ? top + (rows - 1) * gap * (r + 0.5) / big : 0; }
+    else { const q = k - m, f = q % 6; w.slotx[i] = (f & 1 ? 1 : -1) * (2.0 + (f >> 1) * 1.0); w.slotz[i] = top + ((q / 6) | 0) * gap; }
+  }
+}
+
 // 衝鋒的箭頭隊形：大的在尖端，往後一排比一排寬，召喚師四周留一個身位；(ux, uz) 是衝鋒方向
 const WT = 1.42, WC = 0.86; // 尖端與最寬處，以軍團半徑為單位
 function wedge(w, ux, uz) {
@@ -144,7 +156,7 @@ export function stepAllies(w) {
   const lead = mv ? (fwd ? 0.9 : rush ? 3.4 : 1.7) : 0, comp = tight ? 0.9 : 1.06;
   const ccx = w.sx + w.mdx * lead, ccz = w.sz + w.mdz * lead;
   const leash = w.armyR + (fwd ? 4.5 : rush ? 9 : tight ? 2.8 : 5.0);
-  if (fwd ? w.stepN % 6 === 1 || w.chargeT > CHARGE_T - DT * 1.5 : w.stepN % 15 === 1) fwd ? wedge(w, ux, uz) : reslot(w);
+  if (fwd ? w.stepN % 6 === 1 || w.chargeT > CHARGE_T - DT * 1.5 : w.stepN % 15 === 1) fwd ? wedge(w, ux, uz) : w.phase === PH.CLEAR ? march(w) : reslot(w);
   const ph = w.stepN % 6;
   for (let i = 0; i < MA; i++) {
     if (!w.alive[i]) continue;
@@ -201,7 +213,7 @@ export function stepAllies(w) {
     }
     const m = Math.hypot(gx, gz); if (m > 1) { gx /= m; gz /= m; }
     // 跟上召喚師：領頭方向給一點前饋，停下時立刻收
-    let vx = gx * sp, vz = gz * sp; if ((j < 0 || fwd) && mv) { const q = fwd && w.chargeT > CHARGE_T - 0.9 ? 1.5 : 0.55; /* 起衝的 0.9 秒內全速歸位：箭頭一開始就成形，不是衝完才排好 */ vx = vx * q + w.svx * 0.85; vz = vz * q + w.svz * 0.85; }
+    let vx = gx * sp, vz = gz * sp; if ((j < 0 || fwd) && mv) { const q = w.phase === PH.CLEAR ? 1.25 : fwd && w.chargeT > CHARGE_T - 0.9 ? 1.5 : 0.55; /* 起衝的 0.9 秒內全速歸位：箭頭一開始就成形，不是衝完才排好 */ vx = vx * q + w.svx * 0.85; vz = vz * q + w.svz * 0.85; }
     integrate(w, i, vx, vz, f === F.LION ? 0.2 : 0.28);
     const v = Math.hypot(w.vx[i], w.vz[i]);
     if (v > 0.5) { w.yaw[i] = turn(w.yaw[i], Math.atan2(w.vx[i], w.vz[i]), 0.25); w.setClip(i, C.WALK); }

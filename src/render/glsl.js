@@ -39,7 +39,7 @@ float moonVis(vec3 w){ vec2 g=w.xz-uMoonDir.xz/uMoonDir.y*w.y*1.18; vec2 q=g*uMa
 #ifndef VS
 /* 換場的墨：只淹場景，軍團和燈留在墨上繼續走。形狀和 post 的墨相同；uInkW＝(量, 長寬比, 1/寬, 1/高)，回傳 (蓋住, 沾濕, 飛白) */
 vec3 inkM(){ if(uInkW.x<.001) return vec3(0.); vec2 p=gl_FragCoord.xy*uInkW.zw-vec2(.5,.52); p.x*=uInkW.y; float n=texture(tNoise,p*.34+.31).r*.50+texture(tNoise,p*.93+.7).g*.28+texture(tNoise,p*2.7).b*.14+texture(tNoise,p*7.1).r*.08; float R=.5*length(vec2(uInkW.y,1.)), th=(1.-length(p)/R)*.80+smoothstep(.22,.78,n)*.30, u=uInkW.x*1.18; vec2 g=mat2(.80,.60,-.60,.80)*p; float gr=texture(tNoise,g*vec2(.42,5.2)+.17).g*.62+texture(tNoise,g*vec2(1.3,13.)).b*.38, k=smoothstep(th-.012+gr*.075,th+.030+gr*.075,u); return vec3(k,smoothstep(th-.20,th+.02,u),smoothstep(.60,.72,gr)*(smoothstep(th+.16,th+.04,u)*.9+.10)*k); }
-vec3 inkMix(vec3 c, vec3 w){ vec3 m=inkM()*gInk; c=mix(c,vec3(dot(c,vec3(.3,.6,.1)))*vec3(.30,.31,.34),m.y*.72); return mix(c,vec3(.0062,.0054,.0048)*(.8+.4*noi(w.xz*.3).r)+vec3(.016,.017,.019)*m.z+light(w.xz)*(.045+.05*noi(w.xz*vec2(.21,.9)).g),m.x); }
+vec3 inkMix(vec3 c, vec3 w){ vec3 m=inkM()*gInk; c=mix(c,vec3(dot(c,vec3(.3,.6,.1)))*vec3(.30,.31,.34),m.y*.72); return mix(c,vec3(.0062,.0054,.0048)*(.8+.4*noi(w.xz*.3).r)+vec3(.016,.017,.019)*m.z+light(w.xz)*(.17+.13*noi(w.xz*.37).g)*(.72+.42*noi(w.xz*1.7).r),m.x); }
 #else
 vec3 inkMix(vec3 c, vec3 w){ return c; }
 #endif

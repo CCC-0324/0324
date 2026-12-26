@@ -16,6 +16,10 @@ def rag(c, hem=None, seed=0, z0=.05, z1=.35, pat=None, patc=(.55, .05, .08)):
     c = np.array(c)
     def q(P, N, ao, cav, t): n = noise(P, 5, 3, seed); f = noise(P, 11, 3, seed + 4, (1, 1, .22)); k = ss(z1, z0, P[:, 2]); a = c[None] * (.6 + .75 * n + .35 * (f - .5))[:, None] * (.5 + .5 * ao)[:, None]; a = a * (1 - .5 * ss(-.05, -.6, cav))[:, None] + (c * .8 + .01)[None] * ss(.12, .7, cav)[:, None]; g = k * ss(.46, .62, f) * .9; p = np.zeros(len(P)) if pat is None else pat(P); a = a * (1 - p)[:, None] + np.array([patc]) * p[:, None]; return dict(rgb=a, glow=cl(np.maximum(g, p * .22)), gloss=.12, h=.006 * (f - .5))
     q.reg = 'cloth'; return q
+def mino(seed=0):
+    """蓑衣：幾乎全黑的墨，直向草束的乾筆；摺脊留一點冷光"""
+    def q(P, N, ao, cav, t): a = np.arctan2(P[:, 1] - .035, P[:, 0]); f = noise(np.stack([np.cos(a) * 3.2, np.sin(a) * 3.2, P[:, 2] * .55], 1), 5, 2, seed); k = ss(.60, .76, f); c = np.array([[.026, .019, .026]]) * (.55 + .6 * ao)[:, None] + np.array([[.075, .070, .085]]) * (k * .55 + ss(.2, .8, cav) * .5)[:, None]; return dict(rgb=c, glow=0., gloss=.10, h=.010 * (f - .5))
+    q.reg = 'cloth'; return q
 def scroll(seed=0):
     def q(P, N, ao, cav, t): n = noise(P, 9, 3, seed); a = np.array([[.29, .23, .21]]) * (.6 + .7 * n)[:, None] * (.5 + .5 * ao)[:, None]; b = ss(.10, .06, np.abs(t - .5)); a = a * (1 - b)[:, None] + np.array([[.36, .035, .06]]) * b[:, None]; e = ss(.04, .0, np.minimum(t, 1 - t)); a = a * (1 - .5 * e)[:, None]; return dict(rgb=a, glow=.0, gloss=.2, h=.004 * n)
     q.reg = 'talisman2'; return q
@@ -39,17 +43,24 @@ def claws(s, h, d, L, w, bone, n=3, mat='bark', sp=.55):
 @model('grunt')
 def grunt():
     s = Sculpt(51, .0095); s.mats = dict(bark=bk((.040, .028, .034), .40, 2), joint=M.flat((.115, .068, .060), .35, var=.5), core=M.glowm((.8, .1, .05), 1., reg='flame'), dark=M.flat((.012, .008, .012), .3), eye=M.glowm((1, .6, .5), 1.), oni=oni(7), horn=horn(3), fang=M.flat((.62, .58, .50), .4), hair=M.fur((.21, .020, .028), (.030, .007, .011), seed=5, st=(1, .3, 1), gloss=.18))
-    b = dict(mat='bark'); s.curve([(0, .02, .54), (.03, .05, .70), (-.02, .03, .88), (0, -.02, 1.06)], [.105, .100, .180, .100], k=.03, bone='torso', **b); s.ell((0, .02, .58), (.130, .110, .090), k=.04, bone='hip', **b)
-    s.ell((-.005, -.13, .905), (.080, .080, .085), op='s', k=.02, mat='core')
+    # 破墨蓑：從肩一路蓋到小腿，手腳之間不透地面。俯視時一隻就是一滴實心的墨加一張紅臉
+    s.mats['mino'] = mino(4); b = dict(mat='bark'); bb = lambda P: {'hip': 1 - ss(.45, .80, P[:, 2]), 'torso': ss(.45, .80, P[:, 2])}; fl = lambda P, t: .55 * ss(.75, .05, P[:, 2])
+    s.rev([(.20, .20), (.305, .23), (.300, .40), (.262, .66), (.245, .88), (.190, 1.02), (.090, 1.12)], (0, .035, 0), r=.012, k=.03, mat='mino', bone=bb, flut=fl, disp=folds(9, .030, .10, .95, .4))
+    for q in range(7):   # 下襬的草尖，長短不一
+        a = q * TAU / 7 + .2; d = np.array([C_(a), S_(a), 0]); L = (.17, .10, .20, .12, .18, .09, .20, .13, .15)[q]; s.curve([d * .275 + [0, .035, .33], d * .315 + [0, .035, .24], d * (.335 + .1 * L) + [0, .035, .24 - L]], [.075, .070, .006], .45, up=(C_(a), S_(a), 0), k=.02, mat='mino', bone='hip', flut=lambda P, t: .55 + .45 * t)
     # 頭：一張大鬼面占滿正面，額上兩支長短角
-    s.ell((.0, .03, 1.285), (.200, .180, .190), k=.03, mat='hair', bone='head'); s.curve([(0, .10, 1.42), (0, .20, 1.50), (.02, .30, 1.42)], [.070, .060, .006], k=.04, mat='hair', bone='head'); s.ell((0, .125, 1.445), (.055, .050, .040), k=.008, mat='oni', bone='head'); f = dict(mat='oni', bone='head'); s.ell((0, -.085, 1.265), (.190, .120, .200), R=rot(-8, 0, 0), k=.012, **f); s.ell((0, -.150, 1.165), (.130, .090, .085), k=.03, **f); s.ell((0, -.225, 1.235), (.045, .045, .040), k=.025, **f)
+    s.ell((.0, .03, 1.285), (.200, .180, .190), k=.03, mat='hair', bone='head'); f = dict(mat='oni', bone='head'); s.ell((0, -.085, 1.265), (.190, .120, .200), R=rot(-8, 0, 0), k=.012, **f); s.ell((0, -.150, 1.165), (.130, .090, .085), k=.03, **f); s.ell((0, -.225, 1.235), (.045, .045, .040), k=.025, **f)
     for sx in (-1, 1): s.curve([(sx * .020, -.205, 1.300), (sx * .10, -.205, 1.345), (sx * .185, -.120, 1.400)], [.030, .038, .016], k=.015, **f); s.ell((sx * .115, -.165, 1.185), (.050, .040, .038), k=.025, **f)
-    s.box((.0, -.225, 1.135), (.19, .13, .046), R=rot(0, -5, 0), op='s', r=.010, k=.010, mat='core'); eye(s, (-.080, -.185, 1.275), (.044, .034, .030), R=rot(0, -16, 0)); eye(s, (.080, -.185, 1.275), (.044, .034, .030), R=rot(0, 16, 0))
+    s.box((.0, -.225, 1.135), (.19, .13, .046), R=rot(0, -5, 0), op='s', r=.010, k=.010, mat='core'); eye(s, (-.080, -.185, 1.275), (.050, .038, .036), R=rot(0, -16, 0)); eye(s, (.080, -.185, 1.275), (.050, .038, .036), R=rot(0, 16, 0))
     for x, z, L in ((-.062, 1.115, .062), (.062, 1.115, .062)): s.curve([(x, -.225, z), (x, -.240, z + L)], [.020, .003], k=.004, mat='fang', bone='head', smooth=False)
-    for p, w in (([(.095, -.06, 1.40), (.175, -.06, 1.52), (.190, -.02, 1.70)], .054), ([(-.095, -.06, 1.40), (-.165, -.05, 1.50), (-.200, .0, 1.62)], .050)): s.curve(p, [w, w * .72, w * .06], k=.012, mat='horn', bone='head')
+    # 兩支牛角，往外彎再往上收。左右用不同部位編號，著色器才能做出獨角與無角的體型
+    s.mats['hornL'] = horn(4); s.mats['hornL'].reg = 'tile'
+    for sx, mt in ((1, 'horn'), (-1, 'hornL')): s.curve([(sx * .10, -.02, 1.40), (sx * .215, -.03, 1.47), (sx * .235, -.05, 1.70)], [.066, .054, .004], k=.012, mat=mt, bone='head')
     for sx, bn, L in ((-1, 'armL', .92), (1, 'armR', 1.12)):
-        e = (sx * .295, .0, .84); h = (sx * .28, -.12, .84 - .24 * L); s.ell((sx * .175, 0, 1.02), (.075, .072, .070), k=.012, mat='joint', bone=bn); s.curve([(sx * .175, 0, 1.02), e], [.062, .052], k=.01, bone=bn, smooth=False, **b); s.ell(e, (.062,) * 3, k=.006, mat='joint', bone=bn); s.curve([e, h], [.050, .072], k=.01, bone=bn, smooth=False, **b); s.ell(h, (.074, .074, .078), k=.02, bone=bn, **b); claws(s, h, (sx * .1, -.55, -.75), .23, .036, bn, mat='horn')
-    legs2(s, .064, .58, .10, .05); return s
+        e = (sx * .295, .0, .84); h = (sx * .28, -.12, .84 - .24 * L); s.curve([(sx * .175, 0, 1.02), e], [.062, .052], k=.01, bone=bn, smooth=False, **b); s.curve([e, h], [.056, .078], k=.03, bone=bn, smooth=False, **b); s.ell(h, (.074, .074, .078), k=.02, bone=bn, **b); claws(s, h, (sx * .1, -.55, -.75), .23, .036, bn, mat='horn')
+    
+    for sx, bn in ((-1, 'legL'), (1, 'legR')): s.curve([(sx * .12, .0, .36), (sx * .135, .01, .07)], [.068, .062], k=.02, bone=bn, smooth=False, **b); s.curve([(sx * .135, .03, .055), (sx * .15, -.08, .045), (sx * .165, -.19, .015)], [.075, .078, .018], .7, k=.02, bone=bn, **b)
+    return s
 
 @model('shield')
 def shield():

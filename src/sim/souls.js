@@ -1,5 +1,5 @@
 // 魂、轉化、合成、死亡
-import { DT, MA, BOSS, MC, MM, S, C, E, PH, T, CONV_T, MERGE_T, SUP_T } from './const.js';
+import { DT, MA, BOSS, MC, MM, MZ, S, C, E, PH, T, CONV_T, MERGE_T, SUP_T } from './const.js';
 import units from '../../data/units.json';
 import { zone } from './shots.js';
 import enemies from '../../data/enemies.json';
@@ -48,6 +48,7 @@ export function fuse(w, a, b, c, t, fam) {
   w.mX[s] = (w.x[a] + w.x[b] + w.x[c]) / 3; w.mZ[s] = (w.z[a] + w.z[b] + w.z[c]) / 3;
   if (t === 3) { const dx = w.mX[s] - w.sx, dz = w.mZ[s] - w.sz, d = Math.hypot(dx, dz) || 1, m = 3.6 + 2.4 * Math.max(0, dz / d); if (d < m) { w.mX[s] = w.sx + dx / d * m; w.mZ[s] = w.sz + dz / d * m; } if (dz > 0 && Math.abs(w.mX[s] - w.sx) < 2.6) w.mX[s] = w.sx + (dx < 0 ? -2.6 : 2.6); /* 站在正前方時往旁邊讓，狐尾才不擋主角 */ w.supT = SUP_T; w.supX = w.mX[s]; w.supZ = w.mZ[s]; } // 4 階體型大，登場離召喚師遠一點才不會蓋住主角
   for (const i of [a, b, c]) { w.state[i] = S.MERGE; w.stT[i] = 0; w.y[i] = 0; }
+  if (t === 3) { w.husT = 2.4; w.husX = w.mX[s]; w.husZ = w.mZ[s]; for (let k = 0; k < MZ; k++) if (w.zAlive[k] && w.zSrc[k] >= 0 && w.zSrc[k] !== BOSS && Math.hypot(w.zX[k] - w.husX, w.zZ[k] - w.husZ) < 5 + w.zR[k]) w.zAlive[k] = 0; } // 4 階登場：附近小怪的招被墨陣壓掉
   w.emit(T.MERGE, w.mX[s], w.mZ[s], t + 1, fam, s, 0); w.merges++;
   return true;
 }
@@ -90,7 +91,7 @@ export function stepSouls(w) {
   }
   for (let m = 0; m < MM; m++) {
     if (!w.mAlive[m]) continue; w.mT[m] += DT; const u = Math.min(1, w.mT[m] / MERGE_T);
-    for (let n = 0; n < 3; n++) { const i = n === 0 ? w.mA[m] : n === 1 ? w.mB[m] : w.mC[m]; w.x[i] += (w.mX[m] - w.x[i]) * 0.13; w.z[i] += (w.mZ[m] - w.z[i]) * 0.13; w.y[i] = u * 0.8; }
+    for (let n = 0; n < 3; n++) { const i = n === 0 ? w.mA[m] : n === 1 ? w.mB[m] : w.mC[m], R = [0, 0, 1.1, 1.7, 2.9][w.mTier[m]] * (1 - u * u * u), a = 0.35 + n * 2.094 + u * u * 1.2, tx = w.mX[m] + Math.sin(a) * R, tz = w.mZ[m] + Math.cos(a) * R; /* 三隻各站一方、面向圓心，最後一刻才絞進去：看得出是三合一 */ w.x[i] += (tx - w.x[i]) * 0.24; w.z[i] += (tz - w.z[i]) * 0.24; w.yaw[i] = Math.atan2(w.mX[m] - w.x[i], w.mZ[m] - w.z[i]); w.y[i] = u * u * 0.8; }
     if (w.mTier[m] === 4) for (let k = MA; k < BOSS; k++) if (w.alive[k]) { const dx = w.x[k] - w.mX[m], dz = w.z[k] - w.mZ[m], d = Math.hypot(dx, dz); if (d < 6 && d > 0.2) { const v = 40 * DT * (1 - d / 7); w.kx[k] += dx / d * v; w.kz[k] += dz / d * v; } } // 陣一展開就把敵人往外推，圈裡留白
     if (u >= 1) {
       w.mAlive[m] = 0; for (let n = 0; n < 3; n++) { const i = n === 0 ? w.mA[m] : n === 1 ? w.mB[m] : w.mC[m]; w.alive[i] = 0; w.gen[i]++; w.nA--; }

@@ -43,6 +43,7 @@ export function stepProjectiles(w) {
 
 // type: 0 術士符陣 1 Boss 砸地 2 自爆 3 直線衝撞 4 吸入扇形 5 根刺
 export function zone(w, type, x, z, r, dur, dmg, src, yaw = 0, len = 0) {
+  if (w.husT > 0 && src >= 0 && src !== BOSS && Math.hypot(x - w.husX, z - w.husZ) < 5 + r) return -1; // 4 階登場的陣裡，小怪放不出招
   for (let i = 0; i < MZ; i++) if (!w.zAlive[i]) {
     w.zAlive[i] = 1; w.zType[i] = type; w.zX[i] = x; w.zZ[i] = z; w.zR[i] = r; w.zT[i] = 0; w.zDur[i] = dur; w.zDmg[i] = dmg; w.zSrc[i] = src; w.zGen[i] = src >= 0 ? w.gen[src] : 0; w.zYaw[i] = yaw; w.zLen[i] = len;
     w.emit(T.WARN, x, z, r, dur, type, i); return i;
@@ -51,6 +52,7 @@ export function zone(w, type, x, z, r, dur, dmg, src, yaw = 0, len = 0) {
 }
 
 export function stepZones(w) {
+  if (w.husT > 0) w.husT -= DT;
   for (let i = 0; i < MZ; i++) {
     if (!w.zAlive[i]) continue;
     w.zT[i] += DT; const s = w.zSrc[i], ty = w.zType[i], ok = s < 0 || (w.alive[s] && w.gen[s] === w.zGen[i]);

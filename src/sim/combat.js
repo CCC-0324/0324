@@ -144,7 +144,7 @@ export function stepAllies(w) {
       else j = nearest(w, w.x[i], w.z[i], fd.aggro + sz, 0, w.sx, w.sz, leash + (f === F.FOX || f === F.CROW ? 3 : 0));
       w.target[i] = j; if (j >= 0) w.tgen[i] = w.gen[j];
     }
-    if (t < 4 && !charmed && st !== S.DIVE && f !== F.CROW) { const dx = w.x[i] - w.sx, dz = w.z[i] - w.sz, d = Math.hypot(dx, dz) || 1, g = 1.5 + 0.75 * Math.max(0, dz / d) + sz + (w.tier[i] > 2 && w.kind[i] === F.FOX ? 0.9 : 0) - d; if (g > 0) { const q = Math.min(g, 0.09); w.x[i] += dx / d * q; w.z[i] += dz / d * q; } } // 不貼到召喚師身上
+    if (t < 4 && !charmed && st !== S.DIVE && f !== F.CROW) { const dx = w.x[i] - w.sx, dz = w.z[i] - w.sz, d = Math.hypot(dx, dz) || 1, g = 1.7 + 0.75 * Math.max(0, dz / d) + sz + (w.tier[i] > 2 && w.kind[i] === F.FOX ? 0.9 : 0) - d; if (g > 0) { const q = Math.min(g, 0.09); w.x[i] += dx / d * q; w.z[i] += dz / d * q; } } // 不貼到召喚師身上
     let j = w.target[i]; if (j >= 0 && (!w.alive[j] || w.gen[j] !== w.tgen[i] || w.state[j] === S.GONE)) j = w.target[i] = -1;
 
     if (st === S.DIVE) { // 夜鴉俯衝：0.42 秒穿過目標
@@ -319,7 +319,7 @@ export function separate(w) {
           const j = items[q]; if (!solid(w, j)) continue;
           const same = (i < MA) === (j < MA); if (hy && !same) continue;
           const fi = w.y[i] > 0.8, fj = w.y[j] > 0.8; if (fi !== fj) continue;
-          let dx = w.x[j] - w.x[i], dz = w.z[j] - w.z[i]; const R = (w.r[i] + w.r[j]) * (same ? (i >= MA && j < BOSS ? 1.28 : w.tier[i] > 3 && w.tier[j] > 3 && j < MA ? 1.35 : 0.94) : 0.9), d2 = dx * dx + dz * dz;
+          let dx = w.x[j] - w.x[i], dz = w.z[j] - w.z[i]; const R = (w.r[i] + w.r[j]) * (same ? (i >= MA && j < BOSS ? 1.40 : w.tier[i] > 3 && w.tier[j] > 3 && j < MA ? 1.35 : 0.94) : 0.9), d2 = dx * dx + dz * dz;
           if (d2 >= R * R) continue;
           let d = Math.sqrt(d2); if (d < 1e-3) { dx = 0.01 * (i & 1 ? 1 : -1); dz = 0.01; d = 0.0141; }
           const mi = w.r[i] ** 3 * (i < MA && w.kind[i] === F.LION ? 2.5 : 1), mj = w.r[j] ** 3 * (j < MA && w.kind[j] === F.LION ? 2.5 : 1);

@@ -81,7 +81,7 @@ export class Director {
   ram(w, c, d) {
     const A = w.armyR, sg = this.rgS = -(this.rgS || 1); let bi = -1, bv = 1e9; for (let i = MA; i < BOSS; i++) if (w.alive[i]) { const x = w.x[i] - w.sx, z = w.z[i] - w.sz, f = x * c + z * d, l = (x * -d + z * c) * sg; if (f < A * 0.25 || f > A + 3.2 || l < -0.8 || l > A * 0.8) continue; const v = f + Math.abs(l) * 0.4; if (v < bv) { bv = v; bi = i; } } if (bi < 0) return;
     this.rgT = w.time + 0.36; const R = this.R, p = R.part, dc = R.decal, rb = R.ribbon, a = w.x[bi], b = w.z[bi], yw = Math.atan2(c, d) - 1.57, first = !this.rgN; this.rgN = 1; const K = first ? 1.25 : 1; R.units.ram(a, b, w.time, first ? 3.4 : 2.7); R.wake.h = first ? 1 : 0.65;
-    if (first) { this.slow = Math.max(this.slow, 0.18); this.slowK = 0.22; R.cam.punch(-0.05); } R.cam.shake(first ? 0.32 : 0.16); R.cam.push(c * 0.14, d * 0.14); this.flash(a, b, 6, PAL.frost, 0.9, 0.22); /* 撞擊的光只輕輕掃過地面：再亮，旁邊的石燈籠會整座變白 */
+    if (first) { this.slow = Math.max(this.slow, 0.18); this.slowK = 0.22; R.cam.punch(-0.05); } R.cam.shake(first ? 0.32 : 0.16); R.cam.push(c * 0.14, d * 0.14); this.flash(a, b, 7, PAL.frost, 1.5, 0.22);
     const cam = G.uCam.value, fw = (x, y, z) => [x + (cam.x - x) * 0.17, y + (cam.y - y) * 0.17, z + (cam.z - z) * 0.17]; /* 沿視線往鏡頭移：畫面位置不變，但不會被前排單位擋住 */
     // 撞擊：白墨從撞點往兩側爆開，像船頭劈開的浪（原本是一把立著的白刀，擋住前線又看不出撞到什麼）
     { const P = (l, f, y) => fw(a - d * l + c * f, y, b + c * l + d * f), L = 6.8 * K; rb.put(...P(-L, -1.6, 0.4), ...P(-L * 0.42, 2.9, 1.0), ...P(L * 0.42, 2.9, 1.0), ...P(L, -1.6, 0.4), 0.38, 0.80 * K, 0.9, PAL.frost, 1.4, 0, 0, 3, 0); } // 一筆平滑的弧，從撞點往兩端掃開，兩頭收尖撕散

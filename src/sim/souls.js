@@ -41,6 +41,15 @@ export function killEnemy(w, i, dx, dz) {
 }
 function tierCount(w, t) { let n = 0; for (let i = 0; i < MA; i++) if (w.alive[i] && w.tier[i] === t && w.state[i] !== S.MERGE) n++; for (let m = 0; m < MM; m++) if (w.mAlive[m] && w.mTier[m] === t) n++; return n; }
 const cand = new Int16Array(MA);
+// 三隻同族同階開始合成
+export function fuse(w, a, b, c, t, fam) {
+  let s = -1; for (let m = 0; m < MM; m++) if (!w.mAlive[m]) { s = m; break; } if (s < 0) return false;
+  w.mAlive[s] = 1; w.mTier[s] = t + 1; w.mFam[s] = fam; w.mA[s] = a; w.mB[s] = b; w.mC[s] = c; w.mT[s] = 0;
+  w.mX[s] = (w.x[a] + w.x[b] + w.x[c]) / 3; w.mZ[s] = (w.z[a] + w.z[b] + w.z[c]) / 3;
+  for (const i of [a, b, c]) { w.state[i] = S.MERGE; w.stT[i] = 0; w.y[i] = 0; }
+  w.emit(T.MERGE, w.mX[s], w.mZ[s], t + 1, fam, s, 0); w.merges++;
+  return true;
+}
 function tryMerge(w) {
   for (let t = 1; t <= 3; t++) {
     if (tierCount(w, t + 1) >= Q[t]) continue;
@@ -51,12 +60,7 @@ function tryMerge(w) {
     let a = -1, bd = 1e9; for (let i = 0; i < MA; i++) if (w.alive[i] && w.tier[i] === t && w.kind[i] === best && free(w, i)) { const d = (w.x[i] - w.sx) ** 2 + (w.z[i] - w.sz) ** 2; if (d < bd) { bd = d; a = i; } }
     let b = -1, c = -1; for (let k = 0; k < 2; k++) { let m = -1; bd = 1e9; for (let i = 0; i < MA; i++) if (i !== a && i !== b && w.alive[i] && w.tier[i] === t && w.kind[i] === best && free(w, i)) { const d = (w.x[i] - w.x[a]) ** 2 + (w.z[i] - w.z[a]) ** 2; if (d < bd) { bd = d; m = i; } } if (k === 0) b = m; else c = m; }
     if (c < 0) continue;
-    let s = -1; for (let m = 0; m < MM; m++) if (!w.mAlive[m]) { s = m; break; } if (s < 0) return false;
-    w.mAlive[s] = 1; w.mTier[s] = t + 1; w.mFam[s] = best; w.mA[s] = a; w.mB[s] = b; w.mC[s] = c; w.mT[s] = 0;
-    w.mX[s] = (w.x[a] + w.x[b] + w.x[c]) / 3; w.mZ[s] = (w.z[a] + w.z[b] + w.z[c]) / 3;
-    for (const i of [a, b, c]) { w.state[i] = S.MERGE; w.stT[i] = 0; w.y[i] = 0; }
-    w.emit(T.MERGE, w.mX[s], w.mZ[s], t + 1, best, s, 0); w.merges++;
-    return true;
+    return fuse(w, a, b, c, t, best);
   }
   return false;
 }

@@ -8,7 +8,7 @@ import { hyFront } from '../sim/commands.js';
 const HA = [0, 0, 0, 0], HB = [0, 0, 0, 0];
 
 const STRIDE = 28, SMALL = ['lantern_s', 'fox_s', 'lion_s', 'crow_s', 'bell_s'], LARGE = ['lantern_l', 'fox_l', 'lion_l', 'crow_l', 'bell_l'], FOES = ['grunt', 'shield', 'caster', 'assassin', 'bomber', 'exorcist'];
-export const FOE_SCALE = [1.06, 1.42, 1.16, 1.18, 1.25, 1.28];
+export const FACE = [0.98, 0.86, 1.42, 0.55, 0.92, 1.22], FOE_SCALE = [1.06, 1.42, 1.16, 1.18, 1.25, 1.28];
 export const SHADE = /* glsl */`
 // 由圖集高度導出的凹凸：沿螢幕軸各多取一點，避免 2×2 區塊
 vec3 bump(vec3 N,vec3 W,vec2 uv,float h0,float k){ vec2 ux=dFdx(uv),uy=dFdy(uv); float hx=texture(tAtlas,uv+ux).b-h0,hy=texture(tAtlas,uv+uy).b-h0; vec3 dx=dFdx(W),dy=dFdy(W),r1=cross(dy,N),r2=cross(N,dx); float det=dot(dx,r1); vec3 g=sign(det)*(hx*r1+hy*r2); return normalize(abs(det)*N-g*k); }
@@ -27,10 +27,11 @@ vec3 shade(vec3 alb, vec3 atl, vec3 N, vec3 W, vec3 V, float ao, float glow, vec
 }
 `;
 const VERT = /* glsl */`
-uniform sampler2D tPos,tNor; in vec2 uv; in vec4 aCol,aMisc; in vec4 iA,iB,iC,iD,iE,iF,iG; uniform mat4 viewMatrix,projectionMatrix;
+uniform highp usampler2D tPos; uniform vec3 uPMin,uPSize; in vec2 uv; in vec4 aCol,aMisc; in vec4 iA,iB,iC,iD,iE,iF,iG; uniform mat4 viewMatrix,projectionMatrix;
 out vec2 vUv; out vec4 vCol; out vec3 vN,vW; out vec4 vM; out vec4 vX; out vec3 vE;
+void fetchV(ivec2 a,out vec3 p,out vec3 n){ uvec4 q=texelFetch(tPos,a,0); p=uPMin+uPSize*(vec3(q.xyz)/65535.); vec2 o=vec2(float(q.w>>8),float(q.w&255u))/127.-1.; n=vec3(o.x,1.-abs(o.x)-abs(o.y),o.y); if(n.y<0.) n.xz=(1.-abs(n.zx))*vec2(n.x<0.?-1.:1.,n.z<0.?-1.:1.); n=normalize(n); }
 void clip(vec4 c,out vec3 p,out vec3 n){ int v=gl_VertexID; float cnt=c.y, dur=abs(c.z), t=(uSim-c.w)/dur; float f; int a,b; if(c.z>0.){ f=fract(t)*cnt; a=int(f); b=(a+1)%int(cnt); } else { f=clamp(t,0.,1.)*(cnt-1.); a=int(f); b=min(a+1,int(cnt)-1); } float k=fract(f); int r=int(c.x);
-  p=mix(texelFetch(tPos,ivec2(v,r+a),0).xyz,texelFetch(tPos,ivec2(v,r+b),0).xyz,k); n=mix(texelFetch(tNor,ivec2(v,r+a),0).xyz,texelFetch(tNor,ivec2(v,r+b),0).xyz,k)*2.-1.; }
+  vec3 p1,n1; fetchV(ivec2(v,r+a),p,n); fetchV(ivec2(v,r+b),p1,n1); p=mix(p,p1,k); n=mix(n,n1,k); }
 void main(){
   vec3 p,n; clip(iC,p,n); float bl=sat((uSim-iD.w)/.09); if(bl<1.&&iD.y>0.){ vec3 q,m; clip(vec4(iD.xyz,iD.w-iG.w),q,m); p=mix(q,p,bl); n=mix(m,n,bl); }
   float seed=iE.w, fl=aMisc.y; float T=uT*2.2+seed*40.;                                          // 尾、符紙、流蘇各自飄動
@@ -55,7 +56,8 @@ void main(){
   if(uFoe<.5&&gw>.12){ float fk=.86+.14*sin(uT*7.3+vX.w*9.+vW.x*3.1)*sin(uT*4.1+vW.z*2.7); if(reg<.5){ float hot=pow(nv,1.4)*smoothstep(.10,.62,gw)*(.60+.95*at.g)*fk*1.55; c=c*(.10+.16*nv)+vE*(.045+.10*nv*gw)+vE*hot*.78*(1.+vX.w)+vec3(1.,1.,.93)*smoothstep(.45,1.05,hot)*.55; } else if(reg==2.||reg==14.){ c+=vE*(.05+1.5*at.g*at.g*gw)*fk*(1.+vX.w); } else if(reg==6.){ float hot=pow(nv,1.7)*(.45+.75*at.r)*fk; c=c*.30+vE*vE*(.16+.30*nv)*(1.+vX.w)+mix(vE,vec3(1.,.99,.96),smoothstep(.45,1.05,hot))*hot*.72*(1.+vX.w); } }
 #endif
   if(uFoe>.5) c*=mix(.42,1.18,smoothstep(.05,1.25,vW.y)); /* 敵人：頭亮腳暗 */ else c*=mix(.58,1.,smoothstep(.8,2.6,length(vW.xz-uLamp.xz))); /* 貼近召喚師的靈體壓暗，讓出主角 */ c=mix(c+(c*1.5+vE*.30*pow(1.-nv,2.5)+vec3(.42,.38,.36)*pow(1.-nv,2.5))*vX.z,vec3(1.,.97,.95)*1.05,vX.z*vX.z*vX.z*.16);                                                            // 命中白閃
-  float burn=max(vX.x,smoothstep(.10,.0,vX.y)); c=mix(c,vE*2.6+.35,burn*step(vX.y,2.));
+  c=mix(c,vE*.9+vec3(1.),smoothstep(1.,2.,vX.z)); /* 閃光值超過 1 變成整隻發白的剪影 */
+  float bn=.05+.16*noi(vW.xz*.9+vW.y*.7).r, burn=max(vX.x,smoothstep(bn,bn*.35,vX.y)); if(vX.y<2.){ if(uFoe>.5) c=mix(c,vec3(.012,.008,.010)+vec3(1.,.30,.05)*smoothstep(bn*2.6,bn,vX.y)*.8,smoothstep(bn*6.,bn*1.6,vX.y)); c=mix(c,uFoe>.5?vec3(2.6,1.7,.8):vE*1.6+vec3(1.1,.8,.4),burn); } /* 線上焦黑、線邊橘紅、線心白熱 */
   c=fogMix(c,vW); o=vec4(c*uDim,1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.);
 }`;
 
@@ -63,7 +65,7 @@ class Batch {
   constructor(g, cap, foe) {
     this.g = g; this.cap = cap; this.data = new Float32Array(cap * STRIDE); this.n = 0; const geo = staticAttrs(new THREE.InstancedBufferGeometry(), g); this.ib = new THREE.InstancedInterleavedBuffer(this.data, STRIDE, 1).setUsage(THREE.DynamicDrawUsage);
     ['iA', 'iB', 'iC', 'iD', 'iE', 'iF', 'iG'].forEach((k, i) => geo.setAttribute(k, new THREE.InterleavedBufferAttribute(this.ib, 4, i * 4))); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3)); geo.instanceCount = 0;
-    this.mesh = new THREE.Mesh(geo, mat({ vertexShader: VERT, fragmentShader: FRAG, baked: !!g.tex, side: THREE.DoubleSide, uniforms: { tTex: { value: g.tex || null }, tPos: { value: g.posTex }, tNor: { value: g.norTex }, uFoe: { value: foe ? 1 : 0 } } })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 0; this.geo = geo;
+    this.mesh = new THREE.Mesh(geo, mat({ vertexShader: VERT, fragmentShader: FRAG, baked: !!g.tex, side: THREE.DoubleSide, uniforms: { tTex: { value: g.tex || null }, tPos: { value: g.posTex }, uPMin: { value: g.pMin }, uPSize: { value: g.pSize }, uFoe: { value: foe ? 1 : 0 } } })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 0; this.geo = geo;
   }
   flush(far) { lod(this.geo, this.g, far); this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0; if (this.n) { this.ib.clearUpdateRanges(); this.ib.addUpdateRange(0, this.n * STRIDE); this.ib.needsUpdate = true; } }
 }
@@ -88,10 +90,10 @@ export class Units {
       if (this.gen[i] !== w.gen[i]) { this.gen[i] = w.gen[i]; this.pc[i] = 255; this.lc[i] = w.clip[i]; this.lcT[i] = w.clipT[i]; this.sv[i] = 0; }
       else if (this.lc[i] !== w.clip[i] || this.lcT[i] !== w.clipT[i]) { this.pc[i] = this.lc[i]; this.pcT[i] = w.time - this.lcT[i]; this.lc[i] = w.clip[i]; this.lcT[i] = w.clipT[i]; }
       const v = Math.hypot(w.x[i] - w.px[i], w.z[i] - w.pz[i]) / DT, acc = v - this.sv[i]; this.sv[i] += acc * 0.10; const inert = Math.max(-0.30, Math.min(0.30, acc * 0.055)); // 起步前傾、煞車後仰
-      const ally = i < MA, k = w.kind[i], seed = w.spin[i]; let b, sc, col, glow = 0, lean = 0, top = 9, bot = -9; const ft = w.flash[i]; if (ft > this.f0[i] + 0.38 || ft < this.f0[i]) this.f0[i] = ft; let flash = 0.8 * Math.max(0, 1 - (w.time - this.f0[i]) / 0.075); // 連續挨打時最多每 0.38 秒閃一次
+      const ally = i < MA, k = w.kind[i], seed = w.spin[i]; let b, sc, col, spin = 0, glow = 0, lean = 0, top = 9, bot = -9; const ft = w.flash[i]; if (ft > this.f0[i] + 0.38 || ft < this.f0[i]) this.f0[i] = ft; let flash = 0.8 * Math.max(0, 1 - (w.time - this.f0[i]) / 0.075); // 連續挨打時最多每 0.38 秒閃一次
       if (ally) {
-        const t = w.tier[i]; b = this.b[(t > 2 ? LARGE : SMALL)[k]]; sc = w.r[i] * 2 * (t === 1 ? 1.06 : 1); col = TIERC[t - 1]; glow = t > 2 ? 0.35 : 0; if (rush) lean = 0.32; if (w.charm[i] > 0) glow = -0.45; /* 被奪走的靈體維持本色但黯淡，紫煙由 director 畫 */ if (w.lk[i] > 0 && st === S.ROOT) { col = PAL.poison; } flash *= 0.28;
-        if (st === S.RISE) { glow += 1.2 * (1 - w.stT[i] / 0.55); } if (st === S.SAC) { glow += 1.6; flash = 0.35 + 0.3 * Math.sin(w.time * 50); } if (st === S.MERGE) { sc *= 1 - w.stT[i] * 0.9; glow += 1.5; }
+        const t = w.tier[i]; b = this.b[(t > 2 ? LARGE : SMALL)[k]]; sc = w.r[i] * 2 * (t === 1 ? 1.06 : 1); col = TIERC[t - 1]; glow = t > 2 ? 0.05 : 0; if (rush) lean = 0.32; if (w.charm[i] > 0) glow = -0.45; /* 被奪走的靈體維持本色但黯淡，紫煙由 director 畫 */ if (w.lk[i] > 0 && st === S.ROOT) { col = PAL.poison; } flash *= 0.28;
+        if (st === S.RISE) { const q = w.stT[i]; glow += 1.5 * (1 - q / 0.55); flash = q < 0.07 ? 1.9 : 0; } if (st === S.SAC) { glow += 1.6; flash = 0.35 + 0.3 * Math.sin(w.time * 50); } if (st === S.MERGE) { const q = Math.min(1, w.stT[i] / 0.5); sc *= 1 - q * q * 0.75; glow += 1 + q * 2; flash = q * q * 1.9; spin = q * q * 9; lean = 0.5 * q; }
       } else {
         b = this.b[FOES[k]]; sc = FOE_SCALE[k]; col = PAL.blood; if (k === 5 || k === 2) col = k === 5 ? PAL.poison : PAL.blood;
         // 攻擊前裂縫變亮，兼作警示
@@ -103,7 +105,7 @@ export class Units {
         if (u) { const v = this.hy.pos(w, i, T - DT, HB), q = v && Math.abs(v[2] - u[2]) < 0.1 ? v : u; d[o] = q[0]; d[o + 1] = q[1]; d[o + 2] = u[2]; d[o + 3] = q[3]; d[o + 4] = u[0]; d[o + 5] = u[1]; d[o + 6] = u[2]; d[o + 7] = u[3]; }
         else { const f = k => k * k * 3.2; d[o] = d[o + 4] = w.x[i]; d[o + 1] = d[o + 5] = w.z[i]; d[o + 2] = w.pyaw[i] + T * T * 3; d[o + 6] = w.yaw[i] + T * T * 3; d[o + 3] = f(Math.max(0, T - DT)) + w.py[i]; d[o + 7] = f(T) + w.y[i]; if (T > HY_IN + HY_SWEEP * 3) { d[o + 3] = d[o + 7] = -9; } } continue;
       }
-      const o = this.put(b, i, w, seed, sc, col.r, col.g, col.b, glow, top, bot, lean, flash, w.clip[i], w.clipT[i], this.pc[i], this.pcT[i], w.clipT[i]); if (o === undefined) continue; const d = b.data; d[o + 22] += inert;
+      const o = this.put(b, i, w, seed, sc, col.r, col.g, col.b, glow, top, bot, lean, flash, w.clip[i], w.clipT[i], this.pc[i], this.pcT[i], w.clipT[i]); if (o === undefined) continue; const d = b.data; d[o + 22] += inert; if (spin) { d[o + 2] += spin; d[o + 6] += spin; }
       d[o] = w.px[i]; d[o + 1] = w.pz[i]; d[o + 2] = w.pyaw[i]; d[o + 3] = w.py[i]; d[o + 4] = w.x[i]; d[o + 5] = w.z[i]; d[o + 6] = w.yaw[i]; d[o + 7] = w.y[i];
       if (w.stage === 2 && !ally) { const e = Math.abs(w.x[i]) - 8.2, g = w.time - w.born[i]; if (e > 0 && g < 1.1) { const f = q => -2.1 * Math.max(0, 1 - q / 0.9) ** 2; d[o + 3] += f(g - DT); d[o + 7] += f(g); } } // 從橋緣的雲裡爬上來
     }
@@ -112,9 +114,13 @@ export class Units {
     // 屍體與轉化：敵人外殼由腳往上燒掉，我方由腳往上長出來
     for (let c = 0; c < MC; c++) {
       if (!w.cAlive[c]) continue; const k = w.cKind[c], b = this.b[FOES[k]], cv = w.cState[c] ? w.cConv[c] : -1; let bot = -9, sc = FOE_SCALE[k], glow = -0.75, flash = 0, col = PAL.blood; const h = b.g.h;
-      if (cv >= 0) { col = TIERC[0]; const u = Math.max(0, (cv - 0.42) / (CONV_T - 0.42)); glow = cv < 0.15 ? -0.5 : 0.4 + cv; if (u > 0) bot = u * 1.1 - 0.05; } else { const f = w.cT[c]; if (f > 5) sc *= Math.max(0.01, 1 - (f - 5)); }
-      const o = this.put(b, c, w, 0.5, sc, col.r, col.g, col.b, glow, 9, bot, 0, flash, cv >= 0.12 ? C.HIT : C.DIE, cv >= 0.12 ? w.time - cv + 0.12 - 0.0 : w.time - w.cT[c], cv >= 0.12 ? C.DIE : 255, 9, cv >= 0.12 ? w.time - cv + 0.12 : -99); if (o === undefined) continue; const d = b.data;
-      d[o] = d[o + 4] = w.cX[c]; d[o + 1] = d[o + 5] = w.cZ[c]; d[o + 2] = d[o + 6] = w.cYaw[c]; d[o + 3] = d[o + 7] = cv > 0.12 ? Math.min(0.25, (cv - 0.12) * 0.6) : 0;
+      let u = 0, line = -9, sq = 1; // 五拍：0–.08 定格發白｜–.80 火線由腳往頭燒，線下露出靈體｜–1.02 只剩鬼面、整隻縮小憋住｜1.05 破殼（RISE 事件）｜落地回彈（RISE 動作）
+      if (cv >= 0) { col = PAL.lamp; u = Math.max(0, cv - 0.10) / 0.70; glow = cv < 0.10 ? -0.6 : 0.2 + cv; flash = cv < 0.09 ? 1.8 * (1 - cv / 0.09) : 0; const hold = Math.max(0, Math.min(1, (cv - 0.80) / 0.16)); sq = 1 - 0.14 * hold; if (u > 0) { u = Math.min(1, u); line = (u * u * 0.55 + u * 0.45) * FACE[k] * sc - 0.05; bot = line / sc; } } else { const f = w.cT[c]; if (f > 5) sc *= Math.max(0.01, 1 - (f - 5)); }
+      const o = this.put(b, c, w, 0.5, sc * sq, col.r, col.g, col.b, glow, 9, bot, 0, flash, cv >= 0.12 ? C.HIT : C.DIE, cv >= 0.12 ? w.time - cv + 0.12 - 0.0 : w.time - w.cT[c], cv >= 0.12 ? C.DIE : 255, 9, cv >= 0.12 ? w.time - cv + 0.12 : -99); if (o === undefined) continue; const d = b.data;
+      d[o] = d[o + 4] = w.cX[c]; d[o + 1] = d[o + 5] = w.cZ[c]; d[o + 2] = d[o + 6] = w.cYaw[c]; const up = q => q > 0.12 ? 0.55 * (1 - (1 - Math.min(1, (q - 0.12) / 0.34)) ** 3) + 0.03 * Math.sin(q * 14) : 0, sp = q => q > 0.12 ? 0.5 * Math.sin(Math.min(1, (q - 0.12) / 0.93) * 3.14) ** 2 : 0; d[o + 3] = cv > 0 ? up(cv - DT) : 0; d[o + 7] = cv > 0 ? up(cv) : 0; d[o + 2] += cv > 0 ? sp(cv - DT) : 0; d[o + 6] += cv > 0 ? sp(cv) : 0;
+      if (u > 0) { // 燒掉的地方露出我方靈體
+        const f = w.cFam[c], B = this.b[SMALL[f]], as = 0.36 * 2 * 1.06 * sq, cy = TIERC[0], q = this.put(B, c, w, 0.5, as, cy.r, cy.g, cy.b, 0.9 + (1 - sq) * 6, cv > 0.80 ? 9 : line / as, -9, 0, (1 - sq) * 3, C.IDLE, 0, 255, 9, -99); if (q !== undefined) { const e = B.data; for (let k = 0; k < 8; k++) e[q + k] = d[o + k]; }
+      }
     }
     const far = w.span > 15.5 && !this.near; for (const b of this.list) b.flush(far);
   }

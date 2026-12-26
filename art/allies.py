@@ -424,6 +424,6 @@ def atk_of(MV, n):
 def _wrap(o, f):
     def g():
         import moves_ally as MV; r = o(); q = f(); q = q if isinstance(q, tuple) else (q,)   # 外型換成雕塑版；骨架與動作可個別覆寫
-        return q[0], q[1] if len(q) > 1 and q[1] else r[1], {**r[2], **(q[2] if len(q) > 2 else {}), 'atk': atk_of(MV, f.__name__)}, f.opt
+        return q[0], q[1] if len(q) > 1 and q[1] else r[1], {**r[2], **(q[2] if len(q) > 2 else {}), 'atk': atk_of(MV, f.__name__), **({'rise': MV.rise_small(r[2]['rise'][3])} if f.__name__.endswith('_s') else {})}, f.opt
     return g
 for _n, _f in spirits.SC.items(): ALL[_n] = _wrap(ALL[_n], _f)

@@ -102,7 +102,7 @@ def assassin():
         for v, a_, b_, m_ in ((0, -.055, .060, 0), (.30, .0, .125, .06), (.60, .035, .115, .075)):
             for u, h in ((a_, 0), ((a_ + b_) / 2, .017), (b_, 0), ((a_ + b_) / 2, -.017)): vs.append(o + x * u * 1.45 + d * v * q * 1.32 + z * h); uv.append(((u + .06) / .19, v / .9))
         vs.append(o + x * .0 + d * .92 * q * 1.32); uv.append((.4, 1)); fs = [(r * 4 + i, r * 4 + (i + 1) % 4, r * 4 + 4 + (i + 1) % 4, r * 4 + 4 + i) for r in range(2) for i in range(4)] + [(8 + i, 8 + (i + 1) % 4, 12) for i in range(4)]
-        s.x.add(vs, fs, uv, col=lambda p, u: np.array([.34, .38, .46]) + .50 * ss(.62, .9, u[0]), glow=lambda p, u: .45 * ss(.86, 1., u[0]), region='metal', bone=bn, sharp=25); s.ell((sx * .39, -.445, .375), (.060, .022, .034), k=.004, mat='joint', bone=bn)
+        s.x.add(vs, fs, uv, col=lambda p, u: np.array([.20, .21, .26]) + .22 * ss(.62, .9, u[0]), glow=lambda p, u: .85 * ss(.74, .96, u[0]), region='metal', bone=bn, sharp=25); s.ell((sx * .39, -.445, .375), (.060, .022, .034), k=.004, mat='joint', bone=bn)
     for sx, bn in ((-1, 'legL'), (1, 'legR')): s.curve([(sx * .10, .18, .42), (sx * .29, -.02, .37)], [.080, .056], k=.02, bone=bn, smooth=False, **b); s.ell((sx * .29, -.02, .37), (.058,) * 3, k=.006, mat='joint', bone=bn); s.curve([(sx * .29, -.02, .37), (sx * .25, .20, .14)], [.050, .036], k=.01, bone=bn, smooth=False, **b); s.curve([(sx * .25, .20, .14), (sx * .27, .12, .05), (sx * .29, -.02, .02)], [.036, .040, .010], k=.015, bone=bn, **b)
     return s
 

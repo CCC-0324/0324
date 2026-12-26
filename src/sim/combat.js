@@ -121,7 +121,7 @@ function reslot(w) {
 // 過關的行列：左右各三路，召喚師提燈走在中間；同族同階排在一起，左右對稱，像一條夜行的隊伍。大的走最外側
 function march(w) {
   let n = 0, m = 0;
-  for (let i = 0; i < MA; i++) if (w.alive[i]) { key[i] = (w.tier[i] > 2 ? 0 : 1e4) + ((w.kind[i] * 2 + 3) % 5) * 1000 + w.tier[i] * 200 + (w.z[i] - w.sz); let k = n++; while (k > 0 && key[order[k - 1]] > key[i]) { order[k] = order[k - 1]; k--; } order[k] = i; if (w.tier[i] > 2) m++; }
+  for (let i = 0; i < MA; i++) if (w.alive[i]) { key[i] = (w.tier[i] > 2 ? 0 : 1e4) + ((w.kind[i] * 2 + 3) % 5) * 1000 + w.tier[i] * 200 + i * 0.1; let k = n++; while (k > 0 && key[order[k - 1]] > key[i]) { order[k] = order[k - 1]; k--; } order[k] = i; if (w.tier[i] > 2) m++; }
   const s = n - m, rows = Math.ceil(s / 6), gap = 1.2, top = -(rows - 1) * gap * 0.5, big = Math.ceil(m / 2);
   for (let k = 0; k < n; k++) {
     const i = order[k]; w.rank[i] = k;
@@ -215,6 +215,7 @@ export function stepAllies(w) {
     // 跟上召喚師：領頭方向給一點前饋，停下時立刻收
     let vx = gx * sp, vz = gz * sp; if ((j < 0 || fwd) && mv) { const q = w.phase === PH.CLEAR ? 1.25 : fwd && w.chargeT > CHARGE_T - 0.9 ? 1.5 : 0.55; /* 起衝的 0.9 秒內全速歸位：箭頭一開始就成形，不是衝完才排好 */ vx = vx * q + w.svx * 0.85; vz = vz * q + w.svz * 0.85; }
     integrate(w, i, vx, vz, f === F.LION ? 0.2 : 0.28);
+    if (w.phase === PH.CLEAR) { const q = 0.09 * Math.min(1, Math.max(0, (w.phaseT + 1.9) / 1.4)); w.x[i] += (tx - w.x[i]) * q; w.z[i] += (tz - w.z[i]) * q; w.vx[i] *= 0.6; } // 走進下一夜：站定自己的位置、面朝前方，隊伍才整齊
     const v = Math.hypot(w.vx[i], w.vz[i]);
     if (v > 0.5) { w.yaw[i] = turn(w.yaw[i], Math.atan2(w.vx[i], w.vz[i]), 0.25); w.setClip(i, C.WALK); }
     else { if (j >= 0) w.yaw[i] = turn(w.yaw[i], Math.atan2(w.x[j] - w.x[i], w.z[j] - w.z[i]), 0.2); else if (!arr) { const c = (w.x[i] - w.sx) * Math.sin(w.lookYaw) + (w.z[i] - w.sz) * Math.cos(w.lookYaw); w.yaw[i] = turn(w.yaw[i], c < -w.armyR * 0.35 ? w.lookYaw + Math.PI : w.lookYaw, 0.05); } // 前半看敵人來的方向，後半守住背後

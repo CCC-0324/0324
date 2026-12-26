@@ -29,7 +29,7 @@ vec3 light(vec2 xz){ float q=lampQ(xz); return lmC(lmRaw(xz))*(1.-.80*sat(q))+uL
 vec4 field(vec2 xz){ return texture(tField,(xz-uField.xy)*uField.zw+.5); }
 // 場景明度：交戰時壓暗，越往外越暗，讓角色站得出來
 // uAr＝軍團中心、照亮半徑、人數比例：隊伍走到哪亮到哪，10 隻照亮腳邊、100 隻照亮半個畫面；圈外沉進夜裡。邊界用淡墨暈開，不是一條弧線
-float env(vec2 p){ vec4 n=texture(tNoise,p*.052); float d=length(p-uAr.xy)/uAr.z+(n.r-.5)*.34+(texture(tNoise,p*.23).g-.5)*.12, i=smoothstep(1.24,.62,d); return mix(mix(.86,.40,uAr.w)*mix(1.,uEnv,.6),mix(1.,1.85,uAr.w),i); }
+float env(vec2 p){ vec4 n=texture(tNoise,p*.052); float d=length(p-uAr.xy)/uAr.z+(n.r-.5)*.34+(texture(tNoise,p*.23).g-.5)*.12, i=smoothstep(1.24,.62,d); return mix(mix(.74,.24,uAr.w)*mix(1.,uEnv,.6),mix(1.04,1.55,uAr.w),i); }
 vec4 noi(vec2 p){ return texture(tNoise,p); }
 // 雲影：大片月光慢慢移動
 float cloudSh(vec2 p){ return smoothstep(.30,.62,noi(p*.011+uT*vec2(.0045,.0022)).r); }

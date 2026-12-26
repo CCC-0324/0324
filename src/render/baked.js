@@ -16,8 +16,8 @@ function pack(gl, src, rt) {
 }
 // 三個 Boss 共用一張貼圖：過關時先解碼下一個，換場景那一刻重畫。顯示記憶體只佔一份，貼圖數量也不變
 export class BossTex {
-  constructor(gl, models, keep) { if (!sc) init(); this.gl = gl; this.g = BOSSES.map(n => models[n]); this.src = [null, null, null]; this.cur = -1; this.want = 0; this.keep = keep; this.rt = null; }
-  async decode(i) { if (!this.src[i]) this.src[i] = await loadImage(`a-t_${BOSSES[i]}`, { aniso: 1 }); }
+  constructor(gl, models, keep) { if (!sc) init(); this.gl = gl; this.g = BOSSES.map(n => models[n]); this.src = [null, null, null]; this.job = [null, null, null]; this.cur = -1; this.want = 0; this.keep = keep; this.rt = null; }
+  async decode(i) { if (this.src[i] || this.cur === i) return; this.job[i] ||= loadImage(`a-t_${BOSSES[i]}`, { aniso: 1 }); const t = await this.job[i]; this.job[i] = null; if (t) this.src[i] = t; }
   use(i) { this.want = i; if (this.cur === i) return; if (!this.src[i]) { this.decode(i).then(() => { if (this.want === i) this.use(i); }); return; } this.rt = pack(this.gl, this.src[i], this.rt); for (const g of this.g) g.tex = this.rt.texture; if (!this.keep) this.src[i] = null; this.cur = i; }
   async redo() { const i = Math.max(0, this.want); this.cur = -1; await this.decode(i); this.use(i); }
 }

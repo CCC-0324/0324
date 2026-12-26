@@ -24,7 +24,7 @@ float lum(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }
 vec3 lmRaw(vec2 xz){ return texture(tLm,(xz-uLm.xy)*uLm.zw+.5).rgb; }
 vec3 lmC(vec3 c){ float l=max(max(c.r,c.g),c.b)+1e-4; return c*((1.-exp(-l*.85))/l); }
 // 杖頭燈在地上的光池：靠近召喚師的地方，橙光把軍團的青光推開
-float lampQ(vec2 xz){ float q=sat(1.-length(xz-uLamp.xz)/mix(7.8,8.6,uAr.w)); return q*q*(3.-2.*q)*min(uLamp.w,1.5); }
+float lampQ(vec2 xz){ float q=sat(1.-length(xz-uLamp.xz)/7.8); return q*q*(3.-2.*q)*min(uLamp.w,1.5); }
 vec3 light(vec2 xz){ float q=lampQ(xz); return lmC(lmRaw(xz))*(1.-.80*sat(q))+uLampCol*q*.42; }
 vec4 field(vec2 xz){ return texture(tField,(xz-uField.xy)*uField.zw+.5); }
 // 場景明度：交戰時壓暗，越往外越暗，讓角色站得出來
@@ -44,7 +44,7 @@ vec3 inkMix(vec3 c, vec3 w){ vec3 m=inkM()*gInk; c=mix(c,vec3(dot(c,vec3(.3,.6,.
 vec3 inkMix(vec3 c, vec3 w){ return c; }
 #endif
 vec3 fogMix(vec3 c, vec3 w){ float d=length((w.xz-uFocus.xz)*vec2(1.,.82)); float f=smoothstep(uFogP.x,uFogP.y,d); float ex=max(abs(w.x)-uEdge.x,0.)+max(abs(w.z)-uEdge.y,0.); f=1.-(1.-f)*exp(-ex*.055*max(.25,1.-w.y*.08)); vec3 fc=uFogCol+light(w.xz)*.10; if(uFlip>.5) return vec3(.78,.70,.55)*mix(.50,1.,smoothstep(.0004,.006,dot(c,vec3(.3,.6,.1))))*mix(1.,.62,smoothstep(.4,2.6,w.y))*(.88+.24*noi(w.xz*.07).r); c=mix(c,fc,f*uFogP.w); return uInkW.x>.001?inkMix(c,w):c; }
-vec3 lampLight(vec3 w, vec3 n){ vec3 L=uLamp.xyz-w; float d=length(L); float a=sat(1.-d/mix(8.,8.8,uAr.w)); a*=a*uLamp.w; return uLampCol*a*(sat(dot(n,L/d))*.8+.2); }
+vec3 lampLight(vec3 w, vec3 n){ vec3 L=uLamp.xyz-w; float d=length(L); float a=sat(1.-d/8.); a*=a*uLamp.w; return uLampCol*a*(sat(dot(n,L/d))*.8+.2); }
 `;
 export const mat = ({ baked, ...o }) => { const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, ...(baked ? { defines: { BAKED: 1 } } : {}), ...o, uniforms: Object.assign({}, G, o.uniforms || {}), vertexShader: '#define VS\n' + COMMON + o.vertexShader, fragmentShader: COMMON + o.fragmentShader }); if (o.transparent) { m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; } /* 透明度通道存單位的高低（units.js 的 lift），特效不能改它 */ return m; };
 export const QUAD = new THREE.BufferGeometry(); QUAD.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));

@@ -24,16 +24,15 @@ def flat(c, gloss=.3, glow=0., reg='plain', var=.25, f=9, bump=.002, seed=0, edg
     @m(reg)
     def q(P, N, ao, cav, t): n = noise(P, f, 3, seed); a = c[None] * (1 + var * 2 * (n - .5))[:, None]; a = a * (1 - dark * ss(-.1, -.8, cav))[:, None]; a = mixc(a, a * 1.7 + .02, edge * ss(.15, .8, cav)); return dict(rgb=a, glow=glow, gloss=gloss, h=bump * n)
     return q
-def gold(gloss=.78, glow=0., seed=0, tarn=.5):
+def gold(gloss=.86, glow=0., seed=0, tarn=.5):
     @m('metal')
-    def q(P, N, ao, cav, t): n = noise(P, 8, 3, seed); s = noise(P, 60, 2, seed, (1, 1, .15)); a = np.array([[.86, .50, .13]]) * (.80 + .35 * n + .12 * (s - .5))[:, None]; k = cl(ss(-.02, -.5, cav) + ss(.55, .25, ao) * .7) * tarn * 1.5; a = mixc(a, np.array([[.16, .075, .022]]), cl(k)); a = mixc(a, np.array([[1., .82, .46]]), ss(.2, .8, cav) * .8); return dict(rgb=a, glow=glow, gloss=gloss - .35 * cl(k), h=.0015 * (s - .5) - .002 * k)
+    def q(P, N, ao, cav, t): n = noise(P, 8, 3, seed); s = noise(P, 60, 2, seed, (1, 1, .15)); a = np.array([[.95, .52, .12]]) * (.80 + .35 * n + .12 * (s - .5))[:, None]; k = cl(ss(-.02, -.5, cav) + ss(.55, .25, ao) * .7) * tarn * 1.5; a = mixc(a, np.array([[.16, .075, .022]]), cl(k)); a = mixc(a, np.array([[1., .82, .46]]), ss(.2, .8, cav) * .8); return dict(rgb=a, glow=glow, gloss=gloss - .35 * cl(k), h=.0015 * (s - .5) - .002 * k)
     return q
-def fire(c0, c1, g0=.55, g1=1., reg='flame', axis=None, seed=0, streak=(5, 5, 1.6)):
-    """火：芯白外深、向上拉絲。axis(P,t)->0..1 由根到尖"""
-    c0, c1 = col(c0), col(c1)
+def fire(c0, c1, g0=.95, g1=.35, reg='flame', axis=None, seed=0, streak=(6, 6, 1.5), con=1.):
+    """火：根部白熱、往外轉深、向上拉絲；發光量＝熱度，顏色由 shader 依階級給。axis(P,t)->0..1 由根到尖"""
     @m(reg)
     def q(P, N, ao, cav, t):
-        k = axis(P, t) if axis else t; n = noise(warp(P, .10, 5, seed), 3.4, 3, seed, streak); s = ss(.38, .66, n); a = mixc(c0[None], c1[None], cl(k + .5 * (n - .5))); g = lerp(g0, g1, cl(1 - k)) * (.62 + .62 * s); g = g + .25 * ss(.1, -.5, cav) * (1 - k); return dict(rgb=a * (.8 + .5 * s)[:, None], glow=cl(g), gloss=.1, h=.010 * (n - .5))
+        k = axis(P, t) if axis else t; w = warp(P, .16, 4, seed); n = noise(w, 3.0, 3, seed, streak); n2 = noise(w, 7., 2, seed + 5, streak); s = ss(.36, .64, n * .7 + n2 * .3); g = lerp(g0, g1, cl(k + .25 * (n2 - .5))) * (1 - con * .55 * (1 - s)); a = np.broadcast_to(np.array([[.5, .5, .5]]), (len(P), 3)); return dict(rgb=a, glow=cl(g), gloss=0., h=.016 * (s - .5))
     return q
 def paper(c=(.80, .74, .60), glow=.6, ribs=None, seed=0, stain=.6, axis=2, zc=.5, zr=.4):
     """燈籠紙：竹骨壓痕、纖維、水漬、透光不均（中段最亮）"""
@@ -66,7 +65,7 @@ def mask(c=(.86, .87, .85), marks=None, markc=(.05, .55, .55), markg=.0, eyes=No
     c = col(c)
     @m('skin')
     def q(P, N, ao, cav, t):
-        n = noise(P, 5, 3, seed); ic = crack(P, 9, .010, seed + 2, .05) * ss(.45, .62, noise(P, 3, 2, seed + 6)); a = c[None] * (.88 + .22 * (n - .5))[:, None] * (.62 + .38 * ao)[:, None]; a = a * (1 - .5 * ic)[:, None]; a = a * (1 - .40 * ss(-.08, -.6, cav))[:, None]; g = np.zeros(len(P)); h = -.004 * ic
+        n = noise(P, 5, 3, seed); ic = crack(P, 9, .010, seed + 2, .05) * ss(.45, .62, noise(P, 3, 2, seed + 6)); a = c[None] * (.88 + .22 * (n - .5))[:, None] * (.62 + .38 * ao)[:, None]; a = a * (1 - .28 * ic)[:, None]; a = a * (1 - .40 * ss(-.08, -.6, cav))[:, None]; g = np.zeros(len(P)); h = -.004 * ic
         if marks: k = marks(P); a = mixc(a, col(markc)[None] * (.8 + .4 * n)[:, None], k); g = g + markg * k
         if eyes: k = eyes(P); a = mixc(a, np.array([[.9, 1., 1.]]), k); g = np.maximum(g, k)
         return dict(rgb=a, glow=g, gloss=gloss, h=h)

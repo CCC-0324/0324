@@ -6,6 +6,7 @@ from scipy import ndimage as ND
 from lib import P as PALETTE, REG, mix, hexc, Mesh
 TAU = math.tau
 F32 = np.float32
+GC = dict(flame=.035, paper=.18, talisman=.18)   # 光滑通道兼存材質類別，對應 src/render/baked.js
 # ---------- 雜訊 ----------
 @njit(fastmath=True, cache=True)
 def _h(x, y, z, s):
@@ -164,6 +165,7 @@ class Sculpt:
     def bones(s):
         o = []
         for p in s.pr:
+            if p.op != 'u': continue
             for b in ([p.bone] if isinstance(p.bone, str) else p.bone if isinstance(p.bone, tuple) else p.bones if hasattr(p, 'bones') else list(p.bone(np.zeros((1, 3), F32)).keys())):
                 if b not in o: o.append(b)
         return o
@@ -234,7 +236,7 @@ def bake(s, name, tris, size, rig, out_dir='.tmp/parts', ss_=2, pad=3):
     at.add_mesh(q, F.astype(np.uint32), Nn.astype(F32)); co = xatlas.ChartOptions(); co.max_iterations = 3; co.normal_deviation_weight = 1.6; co.max_cost = 3.; po = xatlas.PackOptions(); po.resolution = size; po.padding = pad; po.bilinear = True; po.bruteForce = True; at.generate(co, po); vm, fi, uv = at[0]; w, h = at.width, at.height; uv = uv * np.array([w, h]) / max(w, h); uv = uv.astype(F32); src = np.asarray(vm, int); fi = np.asarray(fi, int); V = V[src]; Nn = Nn[src]
     isS = src < ns; M = size * ss_; tri, ba = _raster(uv, fi, M); yy, xx = np.nonzero(tri >= 0); T = tri[yy, xx]; bb = ba[yy, xx]; ft = fi[T]
     pt = lambda A: (A[ft] * bb[..., None]).sum(1); Pp = pt(V).astype(F32); Ng = pt(Nn); Ng = (Ng / (np.linalg.norm(Ng, axis=1, keepdims=True) + 1e-9)).astype(F32); n = len(Pp); sd = isS[fi[T][:, 0]]
-    rgb = np.zeros((n, 3), F32); glow = np.zeros(n, F32); gloss = np.full(n, .2, F32); ao = np.ones(n, F32); Nh = Ng.copy()
+    rgb = np.zeros((n, 3), F32); glow = np.zeros(n, F32); gloss = np.zeros(n, F32); ao = np.ones(n, F32); Nh = Ng.copy()
     I = np.flatnonzero(sd)
     if len(I):
         P = Pp[I].copy(); G = Ng[I]; P0 = P.copy()
@@ -253,7 +255,7 @@ def bake(s, name, tris, size, rig, out_dir='.tmp/parts', ss_=2, pad=3):
         for mi, mn in enumerate(s.mats):
             J = np.flatnonzero(W[:, mi] > .004)
             if not len(J): continue
-            fn = s.mats[mn]; o = fn(P[J], Nx[J], A[J], cav[J], TT[J]); wt = W[J, mi]; rgb[I[J]] += np.broadcast_to(np.asarray(o['rgb'], F32), (len(J), 3)) * wt[:, None]; glow[I[J]] += np.broadcast_to(o.get('glow', 0.), len(J)) * wt; gloss[I[J]] += (np.broadcast_to(o.get('gloss', .2), len(J)) - .2) * wt
+            fn = s.mats[mn]; o = fn(P[J], Nx[J], A[J], cav[J], TT[J]); wt = W[J, mi]; rgb[I[J]] += np.broadcast_to(np.asarray(o['rgb'], F32), (len(J), 3)) * wt[:, None]; glow[I[J]] += np.broadcast_to(o.get('glow', 0.), len(J)) * wt; gc = GC.get(getattr(fn, 'reg', 'plain')); gloss[I[J]] += (gc if gc else np.broadcast_to(.3 + .7 * np.asarray(o.get('gloss', .2)), len(J))) * wt
             if 'h' in o:
                 for z, off in enumerate((None, Tt, Bt)):
                     q = o['h'] if off is None else fn(P[J] + off[J] * eps, Nx[J], A[J], cav[J], TT[J])['h']
@@ -266,7 +268,7 @@ def bake(s, name, tris, size, rig, out_dir='.tmp/parts', ss_=2, pad=3):
         at_ = atlas(); eu = np.array([[u[0], u[1]] for u in ex['uv']], F32); er = np.array([u[2] for u in ex['uv']]); es = np.array(ex['src']); ec = np.array(s.x.col, F32)[es]; eg = np.array(s.x.glow, F32)[es]; ea = np.array(ex['ao'], F32); c = src[ft[I]] - ns; b = bb[I]
         U = (eu[c] * b[..., None]).sum(1); R = er[c[:, 0]]
         def smp(U): u = np.clip(U[:, 0], 0, 1) * .95 + .025; v = 1 - (np.clip(U[:, 1], 0, 1) * .95 + .025); px = ((R % 4) + u) / 4 * 1024 - .5; py = ((R // 4) + v) / 4 * 1024 - .5; return np.stack([ND.map_coordinates(at_[..., k], [py, px], order=1, mode='nearest') for k in range(3)], 1)
-        a = smp(U); C = (ec[c] * b[..., None]).sum(1); g = (eg[c] * b).sum(1); rgb[I] = C * (.30 + 1.05 * a[:, :1]); paper = (R == 0) | (R == 6); glow[I] = np.where(paper, g * (.62 + .6 * a[:, 1]), g * (.25 + .95 * a[:, 1])); gloss[I] = np.where(R == 7, .75, np.where(R == 11, .6, .2)); ao[I] = np.clip((ea[c] * b).sum(1), 0, 1)
+        a = smp(U); C = (ec[c] * b[..., None]).sum(1); g = (eg[c] * b).sum(1); rgb[I] = C * (.30 + 1.05 * a[:, :1]); paper = (R == 0) | (R == 6); glow[I] = np.where(paper, g * (.62 + .6 * a[:, 1]), g * (.25 + .95 * a[:, 1])); gloss[I] = np.where(R == 6, .035, np.where((R == 0) | (R == 9), .18, np.where(R == 7, .86, np.where(R == 11, .72, .45)))); ao[I] = np.clip((ea[c] * b).sum(1), 0, 1)
         # 凹凸：沿貼圖兩軸取高度差
         tri3 = V[ft[I]]; e1 = tri3[:, 1] - tri3[:, 0]; e2 = tri3[:, 2] - tri3[:, 0]; u3 = eu[c]; d1 = u3[:, 1] - u3[:, 0]; d2 = u3[:, 2] - u3[:, 0]; dt = d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]; ok = np.abs(dt) > 1e-7; dt = np.where(ok, dt, 1); Pu = (e1 * d2[:, 1:2] - e2 * d1[:, 1:2]) / dt[:, None]; Pv = (e2 * d1[:, 0:1] - e1 * d2[:, 0:1]) / dt[:, None]; lu = np.linalg.norm(Pu, axis=1) + 1e-6; lv = np.linalg.norm(Pv, axis=1) + 1e-6; du = F32(.006); hu = smp(U + np.array([[du, 0]], F32))[:, 2] - a[:, 2]; hv = smp(U + np.array([[0, du]], F32))[:, 2] - a[:, 2]; g_ = Pu / lu[:, None] * (hu * .012 / (du * lu))[:, None] + Pv / lv[:, None] * (hv * .012 / (du * lv))[:, None]; gl = np.linalg.norm(g_, axis=1, keepdims=True); g_ = g_ / np.maximum(1, gl / .9); q = Nh[I] - np.where(ok[:, None], g_, 0); Nh[I] = q / (np.linalg.norm(q, axis=1, keepdims=True) + 1e-9)
     if s.post: s.post(Pp, Nh, ao, rgb, glow, gloss)

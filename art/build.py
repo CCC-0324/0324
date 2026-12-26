@@ -3,6 +3,9 @@ import sys, os, json, struct, zlib, time, pickle
 sys.path.insert(0, os.path.dirname(__file__)); sys.dont_write_bytecode = True
 import multiprocessing as mp
 def one(a):
+    try: return build(a)
+    except Exception: import traceback; print('失敗', a, traceback.format_exc()[-900:]); return a[1], None, None
+def build(a):
     import bpy  # noqa: F401  提供 mathutils / bmesh
     kind, name = a; import export as X, lib, importlib
     mod = importlib.import_module(kind); pk = X.Pack(); r = mod.ALL[name]()
@@ -17,9 +20,10 @@ if __name__ == '__main__':
         f = os.path.join(here, kind + '.py')   # 主行程不載 bpy（會弄亂子行程的 sys.path），名單直接從原始碼讀
         if os.path.exists(f): jobs += [(kind, n) for n in re.findall(r'(\w+)=', re.search(r'^ALL = dict\((.*?)\)$', open(f, encoding='utf8').read(), re.S | re.M).group(1))]
     os.makedirs('.tmp/parts', exist_ok=True)
-    todo = [j for j in jobs if pat in j[1] or not os.path.exists(f'.tmp/parts/{j[1]}.pkl')]
+    todo = [j for j in jobs if any(q in j[1] for q in pat.split(',')) or not os.path.exists(f'.tmp/parts/{j[1]}.pkl')]
     with mp.get_context('spawn').Pool(4) as p:
-        for name, h, b in p.imap_unordered(one, todo): pickle.dump((h, b), open(f'.tmp/parts/{name}.pkl', 'wb'))
+        for name, h, b in p.imap_unordered(one, todo, 1):
+            if h: pickle.dump((h, b), open(f'.tmp/parts/{name}.pkl', 'wb'))
     from pack import Pack; pk = Pack()
     for kind, n in jobs:   # 固定順序合併
         h, b = pickle.load(open(f'.tmp/parts/{n}.pkl', 'rb')); base = pk.put(b)[0]

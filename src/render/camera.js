@@ -17,7 +17,7 @@ export class Cam {
   shake(a) { this.sh = Math.min(0.5, Math.max(this.sh, a)); }
   // 焦點偏移：on 時往 (bx,bz) 靠，lead 0–1 是登場特寫；畫面上緣要多留一個 Boss 的高度
   aim(dt, on, x, z, bx, bz, lead, w, h) {
-    let tx = 0, tz = 0; if (on) { const s = this.span, asp = w / h, half = s * 0.63 / Math.min(1, asp), dx = bx - x, dz = bz - z, k = 0.44 + 0.30 * lead, up = dz < 0 ? 6.6 : 0; tx = Math.max(-s * 0.26, Math.min(s * 0.26, dx * k)); tz = Math.max(-half * 0.74, Math.min(half * 0.34, (dz - up) * k)); if (asp < 1) tz *= 0.72; }
+    let tx = 0, tz = 0; if (on) { const s = this.span, asp = w / h, half = s * 0.63 / Math.min(1, asp), dx = bx - x, dz = bz - z, k = 0.44 + 0.30 * lead, up = dz < 0 ? 6.6 : 0; tx = Math.max(-s * 0.26, Math.min(s * 0.26, dx * k)); tz = Math.max(-half * (asp < 1 ? 0.74 : 0.50), Math.min(half * 0.34, (dz - up) * k)); if (asp < 1) tz *= 0.72; }
     const e = 1 - Math.exp(-dt * (lead > 0.01 ? 3.2 : 1.9)); this.ox += (tx - this.ox) * e; this.oz += (tz - this.oz) * e;
   }
   update(dt, x, z, vx, vz, span, w, h) {

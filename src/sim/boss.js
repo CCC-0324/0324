@@ -18,7 +18,7 @@ export function stepBoss(w) {
   if (!w.alive[i]) return;
   const d = B[w.bossKind], dt = DT; w.stT[i] += dt;
   if (w.state[i] === S.RISE) { if (w.stT[i] > 2) { w.state[i] = S.FREE; w.stT[i] = 0; } return; }
-  if (w.state[i] === S.DIE) { if (w.stT[i] > 2.6) { w.alive[i] = 0; w.gen[i]++; bossDown(w); } return; }
+  if (w.state[i] === S.DIE) { const R = (w.stT[i] - 0.5) * 17; if (R > 0) for (let k = MA; k < BOSS; k++) if (w.alive[k] && w.state[k] !== S.GONE) { const dx = w.x[k] - w.x[i], dz = w.z[k] - w.z[i], m = Math.hypot(dx, dz) || 1; if (m < R) hurt(w, k, 1, dx / m, dz / m, 5, 4, 1); } /* 身體砸地的那一圈往外掃，小怪跟著倒 */ if (w.stT[i] > 2.6) { w.alive[i] = 0; w.gen[i]++; bossDown(w); } return; }
   if (w.hp[i] <= 0) {
     w.hp[i] = 0; w.state[i] = S.DIE; w.stT[i] = 0; w.replay(i, C.DIE); if (w.bellyN) spit(w); w.zAlive.fill(0); w.emit(T.BOSSDIE, w.x[i], w.z[i], w.bossKind, 0, 0, 0);
     for (let k = MA; k < BOSS; k++) if (w.alive[k]) { w.hp[k] = Math.min(w.hp[k], 0.01); } return;

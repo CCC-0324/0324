@@ -53,7 +53,7 @@ function startHy(w) {
 export function hyPhase(t) { for (let s = 0; s < 3; s++) { const a = HY_SW[s]; if (t >= a[0] && t < a[0] + a[1]) return s + (t - a[0]) / a[1]; } return -1; }
 export function hyFront(w, t = w.hyT) {
   const u = hyPhase(t); if (u < 0) return null;
-  const s = Math.floor(u), f = u - s, L = w.span * 1.35; return (s % 2 === 0 ? 1 : -1) * (L - f * 2 * L);
+  const s = Math.floor(u), f = u - s, L = w.span * (w.axis === 1 ? 1.75 : 1.35); return (s % 2 === 0 ? 1 : -1) * (L - f * 2 * L);
 }
 function stepHy(w) {
   w.hyT += DT; w.sInv = 0.2;
@@ -62,10 +62,10 @@ function stepHy(w) {
     const sw = Math.floor(hyPhase(w.hyT)) + 1;
     if (sw !== w.hySweep) { w.hySweep = sw; w.emit(T.HYSWEEP, w.sx, w.sz, sw, w.axis, 0, 0); }
     let pw = 0; for (let k = 0; k < MA; k++) if (w.alive[k]) pw += POW[w.tier[k] - 1];
-    const d = pw * w.dmgAll * 0.55;
+    const d = pw * w.dmgAll * [0.55, 0.55, 0.85][sw - 1], band = w.span * [0.24, 0.42, 9][sw - 1]; // 一掃比一掃寬，最後一掃才清場
     const dir = sw % 2 ? -1 : 1;
     for (let j = MA; j < NU; j++) {
-      if (!w.alive[j] || w.hyHit[j] === sw) continue; const along = w.axis === 1 ? w.z[j] - w.sz : w.x[j] - w.sx;
+      if (!w.alive[j] || w.hyHit[j] === sw) continue; const along = w.axis === 1 ? w.z[j] - w.sz : w.x[j] - w.sx, lat = Math.abs(w.axis === 1 ? w.x[j] - w.sx : w.z[j] - w.sz); if (lat > band && j !== BOSS) continue;
       if (dir * (p - along) > 0 && Math.abs(p - along) < 6) { w.hyHit[j] = sw; hurt(w, j, d, w.axis === 1 ? 0 : dir, w.axis === 1 ? dir : 0, 5, 4, 1); }
     }
   }

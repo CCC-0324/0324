@@ -54,6 +54,7 @@ export class Audio {
       // Boss 登場：100 地鳴（配樂退開、鼓點越來越密），101 落定那一刻
       case 100: this.duck(0.12, 1.3); this.play('boom', 0.5, 0.42, 0, { pr: 6, rev: 0.9 }); [0, 0.34, 0.60, 0.80, 0.95, 1.07].forEach((q, i) => this.play('taikoL', 0.20 + i * 0.07, 0.72, 0, { at: q, gap: 0, pr: 6, rev: 0.4 })); break;
       case 101: this.duck(0.2, 0.9); this.play('boom', 1, 0.62, 0, { pr: 7, key: 'bin' }); this.play('roar', 0.95, [0.8, 1.15, 0.62][c] || 1, 0, { pr: 7, rev: 0.7 }); this.play('gong', 0.85, 0.7, 0, { pr: 7 }); this.next = 0; this.step = 0; break;
+      case 103: this.play('boom', 1, 0.5, 0, { pr: 7, key: 'thud' }); this.play('wood', 0.7, 0.35, 0, { pr: 7, key: 'thud2', rev: 0.6 }); break;
       case 102: this.play('boom', [0.5, 0.6, 1][c], [1.0, 0.9, 0.6][c], 0, { pr: 6, key: 'pass' }); this.play('taikoL', 0.8, [1, 0.94, 0.8][c], 0, { pr: 6, key: 'passt' }); break;
       case T.BOSSDIE: this.duck(0.05, 2.2); this.play('roar', 0.9, 0.55, 0, { pr: 7, rev: 0.9 }); this.play('boom', 1, 0.6, 0, { pr: 7 }); [0.5, 0.75, 1.0, 1.3, 1.65].forEach((q, i) => this.play('bell', 0.5, semi(deg(i + 1)), 0, { at: q, gap: 0, pr: 6, rev: 1 })); break;
       case T.SPLIT: this.play('crack', 0.8, 0.5, px, { pr: 5, key: 'spl' }); this.play('roar', 0.5, 1.4, px, { pr: 4 }); break;

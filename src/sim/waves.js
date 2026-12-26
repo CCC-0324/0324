@@ -64,6 +64,7 @@ function pickType(w) {
 
 export function stepWaves(w) {
   if (w.phase === PH.CLEAR) return stepClear(w);
+  if (w.hyT > 0 || (w.alive[BOSS] && w.state[BOSS] === S.DIE)) return; // 大招與 Boss 倒下時不補怪，讓場面真的空下來
   if (w.stress) return stepStress(w);
   const boss = w.phase === PH.BOSS;
   const cyc = w.stageT % waves.cycle;

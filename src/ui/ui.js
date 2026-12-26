@@ -59,7 +59,7 @@ export class UI {
     { const on = !!w.bossOn && w.phaseT > 1.6; c.boss.classList.toggle('on', on); this.el.hud.classList.toggle('bossing', on); } if (w.bossOn) { const b = enemies.bosses[w.bossKind], k = Math.max(0, w.hp[300] / w.maxhp[300]); if (v.bk !== w.bossKind) { v.bk = w.bossKind; c.bn.textContent = b.name; } if (Math.abs(k - (v.bh ?? 9)) > 0.002) { v.bh = k; c.bu.style.clipPath = c.bs.style.clipPath = `inset(0 ${(100 - k * 100).toFixed(1)}% 0 0)`; } c.be.textContent = w.bellyN > 0 ? `肚子裡有 ${w.bellyN} 隻，打破它` : ''; }
     // 第一次玩：不用文字，浮出搖桿示範；敵人靠近時衝鋒鈕發光
     if (!v.moved && this.input) { v.idle += dt; this.el.ghost.classList.toggle('on', v.idle > 0.5 && !this.input.touched); if (this.input.touched) { v.moved = 1; this.el.ghost.classList.remove('on'); } } if (!v.nud && w.time > 9 && w.chargeCd <= 0 && w.nE > 8) { v.nud = 1; c.b1.classList.add('nudge'); setTimeout(() => c.b1.classList.remove('nudge'), 5000); } if (!v.nud2 && !c.b1.classList.contains('nudge') && w.nA >= 60 && w.sacCd <= 0 && w.nE > 25) { v.nud2 = 1; c.b2.classList.add('nudge'); setTimeout(() => c.b2.classList.remove('nudge'), 5000); }
-    this.hints(w, R); { const g = (R.ink || 0) > 0.12; if (g !== v.gone) { v.gone = g; this.el.hud.classList.toggle('gone', g); } }
+    this.hints(w, R); { const g = (R.ink || 0) > 0.12; if (g !== v.gone) { v.gone = g; this.el.hud.classList.toggle('gone', g); } if (!!R.flip !== v.fl) { v.fl = !!R.flip; this.el.hud.classList.toggle('inkt', v.fl); } }
     c.b1.parentNode.parentNode.classList.toggle('dim', w.phase === PH.CLEAR || w.phase === PH.DEAD || w.hyT > 0 && w.hyT < HY_OUT);
   }
   // 畫面外的危險：Boss 或正在蓄勢的大招在畫面外時，邊上浮出紅墨箭頭指過去

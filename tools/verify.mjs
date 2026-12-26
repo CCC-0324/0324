@@ -90,5 +90,5 @@ const touch = () => run('touch', async () => {
   }
   ok('觸控沒有錯誤', !p.err.length, p.err.slice(0, 2).join(' | ')); await p.context().close();
 });
-if (need) { await Promise.all([soak(), (async () => { await view(); await save(); await touch(); await budget(); })()]); await B.close(); }
+if (need) { await Promise.all([soak(), (async () => { await view(); await Promise.all([save(), touch()]); await budget(); })()]); await B.close(); }
 console.log(fails.length ? `\n${fails.length} 項失敗（共 ${total} 項，${sec()}）\n${fails.map(f => '- ' + f).join('\n')}` : `\n共 ${total} 項，${sec()}\n${only.length ? '（只跑部分項目：' + only.join('、') + '）' : 'ALL PASS'}`); process.exit(fails.length ? 1 : 0);

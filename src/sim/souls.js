@@ -91,7 +91,8 @@ export function stepSouls(w) {
   }
   for (let m = 0; m < MM; m++) {
     if (!w.mAlive[m]) continue; w.mT[m] += DT; const u = Math.min(1, w.mT[m] / MERGE_T);
-    for (let n = 0; n < 3; n++) { const i = n === 0 ? w.mA[m] : n === 1 ? w.mB[m] : w.mC[m], R = [0, 0, 1.1, 1.7, 2.9][w.mTier[m]] * (1 - u * u * u), a = 0.35 + n * 2.094 + u * u * 1.2, tx = w.mX[m] + Math.sin(a) * R, tz = w.mZ[m] + Math.cos(a) * R; /* 三隻各站一方、面向圓心，最後一刻才絞進去：看得出是三合一 */ w.x[i] += (tx - w.x[i]) * 0.24; w.z[i] += (tz - w.z[i]) * 0.24; w.yaw[i] = Math.atan2(w.mX[m] - w.x[i], w.mZ[m] - w.z[i]); w.y[i] = u * u * 0.8; }
+    for (let n = 0; n < 3; n++) { const i = n === 0 ? w.mA[m] : n === 1 ? w.mB[m] : w.mC[m], R = [0, 0, 1.1, 1.7, 2.9][w.mTier[m]] * (1 - (w.mTier[m] === 4 ? u ** 7 : u * u * u)), a = 0.35 + n * 2.094 + u * u * 1.2, tx = w.mX[m] + Math.sin(a) * R, tz = w.mZ[m] + Math.cos(a) * R; /* 三隻各站一方、面向圓心，最後一刻才絞進去：看得出是三合一 */ w.x[i] += (tx - w.x[i]) * 0.24; w.z[i] += (tz - w.z[i]) * 0.24; w.yaw[i] = Math.atan2(w.mX[m] - w.x[i], w.mZ[m] - w.z[i]); w.y[i] = u * u * 0.8; }
+    if (w.mTier[m] === 4) for (let k = 0; k < MA; k++) if (w.alive[k] && w.state[k] !== S.MERGE && w.state[k] !== S.HY) { const dx = w.x[k] - w.mX[m], dz = w.z[k] - w.mZ[m], d = Math.hypot(dx, dz); if (d < 4 && d > 0.2) { const v = 34 * DT * (1 - d / 5); w.kx[k] += dx / d * v; w.kz[k] += dz / d * v; } } // 自己人也退到陣外，三隻才看得清楚
     if (w.mTier[m] === 4) for (let k = MA; k < BOSS; k++) if (w.alive[k]) { const dx = w.x[k] - w.mX[m], dz = w.z[k] - w.mZ[m], d = Math.hypot(dx, dz); if (d < 6 && d > 0.2) { const v = 40 * DT * (1 - d / 7); w.kx[k] += dx / d * v; w.kz[k] += dz / d * v; } } // 陣一展開就把敵人往外推，圈裡留白
     if (u >= 1) {
       w.mAlive[m] = 0; for (let n = 0; n < 3; n++) { const i = n === 0 ? w.mA[m] : n === 1 ? w.mB[m] : w.mC[m]; w.alive[i] = 0; w.gen[i]++; w.nA--; }

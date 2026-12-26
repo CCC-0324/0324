@@ -9,11 +9,11 @@ const v3 = () => ({ value: new THREE.Vector3() }), v4 = () => ({ value: new THRE
 export const G = {
   uT: { value: 0 }, uSim: { value: 0 }, uA: { value: 0 }, tAtlas: { value: null }, tLm: { value: null }, uLm: v4(), tField: { value: null }, uField: v4(), tNoise: { value: null },
   uMoonDir: { value: new THREE.Vector3(-0.42, 0.72, -0.55).normalize() }, uMoonCol: { value: new THREE.Color(0.62, 0.76, 0.98) }, uAmbT: { value: new THREE.Color(0.10, 0.15, 0.24) }, uAmbB: { value: new THREE.Color(0.020, 0.028, 0.045) },
-  uLamp: v4(), uLampCol: { value: new THREE.Color(1, 0.36, 0.06) }, uCam: v3(), uFocus: v3(), uHp: { value: new THREE.Vector2() }, uFogCol: { value: new THREE.Color(0.030, 0.050, 0.085) }, uFogP: { value: new THREE.Vector4(26, 60, 0.0, 1) }, uWind: { value: new THREE.Vector2(0.8, 0.35) }, uDim: { value: 1 }, uB: v4(), uEdge: { value: new THREE.Vector4(18.5, 36, 0, 0) }, uDebug: { value: 0 }, uEnv: { value: 1 }, uAr: { value: new THREE.Vector4(0, 0, 6, 0) }, uHc: { value: 0 }, uFlip: { value: 0 }, uInkW: v4(), uQk: v4(), uSl: v4(), uBz: v4(), tShd: { value: null }, uMapS: { value: new THREE.Vector4(1 / 40, 1 / 80, 0, 0) },
+  uLamp: v4(), uLampCol: { value: new THREE.Color(1, 0.36, 0.06) }, uCam: v3(), uFocus: v3(), uHp: { value: new THREE.Vector2() }, uFogCol: { value: new THREE.Color(0.030, 0.050, 0.085) }, uFogP: { value: new THREE.Vector4(26, 60, 0.0, 1) }, uWind: { value: new THREE.Vector2(0.8, 0.35) }, uDim: { value: 1 }, uB: v4(), uEdge: { value: new THREE.Vector4(18.5, 36, 0, 0) }, uDebug: { value: 0 }, uDimF: { value: 1 }, uEnv: { value: 1 }, uAr: { value: new THREE.Vector4(0, 0, 6, 0) }, uHc: { value: 0 }, uFlip: { value: 0 }, uInkW: v4(), uQk: v4(), uSl: v4(), uBz: v4(), tShd: { value: null }, uMapS: { value: new THREE.Vector4(1 / 40, 1 / 80, 0, 0) },
 };
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
-uniform float uT, uSim, uA, uDim, uDebug, uEnv,uHc,uFlip; uniform sampler2D tAtlas, tLm, tField, tNoise, tShd; uniform vec4 uAr, uLm, uField, uLamp, uFogP, uB, uEdge, uBz, uMapS, uQk, uSl, uInkW; float gInk=1.; uniform vec3 uMoonDir, uMoonCol, uAmbT, uAmbB, uLampCol, uCam, uFocus, uFogCol; uniform vec2 uWind, uHp;
+uniform float uT, uSim, uA, uDim, uDimF, uDebug, uEnv,uHc,uFlip; uniform sampler2D tAtlas, tLm, tField, tNoise, tShd; uniform vec4 uAr, uLm, uField, uLamp, uFogP, uB, uEdge, uBz, uMapS, uQk, uSl, uInkW; float gInk=1.; uniform vec3 uMoonDir, uMoonCol, uAmbT, uAmbB, uLampCol, uCam, uFocus, uFogCol; uniform vec2 uWind, uHp;
 #define sat(x) clamp(x,0.,1.)
 /* 畫面上落在主角身上的特效要讓開：沿視線投到地面，再量離主角身形橢圓多遠。0 在身上，1 在外面 */
 float offHero(vec3 w){ vec2 g=uCam.xz+(w.xz-uCam.xz)*(uCam.y/max(1.,uCam.y-w.y)); return smoothstep(.80,1.25,length((g-uHp-vec2(0.,-1.05))/vec2(.85,1.55))); }
@@ -24,7 +24,7 @@ float lum(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }
 vec3 lmRaw(vec2 xz){ return texture(tLm,(xz-uLm.xy)*uLm.zw+.5).rgb; }
 vec3 lmC(vec3 c){ float l=max(max(c.r,c.g),c.b)+1e-4; return c*((1.-exp(-l*.85))/l); }
 // 杖頭燈在地上的光池：靠近召喚師的地方，橙光把軍團的青光推開
-float lampQ(vec2 xz){ float q=sat(1.-length(xz-uLamp.xz)/mix(7.8,11.5,uAr.w)); return q*q*(3.-2.*q)*min(uLamp.w,1.5); }
+float lampQ(vec2 xz){ float q=sat(1.-length(xz-uLamp.xz)/mix(7.8,8.6,uAr.w)); return q*q*(3.-2.*q)*min(uLamp.w,1.5); }
 vec3 light(vec2 xz){ float q=lampQ(xz); return lmC(lmRaw(xz))*(1.-.80*sat(q))+uLampCol*q*.42; }
 vec4 field(vec2 xz){ return texture(tField,(xz-uField.xy)*uField.zw+.5); }
 // 場景明度：交戰時壓暗，越往外越暗，讓角色站得出來
@@ -44,7 +44,7 @@ vec3 inkMix(vec3 c, vec3 w){ vec3 m=inkM()*gInk; c=mix(c,vec3(dot(c,vec3(.3,.6,.
 vec3 inkMix(vec3 c, vec3 w){ return c; }
 #endif
 vec3 fogMix(vec3 c, vec3 w){ float d=length((w.xz-uFocus.xz)*vec2(1.,.82)); float f=smoothstep(uFogP.x,uFogP.y,d); float ex=max(abs(w.x)-uEdge.x,0.)+max(abs(w.z)-uEdge.y,0.); f=1.-(1.-f)*exp(-ex*.055*max(.25,1.-w.y*.08)); vec3 fc=uFogCol+light(w.xz)*.10; if(uFlip>.5) return vec3(.78,.70,.55)*mix(.50,1.,smoothstep(.0004,.006,dot(c,vec3(.3,.6,.1))))*mix(1.,.62,smoothstep(.4,2.6,w.y))*(.88+.24*noi(w.xz*.07).r); c=mix(c,fc,f*uFogP.w); return uInkW.x>.001?inkMix(c,w):c; }
-vec3 lampLight(vec3 w, vec3 n){ vec3 L=uLamp.xyz-w; float d=length(L); float a=sat(1.-d/mix(8.,12.,uAr.w)); a*=a*uLamp.w; return uLampCol*a*(sat(dot(n,L/d))*.8+.2); }
+vec3 lampLight(vec3 w, vec3 n){ vec3 L=uLamp.xyz-w; float d=length(L); float a=sat(1.-d/mix(8.,8.8,uAr.w)); a*=a*uLamp.w; return uLampCol*a*(sat(dot(n,L/d))*.8+.2); }
 `;
 export const mat = ({ baked, ...o }) => { const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, ...(baked ? { defines: { BAKED: 1 } } : {}), ...o, uniforms: Object.assign({}, G, o.uniforms || {}), vertexShader: '#define VS\n' + COMMON + o.vertexShader, fragmentShader: COMMON + o.fragmentShader }); if (o.transparent) { m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; } /* 透明度通道存單位的高低（units.js 的 lift），特效不能改它 */ return m; };
 export const QUAD = new THREE.BufferGeometry(); QUAD.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));

@@ -356,7 +356,7 @@ export function separate(w) {
     const A = w.armyR, um = Math.hypot(w.mdx, w.mdz) || 1, ux = w.mdx / um, uz = w.mdz / um;
     for (let i = MA; i < BOSS; i++) {
       if (!w.alive[i] || w.y[i] > 0.8) continue; const x = w.x[i] - w.sx, z = w.z[i] - w.sz, f = x * ux + z * uz, l = z * ux - x * uz, tip = A * WT + 1.8; if (f > tip || f < -A * 1.2) continue;
-      const g = Math.min(A * WC + 0.3, 0.4 + 0.72 * (tip - f)) + w.r[i] - Math.abs(l); if (g > 0) { const k = Math.min(0.17, g * 0.3) * (Math.abs(l) < 0.05 ? (i & 1 ? 1 : -1) : Math.sign(l)); w.x[i] += -uz * k + ux * 0.05; w.z[i] += ux * k + uz * 0.05; }
+      const g = Math.min(A * WC + 1.0, 0.8 + 0.80 * (tip - f)) + w.r[i] - Math.abs(l); if (g > 0) { const k = Math.min(0.27, g * 0.4) /* 往兩側撞開，敵我之間留一條空隙 */ * (Math.abs(l) < 0.05 ? (i & 1 ? 1 : -1) : Math.sign(l)); w.x[i] += -uz * k + ux * 0.05; w.z[i] += ux * k + uz * 0.05; }
     }
   }
   // Boss 四周留一圈空地：小怪自己讓開，Boss 的輪廓才看得清楚

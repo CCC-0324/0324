@@ -131,7 +131,7 @@ export function stepAllies(w) {
     w.stT[i] += DT; if (w.haste[i] > 0) w.haste[i] -= DT; if (w.lk[i] > 0) w.lk[i] -= DT;
     w.hp[i] = Math.min(w.maxhp[i], w.hp[i] + w.maxhp[i] * units.regen * DT);
     if (st === S.HY || st === S.GONE || st === S.MERGE || st === S.SAC) continue;
-    if (st === S.RISE) { if (w.stT[i] >= RISE_T) { w.state[i] = S.FREE; w.stT[i] = 0; } else continue; }
+    if (st === S.RISE) { if (w.stT[i] >= (w.tier[i] === 4 ? RISE_T + 0.55 : RISE_T)) { w.state[i] = S.FREE; w.stT[i] = 0; } else continue; }
     if (st === S.ROOT) { w.setClip(i, C.HIT); if (w.stT[i] > 2.6) w.state[i] = S.FREE; integrate(w, i, 0, 0, 0.3); continue; }
     const charmed = w.charm[i] > 0;
     if (charmed) { w.charm[i] -= DT; if (w.charm[i] <= 0) { w.charm[i] = 0; w.emit(T.UNCHARM, w.x[i], w.z[i], 0, 0, 0, i); } }

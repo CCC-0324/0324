@@ -160,7 +160,7 @@ def colossus():
     s.curve([rf(-.05, y) + [0, 0, .06 + .05 * (abs(y) / .6) ** 3] for y in np.linspace(-.62, .62, 9)], [.085, .066, .062, .060, .060, .060, .062, .066, .090], k=.010, mat='tile', bone='armL0')
     for sg in (-1, 1): c = rf(-.05, .60 * sg) + [0, 0, .20]; s.spiral(c, .140, 1.25 * sg, .046, look((-1, 0, .1)), a0=1.6 if sg > 0 else 1.4, rise=0, k=.02, mat='step', bone='armL0')
     for k in range(7): y = -.54 + k * .18; beam(rf(-.54, y) + [.02, 0, -.075], rf(-.12, y) + [0, 0, -.09], .034, 'armL0', 'lacq')
-    b0 = rf(-.55, -.57) + [0, 0, -.03]; s.curve([b0, b0 + [0, 0, -.12]], .011, k=.004, mat='gold', bone='bell', smooth=False); bell(s, b0 + [0, 0, -.21], .085, 'bell', mat='gold')
+    b0 = rf(-.55, -.57) + [0, 0, -.03]; s.curve([b0, b0 + [0, 0, -.12]], .011, k=.004, mat='bronze', bone='bell', smooth=False); bell(s, b0 + [0, 0, -.21], .085, 'bell', mat='bronze')
     # 右肩：半片斷簷，斷口露出椽子
     r2 = np.array([.90, -.06, 2.12]); R2 = rot(6, 30, -12); rw2 = lambda Q: np.stack([Q[:, 0], Q[:, 1], Q[:, 2] - (.10 - .34 * np.maximum(0, Q[:, 0] + .1) + .16 * (np.abs(Q[:, 1] / .84) * 2) ** 4 * np.maximum(0, Q[:, 0] * 2) ** 2)], 1); rib2 = lambda P, t: .018 * np.maximum(0, np.cos(((P - r2.astype(F32)) @ np.asarray(R2, F32))[:, 1] * TAU / .125))
     s.ext([(-.30, -.42), (.40, -.42), (.40, .42), (-.12, .42), (-.26, .20), (-.16, .02), (-.34, -.14)], .058, r2, R2, r=.014, warpf=rw2, k=.01, mat='tile', bone='armR0', disp=rib2)

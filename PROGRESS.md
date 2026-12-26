@@ -13,14 +13,14 @@
 - 工具：shots（標準鏡頭）、scene（不含介面看場景）、strip／seqsheet（連續格）、ab（盲比拼圖）、oldbuild（重建舊版比對）、err（查錯）、turn、portraits、play、audio、sim、verify
 
 ## 進行中
-- 第 65–75 輪都已合併（細節在 `ART_LOG.md`）。第 76 輪送盲比中（`.tmp/judge/ab63`，答案 `.tmp/ab_key63.json`，候選 `.tmp/next/76c.html`）：霜白階身體收成兩階灰藍、亮白只留頭肩；撞擊處敵人去描邊、收成墨影；小圈在主角腳下仍是紅的
-- 第 72 輪版本完整驗證 83 項全過（ALL PASS），artifact 已更新到第 72 輪；第 76 輪的完整驗證在跑（`.tmp/v76.log`）
+- 第 65–75、77 輪已合併，第 76 輪盲比輸了、已還原（細節在 `ART_LOG.md`）。目前採用版本是第 77 輪（`.tmp/hist/r77.html`）
+- 第 76 輪候選的完整驗證 83 項全過（ALL PASS，478 秒）；artifact 目前是第 72 輪
 - 已進階段 E（13 小時起）；13 小時檢查過 `DEVICE.md`，不存在
 - 目前的工作目錄是 worktree `/home/user/0324/.tmp/wt67`（分離的 HEAD），推送用 `git push origin HEAD:claude/nice-dirac-0jb6ti`；主目錄 `/home/user/0324` 留著舊的未提交修改，內容都已經搬進這裡
 
 ## 下一步
-1. 第 76 輪評審回來後記錄、合併；驗證全過就更新 artifact
-2. 第 77 輪起每輪改分數最低的。目前最低：四階造型（霜白碎面）、敵群數得出隻數、警示圈（人堆裡被蓋）
+1. 第 78 輪：撞擊帶數得出隻數（2 分）、敵人小兵雷同（3 分）、人堆裡的警示圈（3 分）
+2. 第 77 輪版本跑完整驗證，全過就更新 artifact
 3. 每 3 輪完整驗證一次並更新 artifact
 4. 最後寫 `REPORT.md`、`docs/shots/`、`DONE`
 

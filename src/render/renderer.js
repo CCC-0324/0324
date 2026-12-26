@@ -6,7 +6,7 @@ import { Units, TIERC } from './units.js';
 import { LightMap } from './lightmap.js';
 import { Post } from './post.js';
 import { Cam } from './camera.js';
-import { Particles, Decals, Warnings, Ribbons, Digits, HOLD } from './fx.js';
+import { Particles, Decals, Warnings, Ribbons, Digits, HOLD, P } from './fx.js';
 import { Director } from './director.js';
 import { Stage } from './scene.js';
 import { Hero } from './hero.js';
@@ -18,6 +18,7 @@ import { Quality } from './quality.js';
 import { loadBaked, BossTex, loadRG, redoRG } from './baked.js';
 import { Parade } from './parade.js';
 import { MZ, PH, BOSS, S } from '../sim/const.js';
+import { CLEAR_SWAP } from '../sim/waves.js';
 
 export class Renderer {
   constructor(canvas, opt = {}) {
@@ -33,6 +34,8 @@ export class Renderer {
   // 繪圖環境被收回後重建：three 會自己重傳幾何與圖片，用 GPU 畫出來的貼圖要重畫一次
   async restore(w) { await loadBaked(this.gl, this.models); await redoRG(this.gl); await this.boss.redo(); await this.stage.redo(); this.field.first = true; this.post.rt.dispose(); this.resize(); await this.warm(w); }
   onShift(dx, dz) { this.rx += dx; this.rz += dz; this.cam.x += dx; this.cam.z += dz; }
+  // 墨水轉場：過關時淹滿畫面換場景，倒下時暈到一半，重新點燈時退開
+  inkOf(w, dt) { const s = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }; this.inkIn = Math.max(0, (this.inkIn || 0) - dt / 1.5); this.deadT = w.phase === PH.DEAD ? (this.deadT || 0) + dt : 0; let k = s(0, 1, this.inkIn); if (w.phase === PH.CLEAR) k = Math.max(k, s(CLEAR_SWAP - 1.2, CLEAR_SWAP - 0.12, w.phaseT) * (1 - s(CLEAR_SWAP + 0.45, CLEAR_SWAP + 2.2, w.phaseT))); if (this.deadT) k = Math.max(k, 0.62 * s(0.3, 3.2, this.deadT)); return k; }
   resize(cw = this.cw, ch = this.ch) {
     this.cw = cw; this.ch = ch; if (!this.post) return; /* 載入途中轉向：先記尺寸，建好後 main 會再叫一次 */ const [w, h] = this.q.size(cw, ch, this.dpr || Math.min(3, devicePixelRatio || 1)); this.w = w; this.h = h; this.gl.setPixelRatio(1); this.gl.setSize(w, h, false); this.post.resize(w, h, this.q.L.msaa, this.q.L.bloom); this.part.r.setLimit(this.q.L.parts); this.part.k = this.q.L.parts >= 2000 ? 1 : 0.5;
   }
@@ -45,9 +48,9 @@ export class Renderer {
     const tx = w.sx + vx * acc, tz = w.sz + vz * acc; this.rx += vx * dt; this.rz += vz * dt; const kc = 1 - Math.exp(-dt * 22); this.rx += (tx - this.rx) * kc; this.rz += (tz - this.rz) * kc; if (Math.hypot(tx - this.rx, tz - this.rz) > 3) { this.rx = tx; this.rz = tz; }
     let dy = w.syaw - this.ryaw; while (dy > Math.PI) dy -= 6.2832; while (dy < -Math.PI) dy += 6.2832; this.ryaw += dy * (1 - Math.exp(-dt * 18)); this.vx = vx; this.vz = vz;
     if (this.riseT > 0) { this.riseT = Math.max(0, this.riseT - dt / 1.6); this.cam.fk = this.riseT; if (this.riseT === 0) this.parade.sky.mesh.visible = false; } const D = this.dir; D.run(w); D.update(dt); G.uDim.value = D.dim; const bo = w.bossOn && w.alive[BOSS] && this.cam.fk < 0.02 && w.hyT <= 0, ba = w.time - w.bossStart; this.cam.pull = Math.max(w.chargeT > 0 ? 0.08 : this.hy.pull(w), bo ? (this.ch > this.cw ? 0.07 : 0.22) : 0); this.cam.aim(dt, bo, this.rx, this.rz, w.x[BOSS], w.z[BOSS], ba < 1.9 || w.state[BOSS] === S.DIE ? 1 : 0, this.cw, this.ch); this.cam.update(dt, this.rx, this.rz, vx, vz, w.span, this.cw, this.ch);
-    this.hero?.update(this, w, dt); this.foe?.update(this, w, dt, a); this.hy.update(w, dt, a); this.stage.update(dt, w); this.fdt = (this.fdt || 0) + dt; this.field.fill(this, w, dt, a);
+    this.ink = this.inkOf(w, dt); this.hero?.update(this, w, dt); this.foe?.update(this, w, dt, a); this.hy.update(w, dt, a); this.stage.update(dt, w); this.fdt = (this.fdt || 0) + dt; this.field.fill(this, w, dt, a);
     // 杖頭燈：亮度就是魂量表
-    const need = w.need(), sf = Math.min(1, w.souls / need); this.lampK += (0.55 + 0.45 * sf - this.lampK) * (1 - Math.exp(-dt * 8)); const li = this.lampK * (0.92 + 0.08 * Math.sin(G.uT.value * 9)) + D.lampPulse * 0.9; if (!this.hero) G.uLamp.value.set(this.rx + 0.45, 1.9, this.rz, li); else G.uLamp.value.w = li;
+    const need = w.need(), sf = Math.min(1, w.souls / need); this.lampK += (0.55 + 0.45 * sf - this.lampK) * (1 - Math.exp(-dt * 8)); let li = this.lampK * (0.92 + 0.08 * Math.sin(G.uT.value * 9)) + D.lampPulse * 0.9; { const o = this.deadT ? Math.min(1, this.deadT / 0.45) : 0; if (o) { li *= (1 - o) * (0.7 + 0.3 * Math.sin(this.deadT * 60)); if (o >= 1 && Math.random() < dt * 14) this.part.put(G.uLamp.value.x, G.uLamp.value.y + 0.15, G.uLamp.value.z, 0.1, 0.8, -0.1, 1.8, 0.16, 0.5, P.SMOKE, PAL.fog, 0.5, 0, -0.1, 0.6, 1, 0); } this.des = o * 0.55; } /* 倒下：燈閃兩下就滅，留一縷煙 */ if (!this.hero) G.uLamp.value.set(this.rx + 0.45, 1.9, this.rz, li); else G.uLamp.value.w = li;
     const L = this.lm, B = this.cam.box, m = 3; L.begin((B.x0 + B.x1) / 2, (B.z0 + B.z1) / 2, B.x1 - B.x0 + m * 2, B.z1 - B.z0 + m * 2); L.units(w, a, w.hyT > 0.9); L.add(this.rx, this.rz, 1.2, PAL.lamp, 0, 0.62); D.lights(L); this.stage.lights?.(L, w); this.foe?.lights(L, w); this.hy.lights(L, w);
     const W = this.warn; W.begin(); W.me.value.set(this.rx, this.rz); for (let i = 0; i < MZ; i++) if (w.zAlive[i]) W.add(w.zX[i], w.zZ[i], w.zYaw[i], w.zR[i], Math.min(1, (w.zT[i] + a / 30) / w.zDur[i]), w.zLen[i], w.zType[i], w.zSrc[i] === BOSS ? 1 : 0); this.extraWarn?.(W, w); W.end();
     const t = G.uT.value; HOLD.on = !!this.skip; this.part.r.flush(t, 4); this.decal.r.flush(t, 7); this.ribbon.r.flush(t, 3); this.digits.update(TIERC, this.digitSize());
@@ -59,7 +62,7 @@ export class Renderer {
   rise() { this.parade.leave(); this.riseT = 1; }
   digitSize() { return this.cam.d * 0.0052; }
   draw() {
-    const r = this.gl; r.info.reset(); this.field.render(r, this.fdt || 0, this.cam.x, this.cam.z - this.cam.span * 0.12, 46); this.fdt = 0; this.lm.render(r); r.setRenderTarget(this.post.rt); r.setClearColor(0x03060c, 1); r.clear(true, true, false); r.render(this.scene, this.cam.c); const f = this.post.fin.uniforms; f.uHurt.value = this.dir.hurt; f.uDes.value = this.des || 0; this.post.render(null); this.stats.calls = r.info.render.calls; this.stats.tris = r.info.render.triangles;
+    const r = this.gl; r.info.reset(); this.field.render(r, this.fdt || 0, this.cam.x, this.cam.z - this.cam.span * 0.12, 46); this.fdt = 0; this.lm.render(r); r.setRenderTarget(this.post.rt); r.setClearColor(0x03060c, 1); r.clear(true, true, false); r.render(this.scene, this.cam.c); const f = this.post.fin.uniforms; f.uHurt.value = this.dir.hurt; f.uDes.value = this.des || 0; f.uInk.value = this.ink || 0; this.post.render(null); this.stats.calls = r.info.render.calls; this.stats.tris = r.info.render.triangles;
   }
   // 開場前把每個 shader 編譯、每種特效畫一次，避免第一次出現時卡頓
   async warm(w) { const v = []; this.scene.traverse(o => { if (o.isMesh) { v.push([o, o.visible, o.geometry.instanceCount]); o.visible = true; if (o.geometry.isInstancedBufferGeometry) o.geometry.instanceCount = 1; } }); this.cam.place(this.cw, this.ch); await this.gl.compileAsync?.(this.scene, this.cam.c); this.draw(); for (const [o, a, n] of v) { o.visible = a; if (o.geometry.isInstancedBufferGeometry) o.geometry.instanceCount = n; } }

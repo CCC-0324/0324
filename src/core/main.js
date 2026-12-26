@@ -26,9 +26,9 @@ const game = {
   start(from) { // 新的一局或接續
     const low = st.mode === 'title' || st.mode === 'win'; if (low) R.rise();
     if (from) w.restore(from); else { w.reset(opt.seed || (Date.now() % 1e6) + 1, axis()); st.stage0 = w.snapshot(); }
-    w.axis = axis(); R.dir.tail = w.evHead; R.snap(w); R.setStage(w.stage); R.dir.dimT = 1; if (low) R.dir.dim = 0; R.hero.fresh = true; R.field.first = true; R.sync(w); st.acc = 0; st.choosing = false; game.go('play'); w.emit(T.STAGE, w.stage, 0, 0, 0, 0, 0); if (w.phase === PH.DEAD) w.phase = PH.PLAY;
+    w.axis = axis(); R.dir.tail = w.evHead; R.snap(w); R.setStage(w.stage); R.dir.dimT = 1; if (low) R.dir.dim = 0; else R.inkIn = 1; R.hero.fresh = true; R.field.first = true; R.sync(w); st.acc = 0; st.choosing = false; game.go('play'); w.emit(T.STAGE, w.stage, 0, 0, 0, 0, 0); if (w.phase === PH.DEAD) w.phase = PH.PLAY;
   },
-  retry() { const s = st.stage0; if (s) { w.restore(s); w.axis = axis(); R.snap(w); R.sync(w); R.dir.tail = w.evHead; R.dir.dimT = 1; R.setStage(w.stage); game.go('play'); } else game.start(); },
+  retry() { const s = st.stage0; if (s) { w.restore(s); w.axis = axis(); R.snap(w); R.sync(w); R.dir.tail = w.evHead; R.dir.dimT = 1; R.setStage(w.stage); R.inkIn = 1; game.go('play'); } else game.start(); },
   go(m) { st.mode = m; if (m === 'play') st.ended = false; input.enabled = m === 'play'; if (m !== 'play') input.release(); ui.show(m, w, game); au.mode?.(m); st.last = 0; },
   pause() { if (st.mode === 'play' && !w.choosing) game.go('pause'); }, resume() { game.go('play'); }, quit() { Save.snap(w, st.stage0); game.go('title'); },
   pick(i) { w.input.pick = i; w.step(); st.choosing = false; R.dir.run(w); input.enabled = true; ui.show('play', w, game); },

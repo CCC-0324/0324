@@ -8,18 +8,17 @@
 - 驗證：`tools/verify.mjs`（可用 `--only budget,same,logic` 分段）；含「逐層關掉特效，畫面真的會變」的檢查
 - 角色：全部單位、召喚師、三個 Boss 改成雕塑烘焙版（`art/sculpt.py`、`art/spirits.py`、`art/titans.py`、`art/mats.py`），動作庫 `art/moves.py`、`art/moves_ally.py`
 - 聲音：29 種合成音色、分層鼓樂、50 ms 合併、16 聲部上限
-- 美術第 1–13 輪（見 `ART_LOG.md`）；第 12 輪版本完整驗證 ALL PASS（83 項）並已更新 artifact
+- 美術第 1–15 輪（見 `ART_LOG.md`）；第 12 輪版本完整驗證 ALL PASS（83 項）並已更新 artifact
 - 工具：shots（標準鏡頭）、scene（不含介面看場景）、strip／seqsheet（連續格）、ab（盲比拼圖）、oldbuild（重建舊版比對）、err（查錯）、turn、portraits、play、audio、sim、verify
 
 ## 進行中
-- 階段 E 第 14 輪：整體光影、霧、調色
+- 階段 E 第 16 輪：鏡頭與音畫同步
 
 ## 下一步
-1. 第 14 輪整體光影（我方發光 −25%、召喚師外圈暗環、金塔縮小降飽和、單位吃場景影子）
-2. 第 15 輪介面與轉場（數字太小、傷害數字合併、標題重疊、卡片下半空白、畫面外預警提示、兩顆按鈕的光圈重疊）→ 完整 `npm run verify` → 更新 artifact
-3. 第 16 輪鏡頭與音畫同步，之後繼續自選主題（每輪仍要盲比）
-4. 重拍卡片肖像（`node tools/portraits.mjs`），我方造型已改過
-5. 更新 `ARCHITECTURE.md`；最後寫 `README.md`、`REPORT.md`、`docs/shots/`、`DONE`
+1. 第 16 輪：方向性的鏡頭頂一下（取代只有搖晃）、Boss 登場的吼聲與震動對準落地那一刻、換場推近、倒下推近、音樂讓位；拿掉破盾、獻祭、4 階合成的停格（違反規格）
+2. 補各輪對照圖到 `docs/shots/rounds/`（用 `tools/oldbuild.sh <版本>` 重建舊版再拍）
+3. 之後每輪改分數最低的項目：滿編混戰的主角可讀性（2 分）、色彩、光影；仍要盲比
+4. 更新 `ARCHITECTURE.md`；最後寫 `README.md`、`REPORT.md`、`docs/shots/`、`DONE`
 
 ## 決策
 - repo 根目錄原有的 HTML 與圖檔不屬於這個專案，全部不動；遊戲只輸出到 `dist/index.html`。
@@ -47,6 +46,7 @@
 - 動作貼圖用 RGBA16UI；三個 Boss 共用一張貼圖大小；特效圖用雙通道，壓在 60 MB 內。
 - Boss 周圍 1.5 m 小怪自動讓開（寫在模擬裡）；2.3 m 會讓通關率掉到 30%，所以縮小。
 - 建置可指定輸出路徑（`node tools/build.mjs .tmp/next/index.html`），驗證進行中也能看新版。
+- 換場用墨：`Post` 的 `uInk` 由四周往燈收，介面在墨超過 12% 時淡出。
 - 交戰時場景明度最多降 46%，角色與警示圈不受影響。
 
 ## 已知問題

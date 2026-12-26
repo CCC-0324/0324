@@ -1,5 +1,5 @@
 // 空間格、群聚、索敵、攻擊
-import { DT, MA, NU, BOSS, S, C, F, E, PH, T, RISE_T } from './const.js';
+import { DT, MA, NU, BOSS, S, C, F, E, PH, T, RISE_T, CHARGE_T } from './const.js';
 import units from '../../data/units.json';
 import enemies from '../../data/enemies.json';
 import { turn } from './world.js';
@@ -47,7 +47,7 @@ export const nearestFoe = (w, x, z, R) => nearest(w, x, z, R, 0, x, z, 99);
 
 export function dmgOf(w, i) {
   const f = w.kind[i];
-  return POW[w.tier[i] - 1] * FAM[f].atk * (w.dmgAll + w.famDmg[f]) * (w.chargeT > 0 ? 1.6 * w.chargeUp : 1);
+  return POW[w.tier[i] - 1] * FAM[f].atk * (w.dmgAll + w.famDmg[f]) * (w.chargeT > 0 ? 1.85 * w.chargeUp : 1);
 }
 
 // 傷害。(dx,dz) 是受力方向，kb 擊退
@@ -118,13 +118,33 @@ function reslot(w) {
   }
 }
 
+// 衝鋒的箭頭隊形：大的在尖端，往後一排比一排寬，召喚師四周留一個身位；(ux, uz) 是衝鋒方向
+const WT = 1.42, WC = 0.86; // 尖端與最寬處，以軍團半徑為單位
+function wedge(w, ux, uz) {
+  const A = w.armyR; let n = 0;
+  for (let i = 0; i < MA; i++) if (w.alive[i]) { key[i] = -Math.round(w.r[i] * 5) * 100 - (w.x[i] - w.sx) * ux - (w.z[i] - w.sz) * uz; let k = n++; /* 同級的照目前前後順序分，少繞路 */ while (k > 0 && key[order[k - 1]] > key[i]) { order[k] = order[k - 1]; k--; } order[k] = i; }
+  let k = 0, f = A * WT;
+  while (k < n) {
+    const r0 = w.r[order[k]], hw = Math.min(A * WC, 0.4 + 0.72 * (A * WT - f + r0)); f -= r0 * 1.04;
+    let m = 0, wide = 0; while (k + m < n && (m === 0 || wide + w.r[order[k + m]] * 2.2 <= hw * 2)) { wide += w.r[order[k + m]] * 2.2; m++; }
+    for (let a = k + 1; a < k + m; a++) { const i = order[a], l = (w.x[i] - w.sx) * -uz + (w.z[i] - w.sz) * ux; let b = a; while (b > k && (w.x[order[b - 1]] - w.sx) * -uz + (w.z[order[b - 1]] - w.sz) * ux > l) { order[b] = order[b - 1]; b--; } order[b] = i; } // 同一排照目前左右順序站，不互相穿過
+    let l = -wide / 2;
+    for (let a = k; a < k + m; a++) {
+      const i = order[a], r = w.r[i]; l += r * 1.1; let x = f * ux - l * uz, z = f * uz + l * ux; l += r * 1.1;
+      const d = Math.hypot(x, z) || 0.01, need = 2.0 + r + 0.8 * Math.max(0, z / d) - d; if (need > 0) { const s = l - r * 1.1 < 0 ? -1 : 1; x += -uz * s * need * 1.2; z += ux * s * need * 1.2; }
+      w.slotx[i] = x; w.slotz[i] = z; w.rank[i] = a;
+    }
+    k += m; f -= r0 * 1.04;
+  }
+}
+
 export function stepAllies(w) {
-  if (w.stepN % 15 === 1) reslot(w);
   const mv = w.moving, tight = !mv && w.idleT > 0.25, rush = w.chargeT > 0;
   const um = Math.hypot(w.mdx, w.mdz), ux = um > 0.1 ? w.mdx / um : w.cdx, uz = um > 0.1 ? w.mdz / um : w.cdz, fwd = rush && !w.bossOn ? 6 : 0; // 衝鋒：全軍往移動方向壓過去，先找前面的敵人，不各自散開。Boss 戰照舊貼著打：玩家多半在繞圈閃躲，整隊跟著衝會丟下 Boss（40 局勝率掉到 35%）
-  const lead = mv ? (fwd ? 4.6 : rush ? 3.4 : 1.7) : 0, comp = tight ? 0.9 : 1.06;
+  const lead = mv ? (fwd ? 0.9 : rush ? 3.4 : 1.7) : 0, comp = tight ? 0.9 : 1.06;
   const ccx = w.sx + w.mdx * lead, ccz = w.sz + w.mdz * lead;
   const leash = w.armyR + (fwd ? 4.5 : rush ? 9 : tight ? 2.8 : 5.0);
+  if (fwd ? w.stepN % 6 === 1 || w.chargeT > CHARGE_T - DT * 1.5 : w.stepN % 15 === 1) fwd ? wedge(w, ux, uz) : reslot(w);
   const ph = w.stepN % 6;
   for (let i = 0; i < MA; i++) {
     if (!w.alive[i]) continue;
@@ -146,7 +166,7 @@ export function stepAllies(w) {
       if (fwd && j < 0 && !charmed) j = nearest(w, w.x[i], w.z[i], fd.aggro + sz, 0, w.sx, w.sz, w.armyR + 9); // 前面沒有敵人才找身邊的，不空跑
       w.target[i] = j; if (j >= 0) w.tgen[i] = w.gen[j];
     }
-    if (t < 4 && !charmed && st !== S.DIVE && f !== F.CROW) { const dx = w.x[i] - w.sx, dz = w.z[i] - w.sz, d = Math.hypot(dx, dz) || 1, g = 2.05 + 0.75 * Math.max(0, dz / d) + sz + (w.tier[i] > 2 && w.kind[i] === F.FOX ? 0.9 : 0) - d; if (g > 0) { const q = Math.min(g, 0.09); w.x[i] += dx / d * q; w.z[i] += dz / d * q; } } // 不貼到召喚師身上
+    if (t < 4 && !charmed && st !== S.DIVE && f !== F.CROW) { const dx = w.x[i] - w.sx, dz = w.z[i] - w.sz, d = Math.hypot(dx, dz) || 1, g = 2.05 + 0.75 * Math.max(0, dz / d) + sz + (w.tier[i] > 2 && w.kind[i] === F.FOX ? 0.9 : 0) - d; if (g > 0) { const q = Math.min(g, 0.09); w.x[i] += dx / d * q; w.z[i] += dz / d * q; if (fwd && dx * ux + dz * uz < 0.5 && w.slotx[i] * ux + w.slotz[i] * uz > 0) { const s = dz * ux - dx * uz < 0 ? -0.10 : 0.10; w.x[i] -= uz * s; w.z[i] += ux * s; } /* 衝鋒：後面的從主角旁邊繞上去 */ } } // 不貼到召喚師身上
     let j = w.target[i]; if (j >= 0 && (!w.alive[j] || w.gen[j] !== w.tgen[i] || w.state[j] === S.GONE)) j = w.target[i] = -1;
 
     if (st === S.DIVE) { // 夜鴉俯衝：0.42 秒穿過目標
@@ -159,12 +179,12 @@ export function stepAllies(w) {
       // 預備 0.1 → 出手 → 收勢 0.2
       if (!w.struck[i] && w.stT[i] >= 0.1) { w.struck[i] = 1; strike(w, i, j, f, t, sz, charmed); }
       if (j >= 0) w.yaw[i] = turn(w.yaw[i], Math.atan2(w.x[j] - w.x[i], w.z[j] - w.z[i]), 0.4);
-      if (w.state[i] === S.ATK) { if (w.stT[i] >= 0.36) { w.state[i] = S.FREE; w.stT[i] = 0; } integrate(w, i, 0, 0, 0.35); }
+      if (w.state[i] === S.ATK) { if (w.stT[i] >= 0.36) { w.state[i] = S.FREE; w.stT[i] = 0; } integrate(w, i, fwd ? w.svx : 0, fwd ? w.svz : 0, 0.35); /* 衝鋒中邊衝邊打，不停下來掉隊 */ }
       continue;
     }
     // 位置
     const tx = ccx + w.slotx[i] * comp, tz = ccz + w.slotz[i] * comp;
-    let gx, gz, sp = fd.speed * (rush ? 1.55 : 1), arr = 1;
+    let gx, gz, sp = fwd ? Math.max(fd.speed * 1.55, 8.4) : fd.speed * (rush ? 1.55 : 1), arr = 1;
     if (j >= 0) {
       const dx = w.x[j] - w.x[i], dz = w.z[j] - w.z[i], d = Math.hypot(dx, dz) || 1, reach = fd.range + sz + w.r[j];
       if (t === 4 && w.sig[i] <= 0 && !charmed && d < reach + 2.5) { signature(w, i, j, f, sz); w.sig[i] = fd.sigCd; w.cd[i] = 0.5; w.state[i] = S.ATK; w.struck[i] = 1; w.stT[i] = 0; w.replay(i, C.ATK); continue; }
@@ -173,7 +193,7 @@ export function stepAllies(w) {
         // 等冷卻：遠程邊走邊跟隊，近戰貼著打
         if (f === F.LANTERN || f === F.LION) { gx = dx / d * 0.25; gz = dz / d * 0.25; }
         else { gx = (tx - w.x[i]) * 1.2; gz = (tz - w.z[i]) * 1.2; }
-      } else { gx = dx / d; gz = dz / d; if (f === F.FOX || f === F.BELL) { gx = gx * 0.5 + (tx - w.x[i]) * 0.4; gz = gz * 0.5 + (tz - w.z[i]) * 0.4; } }
+      } else { gx = dx / d; gz = dz / d; if (f === F.FOX || f === F.BELL) { gx = gx * 0.5 + (tx - w.x[i]) * 0.4; gz = gz * 0.5 + (tz - w.z[i]) * 0.4; } if (fwd && !charmed) { gx = gx * 0.25 + (tx - w.x[i]) * 1.1; gz = gz * 0.25 + (tz - w.z[i]) * 1.1; } }
     } else {
       const dx = tx - w.x[i], dz = tz - w.z[i]; gx = dx * 1.5; gz = dz * 1.5; const d = Math.hypot(dx, dz);
       if (d < 0.35 && !mv) { gx = gz = 0; arr = 0; }
@@ -181,7 +201,7 @@ export function stepAllies(w) {
     }
     const m = Math.hypot(gx, gz); if (m > 1) { gx /= m; gz /= m; }
     // 跟上召喚師：領頭方向給一點前饋，停下時立刻收
-    let vx = gx * sp, vz = gz * sp; if (j < 0 && mv) { vx = vx * 0.55 + w.svx * 0.85; vz = vz * 0.55 + w.svz * 0.85; }
+    let vx = gx * sp, vz = gz * sp; if ((j < 0 || fwd) && mv) { vx = vx * 0.55 + w.svx * 0.85; vz = vz * 0.55 + w.svz * 0.85; }
     integrate(w, i, vx, vz, f === F.LION ? 0.2 : 0.28);
     const v = Math.hypot(w.vx[i], w.vz[i]);
     if (v > 0.5) { w.yaw[i] = turn(w.yaw[i], Math.atan2(w.vx[i], w.vz[i]), 0.25); w.setClip(i, C.WALK); }
@@ -329,6 +349,14 @@ export function separate(w) {
           w.x[i] -= dx * push * wi; w.z[i] -= dz * push * wi; w.x[j] += dx * push * wj; w.z[j] += dz * push * wj;
         }
       }
+    }
+  }
+  // 衝鋒像犁一樣把箭頭範圍裡的敵人撥到兩側，隊伍裡不夾著敵人
+  if (w.chargeT > 0 && w.chargeT < CHARGE_T - 0.15 && w.moving && !w.bossOn) {
+    const A = w.armyR, um = Math.hypot(w.mdx, w.mdz) || 1, ux = w.mdx / um, uz = w.mdz / um;
+    for (let i = MA; i < BOSS; i++) {
+      if (!w.alive[i] || w.y[i] > 0.8) continue; const x = w.x[i] - w.sx, z = w.z[i] - w.sz, f = x * ux + z * uz, l = z * ux - x * uz, tip = A * WT + 1.8; if (f > tip || f < -A * 1.2) continue;
+      const g = Math.min(A * WC + 0.3, 0.4 + 0.72 * (tip - f)) + w.r[i] - Math.abs(l); if (g > 0) { const k = Math.min(0.17, g * 0.3) * (Math.abs(l) < 0.05 ? (i & 1 ? 1 : -1) : Math.sign(l)); w.x[i] += -uz * k + ux * 0.05; w.z[i] += ux * k + uz * 0.05; }
     }
   }
   // Boss 四周留一圈空地：小怪自己讓開，Boss 的輪廓才看得清楚

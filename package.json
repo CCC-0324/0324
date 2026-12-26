@@ -1,0 +1,21 @@
+{
+  "name": "hyakki-yagyo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "百鬼夜行：召喚師軍團刷怪網頁遊戲",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "art": "python3 art/build.py",
+    "sim": "node tools/sim.mjs",
+    "shots": "node tools/shots.mjs",
+    "verify": "node tools/verify.mjs"
+  },
+  "dependencies": {
+    "@fontsource/lxgw-wenkai-tc": "6.0.0",
+    "@fontsource/noto-serif-tc": "6.0.0",
+    "esbuild": "0.28.2",
+    "subset-font": "2.10.0",
+    "three": "0.188.0"
+  }
+}

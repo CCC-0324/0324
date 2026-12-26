@@ -1,0 +1,107 @@
+// 魂、轉化、合成、死亡
+import { DT, MA, BOSS, MC, MM, S, C, E, PH, T, CONV_T, MERGE_T } from './const.js';
+import units from '../../data/units.json';
+import { zone } from './shots.js';
+import enemies from '../../data/enemies.json';
+
+const Q = units.tiers.quota, POW = units.tiers.power, DIA = units.tiers.diameter, FAM = units.families;
+
+export function spawnAlly(w, fam, tier, x, z) {
+  let i = -1; for (let k = 0; k < MA; k++) if (!w.alive[k]) { i = k; break; }
+  if (i < 0) return -1;
+  w.alive[i] = 1; w.gen[i]++; w.kind[i] = fam; w.tier[i] = tier; w.nA++;
+  w.x[i] = w.px[i] = x; w.z[i] = w.pz[i] = z; w.y[i] = w.py[i] = 0; w.yaw[i] = w.pyaw[i] = w.syaw;
+  w.vx[i] = w.vz[i] = w.kx[i] = w.kz[i] = 0; w.r[i] = DIA[tier - 1] / 2;
+  w.maxhp[i] = w.hp[i] = FAM[fam].hp * POW[tier - 1] * w.famHp[fam] * (0.75 + 0.25 * w.dmgAll) * Math.pow(1.16, w.time / 60);
+  w.atk[i] = 0; w.cd[i] = 0.2 + w.rnd() * 0.5; w.sig[i] = 2 + w.rnd() * 2; w.stT[i] = 0; w.flash[i] = -9; w.born[i] = w.time;
+  w.slow[i] = w.haste[i] = w.charm[i] = w.brk[i] = w.lk[i] = 0; w.spin[i] = w.rnd(); w.target[i] = -1; w.rank[i] = i;
+  const a = w.spin[i] * 6.28; w.slotx[i] = Math.cos(a) * w.armyR * 0.8 || 1; w.slotz[i] = Math.sin(a) * w.armyR * 0.8 || 1;
+  w.state[i] = S.RISE; w.replay(i, C.RISE); w.lastSpawn = i;
+  return i;
+}
+export function killAlly(w, i) {
+  if (!w.alive[i]) return; w.alive[i] = 0; w.gen[i]++; w.nA--; w.lost++;
+  w.emit(T.ALLYDIE, w.x[i], w.z[i], w.kind[i], w.tier[i], w.yaw[i], i);
+}
+export function killEnemy(w, i, dx, dz) {
+  if (!w.alive[i]) return; const ty = w.kind[i], x = w.x[i], z = w.z[i];
+  if (ty === E.BOMBER && w.state[i] === S.FUSE && w.stT[i] < enemies.types[4].tele) {
+    // 引信中被打死：原地立刻爆，也炸敵人
+    zone(w, 2, x, z, enemies.types[4].blast * 0.9, 0.05, w.atk[i] * 0.7, -1);
+  }
+  if (ty === E.EXORCIST) for (let k = 0; k < MA; k++) if (w.alive[k] && w.charm[k] > 0 && w.ax[k] === i) { w.charm[k] = 0; w.emit(T.UNCHARM, w.x[k], w.z[k], 0, 0, 0, k); }
+  w.alive[i] = 0; w.gen[i]++; w.nE--; w.kills++;
+  // 屍體環：優先覆蓋最舊的
+  let c = -1, old = -1;
+  for (let k = 0; k < MC; k++) { if (!w.cAlive[k]) { c = k; break; } if (w.cState[k] === 0 && w.cT[k] > old) { old = w.cT[k]; c = k; } }
+  if (c >= 0) { w.cAlive[c] = 1; w.cKind[c] = ty; w.cState[c] = 0; w.cX[c] = x; w.cZ[c] = z; w.cYaw[c] = w.yaw[i]; w.cT[c] = 0; w.cKx[c] = w.kx[i] * 0.5 + dx * 2.2; w.cKz[c] = w.kz[i] * 0.5 + dz * 2.2; }
+  w.emit(T.KILL, x, z, ty, dx, dz, i);
+  if (w.hyT > 0) return; // 大招期間的擊倒不回充
+  w.souls++; w.soulsTotal++; w.emit(T.SOUL, x, z, 0, 0, 0, 0);
+}
+function tierCount(w, t) { let n = 0; for (let i = 0; i < MA; i++) if (w.alive[i] && w.tier[i] === t && w.state[i] !== S.MERGE) n++; for (let m = 0; m < MM; m++) if (w.mAlive[m] && w.mTier[m] === t) n++; return n; }
+const cand = new Int16Array(MA);
+function tryMerge(w) {
+  for (let t = 1; t <= 3; t++) {
+    if (tierCount(w, t + 1) >= Q[t]) continue;
+    let best = -1, bn = 2;
+    for (let f = 0; f < 5; f++) { let n = 0; for (let i = 0; i < MA; i++) if (w.alive[i] && w.tier[i] === t && w.kind[i] === f && free(w, i)) n++; if (n > bn) { bn = n; best = f; } }
+    if (best < 0) continue;
+    // 選離召喚師最近的一隻，再找離牠最近的兩隻
+    let a = -1, bd = 1e9; for (let i = 0; i < MA; i++) if (w.alive[i] && w.tier[i] === t && w.kind[i] === best && free(w, i)) { const d = (w.x[i] - w.sx) ** 2 + (w.z[i] - w.sz) ** 2; if (d < bd) { bd = d; a = i; } }
+    let b = -1, c = -1; for (let k = 0; k < 2; k++) { let m = -1; bd = 1e9; for (let i = 0; i < MA; i++) if (i !== a && i !== b && w.alive[i] && w.tier[i] === t && w.kind[i] === best && free(w, i)) { const d = (w.x[i] - w.x[a]) ** 2 + (w.z[i] - w.z[a]) ** 2; if (d < bd) { bd = d; m = i; } } if (k === 0) b = m; else c = m; }
+    if (c < 0) continue;
+    let s = -1; for (let m = 0; m < MM; m++) if (!w.mAlive[m]) { s = m; break; } if (s < 0) return false;
+    w.mAlive[s] = 1; w.mTier[s] = t + 1; w.mFam[s] = best; w.mA[s] = a; w.mB[s] = b; w.mC[s] = c; w.mT[s] = 0;
+    w.mX[s] = (w.x[a] + w.x[b] + w.x[c]) / 3; w.mZ[s] = (w.z[a] + w.z[b] + w.z[c]) / 3;
+    for (const i of [a, b, c]) { w.state[i] = S.MERGE; w.stT[i] = 0; w.y[i] = 0; }
+    w.emit(T.MERGE, w.mX[s], w.mZ[s], t + 1, best, s, 0); w.merges++;
+    return true;
+  }
+  return false;
+}
+const free = (w, i) => (w.state[i] === S.FREE || w.state[i] === S.ATK) && w.charm[i] <= 0;
+export function quotasFull(w) { return tierCount(w, 2) >= Q[1] && tierCount(w, 3) >= Q[2] && tierCount(w, 4) >= Q[3]; }
+function pickFamily(w) {
+  // 補位給目前總戰力最少的族，讓各族都有存在感
+  let best = 0, bv = 1e9;
+  for (let f = 0; f < 5; f++) { if (!w.famOwn[f]) continue; let p = 0; for (let i = 0; i < MA; i++) if (w.alive[i] && w.kind[i] === f) p += POW[w.tier[i] - 1]; for (let c = 0; c < MC; c++) if (w.cAlive[c] && w.cState[c] === 1 && w.cFam[c] === f) p += 1; p = p * (f === 4 ? 1.8 : 1) + w.rnd() * 3; if (p < bv) { bv = p; best = f; } }
+  return best;
+}
+
+export function stepSouls(w) {
+  for (let c = 0; c < MC; c++) {
+    if (!w.cAlive[c]) continue; w.cT[c] += DT;
+    w.cX[c] += w.cKx[c] * DT; w.cZ[c] += w.cKz[c] * DT; w.cKx[c] *= 0.85; w.cKz[c] *= 0.85;
+    if (w.cState[c] === 1) {
+      w.cConv[c] += DT;
+      if (w.cConv[c] >= CONV_T) {
+        w.cAlive[c] = 0; w.pending--; if (w.nA < MA) { const i = spawnAlly(w, w.cFam[c], 1, w.cX[c], w.cZ[c]); w.yaw[i] = w.pyaw[i] = w.cYaw[c]; w.recruits++; w.emit(T.RISE, w.cX[c], w.cZ[c], w.cFam[c], 1, 0, i); if (w.nA >= MA && !w.fullT) { w.fullT = w.time; w.emit(T.FULL, w.sx, w.sz, 0, 0, 0, 0); } }
+      }
+    } else if (w.cT[c] > 6) w.cAlive[c] = 0;
+  }
+  for (let m = 0; m < MM; m++) {
+    if (!w.mAlive[m]) continue; w.mT[m] += DT; const u = Math.min(1, w.mT[m] / MERGE_T);
+    for (let n = 0; n < 3; n++) { const i = n === 0 ? w.mA[m] : n === 1 ? w.mB[m] : w.mC[m]; w.x[i] += (w.mX[m] - w.x[i]) * 0.22; w.z[i] += (w.mZ[m] - w.z[i]) * 0.22; w.y[i] = u * 0.8; }
+    if (u >= 1) {
+      w.mAlive[m] = 0; for (let n = 0; n < 3; n++) { const i = n === 0 ? w.mA[m] : n === 1 ? w.mB[m] : w.mC[m]; w.alive[i] = 0; w.gen[i]++; w.nA--; }
+      const i = spawnAlly(w, w.mFam[m], w.mTier[m], w.mX[m], w.mZ[m]); w.emit(T.MERGED, w.mX[m], w.mZ[m], w.mTier[m], w.mFam[m], 0, i);
+    }
+  }
+  if (w.phase === PH.CLEAR || w.hyT > 0) return;
+  let guard = 0;
+  while (w.souls >= w.need() && guard++ < 3) {
+    if (w.nA + w.pending < MA) {
+      let best = -1, bd = 1e9;
+      for (let c = 0; c < MC; c++) if (w.cAlive[c] && w.cState[c] === 0 && w.cT[c] > 0.25) { const d = (w.cX[c] - w.sx) ** 2 + (w.cZ[c] - w.sz) ** 2; if (d < bd) { bd = d; best = c; } }
+      if (best < 0) break;
+      w.souls -= w.need(); w.cState[best] = 1; w.cConv[best] = 0; w.cFam[best] = pickFamily(w); w.pending++;
+      w.emit(T.BEAM, w.cX[best], w.cZ[best], w.cFam[best], best, 0, 0);
+    } else if (tryMerge(w)) w.souls -= w.need();
+    else {
+      if (!w.quotaT && w.time > 60 && quotasFull(w)) w.quotaT = w.time;
+      if (quotasFull(w)) { w.gauge = Math.min(units.gauge, w.gauge + w.souls); w.souls = 0; }
+      break;
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "gain": 0.23,
+  "items": [
+    { "id": "new1", "type": "new", "fam": 1, "name": "狐火", "desc": "遠方的火會自己找到敵人", "tag": "新族" },
+    { "id": "new2", "type": "new", "fam": 2, "name": "石獅", "desc": "站在最前面，替大家挨打", "tag": "新族" },
+    { "id": "new3", "type": "new", "fam": 3, "name": "夜鴉", "desc": "越過盾牌，俯衝穿刺", "tag": "新族" },
+    { "id": "new4", "type": "new", "fam": 4, "name": "鈴女", "desc": "鈴聲讓我方變快、敵人變慢", "tag": "新族" },
+    { "id": "f0a", "type": "fam", "fam": 0, "stat": "dmg", "name": "烈燄紙", "desc": "燈籠鬼撲咬更痛", "tag": "燈籠鬼" },
+    { "id": "f0b", "type": "fam", "fam": 0, "stat": "area", "name": "大開口", "desc": "燈籠鬼咬到的範圍更大", "tag": "燈籠鬼" },
+    { "id": "f1a", "type": "fam", "fam": 1, "stat": "dmg", "name": "青白火", "desc": "狐火的火球更燙", "tag": "狐火" },
+    { "id": "f1b", "type": "fam", "fam": 1, "stat": "area", "name": "散火", "desc": "狐火命中後會炸開", "tag": "狐火" },
+    { "id": "f2a", "type": "fam", "fam": 2, "stat": "dmg", "name": "重蹄", "desc": "石獅衝撞更痛", "tag": "石獅" },
+    { "id": "f2b", "type": "fam", "fam": 2, "stat": "hp", "name": "老苔", "desc": "石獅更耐打，出手更重", "tag": "石獅" },
+    { "id": "f3a", "type": "fam", "fam": 3, "stat": "dmg", "name": "鐵喙", "desc": "夜鴉俯衝更痛", "tag": "夜鴉" },
+    { "id": "f3b", "type": "fam", "fam": 3, "stat": "rate", "name": "逆風", "desc": "夜鴉俯衝更頻繁", "tag": "夜鴉" },
+    { "id": "f4a", "type": "fam", "fam": 4, "stat": "dmg", "name": "清音", "desc": "鈴聲傷害更高", "tag": "鈴女" },
+    { "id": "f4b", "type": "fam", "fam": 4, "stat": "rate", "name": "連響", "desc": "鈴女搖鈴更快", "tag": "鈴女" },
+    { "id": "c1", "type": "cmd", "stat": "all", "name": "夜行令", "desc": "全軍傷害提高", "tag": "軍令", "max": 6 },
+    { "id": "c2", "type": "cmd", "stat": "charge", "name": "衝鋒鼓", "desc": "衝鋒更痛，全軍傷害小幅提高", "tag": "軍令", "max": 3 },
+    { "id": "c3", "type": "cmd", "stat": "sac", "name": "獻燈", "desc": "獻祭炸得更大，全軍傷害小幅提高", "tag": "軍令", "max": 3 },
+    { "id": "c4", "type": "cmd", "stat": "ward", "name": "護身符", "desc": "召喚師更耐打，全軍傷害小幅提高", "tag": "軍令", "max": 3 },
+    { "id": "c5", "type": "cmd", "stat": "rate", "name": "急急如律", "desc": "全軍出手更快", "tag": "軍令", "max": 4 }
+  ]
+}

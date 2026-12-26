@@ -1,0 +1,11 @@
+{
+  "stageSpawn": 210,
+  "cycle": 30, "calm": 20, "calmMul": 0.4, "rushMul": 2.2,
+  "rateBase": 2.4, "rateAdd": 13, "rateRamp": 450, "bossMul": 0.4,
+  "stages": [
+    { "id": "temple", "name": "荒寺參道", "mix": [0.82, 0.11, 0.07, 0, 0, 0], "hw": 17, "hl": 34 },
+    { "id": "ferry", "name": "沉水渡口", "mix": [0.72, 0.10, 0.06, 0.07, 0.05, 0], "hw": 18, "hl": 32 },
+    { "id": "bridge", "name": "斷橋雲海", "mix": [0.68, 0.10, 0.06, 0.08, 0.055, 0.025], "hw": 16, "hl": 36 }
+  ],
+  "upgradeBase": 30, "upgradeStep": 55
+}

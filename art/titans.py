@@ -152,9 +152,9 @@ def colossus():
     def beam(a, b, r, bone, mat='timb', bands=(), sm=False, d=.0):
         a, b = np.array(a, float), np.array(b, float); s.curve([a, (a + b) / 2, b], [r, r * 1.04, r * .94], k=.012, mat=mat, bone=bone, smooth=False)
         for t in bands: q = a + (b - a) * t; e = (b - a) / np.linalg.norm(b - a); s.curve([q - e * .035, q + e * .035], r * 1.18, k=.004, mat='bronze', bone=bone, smooth=False)
-    def snap(a, b, r, bone, mat='timb', bands=(), seed=0):   # 折斷的樑：斷口斜削成一根主茬、旁邊一根小刺，樑身完整
+    def snap(a, b, r, bone, mat='timb', bands=(), seed=0):   # 折斷的樑：斷口是三根長短不一的尖茬，不是圓頭
         beam(a, b, r, bone, mat, bands); a, b = np.array(a, float), np.array(b, float); e = (b - a) / np.linalg.norm(b - a); u = np.cross(e, [0, 1, 0]); u /= np.linalg.norm(u); w = np.cross(e, u)
-        for k, (L, g) in enumerate(((.34, 1.), (.13, .55))): q = u * C_(k * 2.8 + seed) + w * S_(k * 2.8 + seed); s.curve([b - e * .10 + q * r * .12 / g, b + e * L * .40 + q * r * .30 / g, b + e * L + q * r * .55], [r * .92 * g, r * .62 * g, .004], k=.012, mat=mat, bone=bone, smooth=False)
+        for k, L in enumerate((.34, .20, .26)): q = u * C_(k * 2.1 + seed) + w * S_(k * 2.1 + seed); s.curve([b - e * .06 + q * r * .42, b + e * L * .45 + q * r * .62, b + e * L + q * r * .50], [r * .62, r * .40, .004], k=.012, mat=mat, bone=bone, smooth=False)
     # 胸腔：八根殘柱圍成的籠，裡面是怨火
     s.ell((0, -.02, 1.52), (.30, .23, .36), k=.02, mat='core', bone='chest', disp=lambda P, t: .12 * (noise(P, 5, 2, 4) - .5))
     for k in range(9): a = k / 9 * TAU + .2; rr = .46 + .05 * S_(k * 3); beam((C_(a) * rr * .8, S_(a) * rr * .64, 1.10 + .05 * S_(k * 5)), (C_(a + .12) * rr * 1.14, S_(a + .12) * rr * .88, 2.00 + .08 * S_(k * 2.3)), .070 + .018 * S_(k * 7), 'chest', 'lacq' if k % 3 else 'timb')

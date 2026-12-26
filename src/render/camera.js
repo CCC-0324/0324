@@ -7,7 +7,7 @@ export class Cam {
   snap(x, z, span) { this.x = x; this.z = z; this.lx = this.lz = 0; this.span = span; }
   shake(a) { this.sh = Math.min(0.5, Math.max(this.sh, a)); }
   update(dt, x, z, vx, vz, span, w, h) {
-    this.t += dt; const k = 1 - Math.exp(-dt * 2.6), kp = 1 - Math.exp(-dt * 9); this.lx += (vx * 0.34 - this.lx) * k; this.lz += (vz * 0.34 - this.lz) * k; this.x += (x - this.x) * kp; this.z += (z - this.z) * kp; this.span += (span * (1 + this.pull) - this.span) * (1 - Math.exp(-dt * 3.2)); this.sh *= Math.exp(-dt * 7);
+    this.t += dt; const k = 1 - Math.exp(-dt * 2.6), kp = 1 - Math.exp(-dt * 9); this.lx += (vx * 0.34 - this.lx) * k; this.lz += (vz * 0.34 - this.lz) * k; this.x += (x - this.x) * kp; this.z += (z - this.z) * kp; this.span += (span * (1 + this.pull) - this.span) * (1 - Math.exp(-dt * 3.2)); this.sh *= Math.exp(-dt * 7); if (this.fix) { this.x = this.fix.x; this.z = this.fix.z; this.lx = this.lz = 0; this.span = this.fix.span; }
     this.place(w, h);
   }
   place(w, h) {

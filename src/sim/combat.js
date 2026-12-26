@@ -198,7 +198,7 @@ function strike(w, i, j, f, t, sz, charmed) {
   if (charmed) { if (j >= 0 && j < MA) { const dx = w.x[j] - w.x[i], dz = w.z[j] - w.z[i], m = Math.hypot(dx, dz) || 1; hurt(w, j, w.maxhp[j] * 0.12, dx / m, dz / m, 1, 0, 0); w.emit(T.SWING, w.x[i], w.z[i], yaw, f, t, i); } return; }
   if (f === F.FOX) {
     const n = t === 4 ? 4 : t === 3 ? 2 : 1;
-    for (let k = 0; k < n; k++) shoot(w, 0, 0, t, w.x[i] + Math.sin(yaw) * sz, w.z[i] + Math.cos(yaw) * sz, 0.5 + sz * 0.8, j, d / n * (n > 1 ? 1.15 : 1), fd.splash * w.famArea[f] * (0.7 + t * 0.35), yaw + (k - (n - 1) / 2) * 0.7 + (w.rnd() - 0.5) * 0.5);
+    for (let k = 0; k < n; k++) { const q = k - (n - 1) / 2, B = n > 1; /* 大狐的火從尾尖飛出去，先往兩旁散開再追目標 */ shoot(w, 0, 0, t, w.x[i] + (B ? Math.cos(yaw) * q * sz * 0.8 - Math.sin(yaw) * sz * 0.7 : Math.sin(yaw) * sz), w.z[i] + (B ? -Math.sin(yaw) * q * sz * 0.8 - Math.cos(yaw) * sz * 0.7 : Math.cos(yaw) * sz), B ? 0.4 + sz * 1.7 : 0.5 + sz * 0.8, j, d / n * (n > 1 ? 1.15 : 1), fd.splash * w.famArea[f] * (0.7 + t * 0.35), yaw + q * (B ? 1.0 : 0.7) + (w.rnd() - 0.5) * 0.5); }
     w.emit(T.SWING, w.x[i], w.z[i], yaw, f, t, i); return;
   }
   if (f === F.CROW) {

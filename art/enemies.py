@@ -125,9 +125,9 @@ def exorcist():
 def _w(f):
     def g(): from export import Rig; m, r, c = f(); return m, Rig(r), c
     return g
-ALL = dict(grunt=_w(grunt), shield=_w(shield), caster=_w(caster), assassin=_w(assassin), bomber=_w(bomber), exorcist=_w(exorcist))
+ALL = dict(grunt=_w(grunt), umbra=_w(grunt), oxhead=_w(grunt), shield=_w(shield), caster=_w(caster), assassin=_w(assassin), bomber=_w(bomber), exorcist=_w(exorcist))
 import foes
-HEAD = dict(grunt=(-14, 1.22), shield=(-12, 1.15), assassin=(-14, 1.15), caster=(-6, 1.05), exorcist=(-6, 1.05))   # 抬頭、頭放大：俯視時先看到臉
+HEAD = dict(grunt=(-14, 1.22), umbra=(-8, 1.08), oxhead=(-16, 1.12), shield=(-12, 1.15), assassin=(-14, 1.15), caster=(-6, 1.05), exorcist=(-6, 1.05))   # 抬頭、頭放大：俯視時先看到臉
 def _s(o, f):
     def g():
         from allies import tilt; import moves; r = o(); t = HEAD.get(f.__name__); c = moves.ALL[f.__name__](); return f(), r[1], tilt(c, head=t) if t else c, f.opt

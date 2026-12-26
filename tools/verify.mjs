@@ -6,6 +6,7 @@ const { chromium } = createRequire(import.meta.url)('playwright'), only = (proce
 const fails = [], T0 = Date.now(), URL_ = 'file://' + path.resolve('dist/index.html'); let total = 0;
 const ok = (name, pass, info = '') => { total++; console.log(`${pass ? '  通過' : '✗ 失敗'}  ${name}${info ? `　${info}` : ''}`); if (!pass) fails.push(`${name}　${info}`); };
 const inR = (v, a, b) => v >= a && v <= b, f1 = v => (+v).toFixed(1), sec = () => ((Date.now() - T0) / 1000).toFixed(0) + 's';
+let simP; const simMod = () => simP ||= loadSim('.tmp/sim_v.mjs').then(f => import(pathToFileURL(path.resolve(f)))); // 開頭就打包一次，全程用同一份：中途改原始碼不會讓模擬和 dist 對不起來
 const run = async (k, fn) => { if (!on(k)) return; try { await fn(); } catch (e) { ok(`${k} 執行完成`, false, String(e.stack || e).slice(0, 400)); } };
 
 // ---- 打包 ----
@@ -17,10 +18,12 @@ await run('build', async () => {
 const three = fs.readdirSync('src/sim').filter(f => /from ['"](three|\.\.\/render|\.\.\/ui)/.test(fs.readFileSync('src/sim/' + f, 'utf8'))).join(' '); ok('模擬層沒有引用 three', !three, three);
 });
 
+await simMod();
+
 // ---- 邏輯耗時：先單獨跑，不和別的工作搶 CPU ----
 // 同一段滿編混戰重跑 3 次，逐步取最小值：結果可重現的運算才算進去，作業系統排程與記憶體回收的雜訊會被濾掉
 await run('logic', async () => {
-  const { World, Bot, PH } = await import(pathToFileURL(path.resolve(await loadSim('.tmp/sim_v.mjs')))); const best = [];
+  const { World, Bot, PH } = await simMod(); const best = [];
   for (let r = 0; r < 3; r++) { const w = new World(5, { axis: 1 }), b = new Bot(5); let n = 0; while (w.phase < PH.DEAD && n < 24000) { b.act(w); const t = performance.now(); w.step(); const d = performance.now() - t; best[n] = Math.min(best[n] ?? 1e9, d); n++; } }
   const a = best.reduce((x, y) => x + y, 0) / best.length, m = Math.max(...best); ok('邏輯每步平均 2 ms 以內', a <= 2, `${a.toFixed(2)} ms（${best.length} 步）`); ok('邏輯最慢一步 6 ms 以內', m <= 6, `${m.toFixed(2)} ms`);
 });
@@ -31,7 +34,7 @@ await run('sim', async () => {
 });
 await run('same', async () => {
   const [a, b] = await Promise.all([runSeeds(4, { from: 41 }), runSeeds(4, { from: 41 })]); ok('同種子跑兩次結果相同', a.every((r, i) => r.hash === b[i].hash && r.kills === b[i].kills), a.map(r => r.hash.toString(16)).join(' '));
-  const { World, Bot } = await import(pathToFileURL(path.resolve(await loadSim('.tmp/sim_v.mjs')))); const w = new World(9, { axis: 1 }), bt = new Bot(9); for (let i = 0; i < 9000; i++) { bt.act(w); w.step(); } const s = JSON.parse(JSON.stringify(w.snapshot())), v = new World(1, { axis: 1 }); v.restore(s); const idle = q => { q.input.x = .3; q.input.z = -.6; q.input.pick = q.choosing ? 0 : -1; q.step(); }; for (let i = 0; i < 1500; i++) { idle(w); idle(v); } ok('讀檔後繼續跑，與沒中斷的結果相同', w.hash() === v.hash(), w.hash().toString(16));
+  const { World, Bot } = await simMod(); const w = new World(9, { axis: 1 }), bt = new Bot(9); for (let i = 0; i < 9000; i++) { bt.act(w); w.step(); } const s = JSON.parse(JSON.stringify(w.snapshot())), v = new World(1, { axis: 1 }); v.restore(s); const idle = q => { q.input.x = .3; q.input.z = -.6; q.input.pick = q.choosing ? 0 : -1; q.step(); }; for (let i = 0; i < 1500; i++) { idle(w); idle(v); } ok('讀檔後繼續跑，與沒中斷的結果相同', w.hash() === v.hash(), w.hash().toString(16));
 });
 
 // ---- 瀏覽器 ----
@@ -83,7 +86,7 @@ const touch = () => run('touch', async () => {
   await T('touchStart', [[110, 600]]); await T('touchMove', [[150, 600]]); await T('touchMove', [[172, 600]]); await p.waitForFunction('window.__log.filter(l=>Math.abs(l[0])>.5).length>4', null, { timeout: 30000 }); const L = await p.evaluate(() => window.__log), i = L.findIndex(l => Math.abs(l[0]) > .5); ok('搖桿有值的同一幀召喚師就移動', L[i][2] > .01, `該幀位移 ${L[i][2].toFixed(3)} m`);
   await T('touchEnd', []); await p.waitForFunction('window.__log.length>0&&Math.abs(window.__log[window.__log.length-1][0])<.01', null, { timeout: 10000 }); const n = await p.evaluate(() => window.__log.length); await p.waitForFunction(k => window.__log.length > k + 6, n, { timeout: 30000 }); const st = (await p.evaluate(k => window.__log.slice(k + 2, k + 6), n)).reduce((a, l) => a + Math.hypot(l[2], l[3]), 0); ok('放開搖桿立刻停下', st < .25, `之後 4 幀共移動 ${st.toFixed(3)} m`);
   // 用無畫面模擬跑出一支 60 隻以上的軍團，讀檔進去再測按鈕
-  const { World, Bot } = await import(pathToFileURL(path.resolve(await loadSim('.tmp/sim_t.mjs')))), sw = new World(3, { axis: 1 }), sb = new Bot(3); let q = 0; while (q++ < 12000 && !(sw.nA >= 60 && sw.phase < 2 && !sw.choosing && sw.time > 60)) { sb.act(sw); sw.step(); }
+  const { World, Bot } = await simMod(), sw = new World(3, { axis: 1 }), sb = new Bot(3); let q = 0; while (q++ < 12000 && !(sw.nA >= 60 && sw.phase < 2 && !sw.choosing && sw.time > 60)) { sb.act(sw); sw.step(); }
   await p.evaluate(s => { const { w, R } = __hy; w.restore(s); w.gauge = 300; w.sacCd = 0; w.chargeCd = 0; w.chargeT = 0; w.shp = w.shpMax; w.upNext = 1e9; R.dir.tail = w.evHead; R.snap(w); R.sync(w); }, sw.snapshot()); await p.waitForTimeout(500);
   for (const [sel, name, test] of [['.b1', '衝鋒', 'chargeT>0||window.__hy.w.chargeCd>0'], ['.b3', '百鬼夜行', 'hyT>0'], ['.b2', '獻祭', 'sacCd>0']]) {
     if (sel === '.b2') { await p.waitForFunction('window.__hy.w.hyT<=0', null, { timeout: 90000 }).catch(async e => { throw new Error('大招沒有結束：' + await p.evaluate(() => JSON.stringify({ hyT: __hy.w.hyT, time: __hy.w.time, mode: __hy.st.mode, ts: __hy.st.ts, stop: __hy.R.dir.stop, frames: __hy.st.frames, vis: document.visibilityState, phase: __hy.w.phase, choosing: __hy.w.choosing })) + ' ' + p.err.slice(0, 2).join(' | ')); }); await p.evaluate(() => { __hy.w.sacCd = 0; }); await p.waitForTimeout(400); }

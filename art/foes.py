@@ -36,7 +36,7 @@ def claws(s, h, d, L, w, bone, n=3, mat='bark', sp=.55):
     d = np.array(d, float); d /= np.linalg.norm(d); sd = np.cross(d, [0, 0, 1.]); sd /= np.linalg.norm(sd) + 1e-6
     for q in range(n): a = (q - (n - 1) / 2) * sp; e = d * C_(a) + sd * S_(a); s.curve([h, np.array(h) + e * L * .55 + [0, 0, .02], np.array(h) + e * L + [0, 0, -L * .25]], [w, w * .8, w * .08], k=.012, mat=mat, bone=bone)
 
-@model('grunt')
+@model('grunt', size=192)
 def grunt():
     s = Sculpt(51, .0095); s.mats = dict(bark=bk((.040, .028, .034), .40, 2), joint=M.flat((.115, .068, .060), .35, var=.5), core=M.glowm((.8, .1, .05), 1., reg='flame'), dark=M.flat((.012, .008, .012), .3), eye=M.glowm((1, .6, .5), 1.), oni=oni(7), horn=horn(3), fang=M.flat((.62, .58, .50), .4), hair=M.fur((.21, .020, .028), (.030, .007, .011), seed=5, st=(1, .3, 1), gloss=.18))
     b = dict(mat='bark'); s.curve([(0, .02, .54), (.03, .05, .70), (-.02, .03, .88), (0, -.02, 1.06)], [.105, .100, .180, .100], k=.03, bone='torso', **b); s.ell((0, .02, .58), (.130, .110, .090), k=.04, bone='hip', **b)
@@ -50,6 +50,44 @@ def grunt():
     for sx, bn, L in ((-1, 'armL', .92), (1, 'armR', 1.12)):
         e = (sx * .295, .0, .84); h = (sx * .28, -.12, .84 - .24 * L); s.ell((sx * .175, 0, 1.02), (.075, .072, .070), k=.012, mat='joint', bone=bn); s.curve([(sx * .175, 0, 1.02), e], [.062, .052], k=.01, bone=bn, smooth=False, **b); s.ell(e, (.062,) * 3, k=.006, mat='joint', bone=bn); s.curve([e, h], [.050, .072], k=.01, bone=bn, smooth=False, **b); s.ell(h, (.074, .074, .078), k=.02, bone=bn, **b); claws(s, h, (sx * .1, -.55, -.75), .23, .036, bn, mat='horn')
     legs2(s, .064, .58, .10, .05); return s
+
+def arms2(s, mat='bark', w=1., L=(.92, 1.08)):
+    for sx, bn, l in ((-1, 'armL', L[0]), (1, 'armR', L[1])):
+        e = (sx * .285, .0, .84); h = (sx * .28, -.12, .84 - .24 * l); s.ell((sx * .175, 0, 1.02), (.070 * w,) * 3, k=.012, mat='joint', bone=bn); s.curve([(sx * .175, 0, 1.02), e], [.058 * w, .048 * w], k=.01, bone=bn, smooth=False, mat=mat); s.ell(e, (.058 * w,) * 3, k=.006, mat='joint', bone=bn); s.curve([e, h], [.046 * w, .066 * w], k=.01, bone=bn, smooth=False, mat=mat); s.ell(h, (.070 * w,) * 3, k=.02, bone=bn, mat=mat); claws(s, h, (sx * .1, -.55, -.75), .21, .034 * w, bn, mat='horn')
+
+# 破傘鬼：半開的破油紙傘，一隻大眼、一條長舌。從上面看是一圈傘骨，和小鬼的圓頭分得開
+@model('umbra', size=192)
+def umbra():
+    s = Sculpt(57, .0098); NR = 9
+    def paper(P, N, ao, cav, t):
+        a = np.arctan2(P[:, 1], P[:, 0]) + .17; q = np.abs(((a / (2 * np.pi) * NR) % 1) - .5) * 2; k = np.floor(a / (2 * np.pi) * NR) % 2; n = noise(P, 7, 3, 3); st = noise(P, 3, 2, 8); rib = ss(.80, .93, q); band = np.maximum(ss(.022, .010, np.abs(P[:, 2] - 1.20)), ss(.018, .008, np.abs(P[:, 2] - 1.55)))
+        c = lerp(np.array([[.46, .026, .036]]), np.array([[.070, .012, .020]]), k[:, None]) * (.62 + .62 * n)[:, None]; c = lerp(c, np.array([[.030, .014, .018]]), (ss(.55, .75, st) * .7)[:, None]); c = lerp(c, np.array([[.022, .014, .018]]), np.maximum(rib, band * .9)[:, None]); c = c * (.5 + .5 * ao)[:, None]
+        return dict(rgb=c, glow=0., gloss=.28, h=.010 * rib + .003 * n)
+    s.mats = dict(bark=bk((.040, .028, .034), .40, 4), joint=M.flat((.115, .068, .060), .35, var=.5), paper=paper, inner=M.flat((.045, .012, .016), .1, var=.4), dark=M.flat((.012, .008, .012), .3), eye=M.glowm((1, .78, .55), 1.), pup=M.flat((.010, .006, .008), .7), horn=horn(5), oni=oni(4, (.50, .034, .046)), rope=M.flat((.30, .24, .20), .2, var=.5))
+    b = dict(mat='bark'); s.curve([(0, .02, .54), (.02, .04, .72), (-.01, .02, .92), (0, 0, 1.12)], [.095, .085, .105, .060], k=.03, bone='torso', **b); s.ell((0, .02, .58), (.115, .100, .085), k=.04, bone='hip', **b)
+    for z, r in ((.70, .092), (.76, .096), (.82, .100)): s.rev([(r, z - .018), (r + .020, z), (r, z + .018)], (0, .03, 0), r=.004, k=.006, mat='rope', bone='torso')
+    T = rot(-13, 0, 0); f = dict(bone='head')
+    def torn(P, t): a = np.arctan2(P[:, 1], P[:, 0]) + .17; q = np.abs(((a / (2 * np.pi) * NR) % 1) - .5) * 2; return .040 * (q ** 2 - .4) * ss(1.7, 1.15, P[:, 2]) - .11 * ss(1.24, 1.08, P[:, 2]) * ss(.45, .85, np.sin(a * 4 + 2.2) * .5 + .5)
+    s.rev([(r, z - 1.1) for r, z in ((.018, 1.76), (.075, 1.68), (.225, 1.46), (.345, 1.25), (.415, 1.10), (.385, 1.095), (.300, 1.23), (.185, 1.42), (.02, 1.62))], (0, .02, 1.1), R=T, r=.010, k=.010, mat='paper', disp=torn, **f)
+    s.ell((0, .01, 1.20), (.150, .150, .170), k=.02, mat='inner', **f); s.curve([(0, .13, 1.70), (.01, .17, 1.82), (.0, .20, 1.92)], [.034, .028, .008], k=.012, mat='horn', **f); s.rev([(.045, 1.735), (.075, 1.755), (.045, 1.785)], (0, .135, -.07), r=.004, k=.006, mat='rope', **f)
+    s.ell((0, -.262, 1.330), (.125, .075, .112), R=rot(-26, 0, 0), k=.012, mat='dark', **f); s.ell((0, -.300, 1.336), (.098, .055, .086), R=rot(-26, 0, 0), k=.004, mat='eye', **f); s.ell((.012, -.350, 1.330), (.034, .024, .055), R=rot(-26, 0, 0), k=.003, mat='pup', **f)
+    s.curve([(0, -.20, 1.12), (0, -.39, 1.06), (.02, -.45, .90), (.08, -.42, .70), (.05, -.50, .58)], [.050, .078, .072, .055, .012], .42, up=(0, 1, .3), k=.02, mat='oni', **f)
+    arms2(s, w=.92); legs2(s, .058, .58, .10, .05); return s
+
+# 牛頭：一對大彎角、長吻、寬肩。從上面看是一道月牙
+@model('oxhead', size=192)
+def oxhead():
+    s = Sculpt(58, .0100); hn = lambda P, N, ao, cav, t: dict(rgb=lerp(lerp(np.array([[.045, .018, .022]]), np.array([[.52, .42, .36]]), ss(.10, .46, t)[:, None]), np.array([[.030, .016, .020]]), ss(.80, .97, t)[:, None]) * (.65 + .6 * noise(P, 10, 2, 3))[:, None], glow=0., gloss=.45, h=.006 * np.sin(t * 60) * ss(.7, .2, t))
+    s.mats = dict(bark=bk((.036, .026, .034), .40, 6), joint=M.flat((.100, .060, .055), .35, var=.5), core=M.glowm((.8, .1, .05), 1., reg='flame'), dark=M.flat((.012, .008, .012), .3), eye=M.glowm((1, .6, .5), 1.), oni=oni(9, (.36, .026, .036)), snout=oni(3, (.26, .040, .046)), bigh=hn, horn=horn(6), hair=M.fur((.060, .020, .028), (.016, .008, .012), seed=8, st=(1, .3, 1), gloss=.18), ring=M.flat((.42, .28, .12), .8, var=.4, bump=.004, reg='metal'))
+    b = dict(mat='bark'); s.curve([(0, .03, .54), (.0, .08, .74), (0, .08, .94), (0, .0, 1.10)], [.125, .130, .215, .130], k=.04, bone='torso', **b); s.ell((0, .03, .58), (.145, .120, .095), k=.04, bone='hip', **b)
+    s.ell((0, .10, 1.14), (.190, .150, .130), k=.04, mat='hair', bone='torso'); f = dict(mat='oni', bone='head')
+    s.ell((0, -.06, 1.270), (.150, .165, .140), k=.02, **f); s.ell((0, -.235, 1.190), (.098, .125, .078), k=.045, mat='snout', bone='head'); s.ell((0, -.330, 1.180), (.088, .045, .060), k=.02, mat='snout', bone='head')
+    for sx in (-1, 1):
+        s.ell((sx * .042, -.375, 1.196), (.020, .020, .016), op='s', k=.006, mat='dark'); s.curve([(sx * .03, -.19, 1.335), (sx * .10, -.18, 1.355), (sx * .155, -.10, 1.345)], [.026, .034, .012], k=.012, **f); s.curve([(sx * .13, .0, 1.30), (sx * .24, .03, 1.27), (sx * .30, .0, 1.22)], [.040, .046, .008], .5, k=.012, mat='hair', bone='head')
+        s.curve([(sx * .075, .0, 1.375), (sx * .24, .035, 1.435), (sx * .405, .02, 1.50), (sx * .455, -.06, 1.66), (sx * .355, -.14, 1.80)], [.066, .068, .058, .040, .006], k=.014, mat='bigh', bone='head')
+    s.box((0, -.300, 1.118), (.13, .14, .030), R=rot(0, 0, 0), op='s', r=.008, k=.008, mat='core'); eye(s, (-.088, -.168, 1.290), (.036, .030, .026), R=rot(0, -24, 0)); eye(s, (.088, -.168, 1.290), (.036, .030, .026), R=rot(0, 24, 0))
+    s.curve([(0, .06, 1.42), (0, .17, 1.38), (0, .24, 1.24), (.0, .22, 1.08)], [.060, .085, .075, .010], k=.03, mat='hair', bone='head'); s.curve([(-.035, -.375, 1.155), (0, -.400, 1.105), (.035, -.375, 1.155)], [.011, .013, .011], k=.004, mat='ring', bone='head')
+    arms2(s, w=1.22, L=(1.0, 1.0)); legs2(s, .074, .58, .12, .06); return s
 
 @model('shield')
 def shield():
@@ -86,7 +124,7 @@ def caster():
     m = s.x; m.sheet(lambda u, v: np.array((.12 + (u - .5) * .16 + .03 * S_(v * 4), .27 + .10 * v, 1.12 - .80 * v)), 1, 4, region='talisman', col=(.42, .34, .32), glow=.5, flut=lambda p, uv: uv[1], bone='torso')
     return s
 
-@model('assassin')
+@model('assassin', size=192)
 def assassin():
     s = Sculpt(54, .009); T = [(0, .30, .38), (.02, .12, .53), (-.01, -.10, .64), (0, -.26, .60)]
     def steel(P, N, ao, cav, t): n = noise(P, 7, 3, 4); a = np.array([[.32, .36, .44]]) * (.6 + .7 * n)[:, None]; e = ss(.2, .8, cav); k = ss(.55, .62, noise(P, 9, 3, 6)); a = a * (1 - .7 * k)[:, None] + np.array([[.20, .02, .035]]) * k[:, None] * .7 + e[:, None] * .4; return dict(rgb=a, glow=e * .7 + .15 * k, gloss=.82, h=.003 * n)
@@ -122,7 +160,7 @@ def bomber():
     for sx, bn in ((-1, 'legL'), (1, 'legR')): s.curve([(sx * .17, 0, .34), (sx * .24, -.03, .18), (sx * .23, -.03, .06)], [.105, .080, .080], k=.03, bone=bn, **b); s.ell((sx * .235, -.09, .042), (.090, .125, .046), k=.03, bone=bn, **b)
     return s
 
-@model('exorcist')
+@model('exorcist', size=192)
 def exorcist():
     s = Sculpt(56, .0105); bb = lambda P: {'hip': 1 - ss(.5, .85, P[:, 2]), 'torso': ss(.5, .85, P[:, 2])}
     pat = lambda P: np.maximum(ss(.05, .03, np.abs(P[:, 0])) * (P[:, 1] < 0) * ss(1.2, 1.1, P[:, 2]), ss(.014, .006, np.abs(P[:, 2] - .20))) * .85

@@ -23,3 +23,4 @@ export const SUP_T = 2.0; // 四階合成時，陣內敵人沉進墨裡的秒數
 export const MERGE_T = 0.55;
 export const HY_T = 8, HY_IN = 1.1, HY_OUT = 6.4, HY_SW = [[1.1, 1.55], [2.65, 1.55], [4.5, 1.9]]; // 每一掃的開始與長度；第二、三掃之間停一拍
 export const CHARGE_T = 3, CHARGE_CD = 8, SAC_CD = 12, SAC_N = 20, SAC_MIN = 30, SAC_STEP = 0.045;
+export const skin = s => s < 0.42 ? 0 : s < 0.73 ? 1 : 2; // 小鬼的樣子：鬼面、破傘、牛頭（數值相同，只有外表不同）

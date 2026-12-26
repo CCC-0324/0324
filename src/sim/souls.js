@@ -1,5 +1,5 @@
 // 魂、轉化、合成、死亡
-import { DT, MA, BOSS, MC, MM, MZ, S, C, E, PH, T, CONV_T, MERGE_T, SUP_T } from './const.js';
+import { DT, MA, BOSS, MC, MM, MZ, S, C, E, PH, T, CONV_T, MERGE_T, SUP_T, skin } from './const.js';
 import units from '../../data/units.json';
 import { zone } from './shots.js';
 import enemies from '../../data/enemies.json';
@@ -34,7 +34,7 @@ export function killEnemy(w, i, dx, dz) {
   // 屍體環：優先覆蓋最舊的
   let c = -1, old = -1;
   for (let k = 0; k < MC; k++) { if (!w.cAlive[k]) { c = k; break; } if (w.cState[k] === 0 && w.cT[k] > old) { old = w.cT[k]; c = k; } }
-  const kk = w.hyT > 0 ? 13 : 4.4; if (c >= 0) { w.cAlive[c] = 1; w.cKind[c] = ty; w.cState[c] = 0; w.cX[c] = x; w.cZ[c] = z; w.cYaw[c] = w.yaw[i]; w.cT[c] = 0; w.cKx[c] = w.kx[i] * 0.5 + dx * kk; w.cKz[c] = w.kz[i] * 0.5 + dz * kk; }
+  const kk = w.hyT > 0 ? 13 : 4.4; if (c >= 0) { w.cAlive[c] = 1; w.cKind[c] = ty | (ty ? 0 : skin(w.spin[i]) << 4); /* 高四位＝小鬼的樣子，只給畫面用 */ w.cState[c] = 0; w.cX[c] = x; w.cZ[c] = z; w.cYaw[c] = w.yaw[i]; w.cT[c] = 0; w.cKx[c] = w.kx[i] * 0.5 + dx * kk; w.cKz[c] = w.kz[i] * 0.5 + dz * kk; }
   w.emit(T.KILL, x, z, ty, dx, dz, i);
   if (w.hyT > 0) return; // 大招期間的擊倒不回充
   w.souls++; w.soulsTotal++; w.emit(T.SOUL, x, z, 0, 0, 0, 0);

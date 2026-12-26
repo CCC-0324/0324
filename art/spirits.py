@@ -294,10 +294,10 @@ def lion_l():
     # 鬃：十一個大卷，螺紋細、間隔深；再少就像戴耳機，再多從上面看是一團渦紋
     #，外圈伸出火焰狀的鬃尖；卷太多太碎時，從背後看像一顆核桃
     hc = np.array([0, -.28, .84]); cur = []
-    for ring, (n, th, r) in enumerate(((1, .0, .205), (5, .98, .200), (5, 1.74, .178))):
-        for j in range(n): ph = (j + .5 * (ring % 2)) / n * TAU + .2; d = np.array([math.sin(th) * C_(ph), math.cos(th) * .9 + .0, math.sin(th) * S_(ph)]); cur.append((d, r * (1 + .16 * S_(j * 2.7 + ring)), 1 if (j + ring) % 2 else -1))
-    for j in range(9):   # 鬃尖：往外、往後甩
-        ph = (j / 8) * 1.16 * math.pi - .08 * math.pi; q = np.array([C_(ph), .34, S_(ph)]); q /= np.linalg.norm(q); L = .30 + .07 * S_(j * 2.3); flick(s, hc + q * np.array([.27, .27, .26]), q + np.array([0, .55, .10]), L, .078, 'mane', 'head' if hc[2] + q[2] * .26 > .72 else 'chest', bend=(-q[0] * .25, .25, .35), up=(0, 1, .1), fl=0, k=.03)
+    for ring, (n, th, r) in enumerate(((1, .0, .255), (4, 1.02, .240), (4, 1.80, .205))):   # 卷少而大：從背後、縮小後看仍是一顆顆螺髮
+        for j in range(n): ph = (j + .5 * (ring % 2)) / n * TAU + .2; d = np.array([math.sin(th) * C_(ph), math.cos(th) * .9 + .0, math.sin(th) * S_(ph)]); cur.append((d, r * (1 + .08 * S_(j * 2.7 + ring)), 1 if (j + ring) % 2 else -1))
+    for j in range(7):   # 鬃尖：往外、往後甩
+        ph = (j / 6) * 1.16 * math.pi - .08 * math.pi; q = np.array([C_(ph), .34, S_(ph)]); q /= np.linalg.norm(q); L = .37 + .06 * S_(j * 2.3); flick(s, hc + q * np.array([.27, .27, .26]), q + np.array([0, .55, .10]), L, .098, 'mane', 'head' if hc[2] + q[2] * .26 > .72 else 'chest', bend=(-q[0] * .25, .25, .35), up=(0, 1, .1), fl=0, k=.03)
     for i, (d, r, sg) in enumerate(cur):
         d = d / np.linalg.norm(d); p = hc + d * np.array([.285, .285, .275])
         if (p[1] < -.44 and p[2] < 1.) or p[2] < .52: continue
@@ -310,11 +310,9 @@ def lion_l():
     # 尾：一大叢石焰
     s.curve([(0, .54, .58), (0, .66, .62), (0, .70, .74)], [.075, .080, .070], k=.03, mat='stone', bone='tail'); s.spiral((0, .70, .84), .125, 1.3, .050, rot(90, 0, 90), a0=-1.2, k=.02, mat='curl', bone='tail')
     for d, L, w in (((.10, .15, 1), .42, .070), ((.50, .20, .8), .30, .055), ((-.55, .25, .8), .34, .058), ((0, .8, .7), .28, .055)): flick(s, (0, .70, .84), d, L, w, 'mane', 'tail', bend=(-d[0] * .7, -.15, .3), up=(0, 1, .2), fl=0, k=.03)
-    # 背上的殘瓦：一段正脊、斜插的筒瓦與瓦當
-    for i in range(5): s.box((.02 * S_(i * 2), .02 + i * .105, .855 - .012 * i + .008 * S_(i * 3)), (.20 - .012 * i, .125, .050), R=rot(9 + 3 * S_(i * 4), 7 * S_(i * 1.7), 6 * S_(i * 2.3)), r=.010, k=.010, mat='tile', bone='chest' if i < 1 else CH if i < 3 else 'hip')
-    for i, (x, y, z, a, b, L) in enumerate(((.17, .06, .81, 38, 12, .20), (.20, .20, .775, 42, -8, .18), (.18, .35, .76, 40, 14, .17), (-.18, .10, .80, -40, -10, .20), (-.20, .26, .77, -44, 8, .19), (-.165, .40, .755, -38, -14, .15), (.09, .47, .79, 15, 30, .16))):
-        R = rot(b, a, 0); d = R @ np.array([1., 0, 0]) * (1 if x > 0 else -1); s.curve([np.array([x, y, z]) - d * L * .5, np.array([x, y, z]) + d * L * .5], .036, k=.010, mat='tile', bone='chest' if y < .1 else CH if y < .3 else 'hip', smooth=False); s.ell(np.array([x, y, z]) + d * L * .5, (.046, .046, .018), R=look(d), k=.006, mat='tile', bone='chest' if y < .1 else CH if y < .3 else 'hip')
-    s.ell((.0, .22, .80), (.16, .06, .05), op='s', k=.02, mat='core')   # 脊上裂口：裡面是火
+    # 背：一條乾淨的正脊，上面三片往後倒的石焰。原本的碎瓦片縮小後像揉皺的紙（第 71 輪評審）
+    s.curve([(0, -.04, .845), (0, .14, .835), (0, .32, .800), (0, .48, .745)], [.070, .088, .082, .060], k=.030, mat='mane', bone=CH)
+    for y, z, L, w in ((.06, .875, .23, .070), (.23, .855, .21, .066), (.39, .805, .18, .058)): flick(s, (0, y, z), (0, .85, .70), L, w, 'mane', 'chest' if y < .1 else 'hip', bend=(0, .1, .35), up=(0, 1, .2), fl=0, k=.022)
     s.curve([(.275 * S_(a), -.20 - .33 * C_(a), .60 - .09 * C_(a)) for a in np.linspace(-2.2, 2.2, 15)], .034, k=.008, mat='cord', bone='chest'); s.ell((0, -.565, .450), (.070, .064, .066), k=.006, mat='gold', bone='chest'); s.box((0, -.615, .430), (.10, .05, .016), op='s', r=.004, k=.004, mat='dark')
     s.dens = lambda V: V + np.stack([V[:, 0], V[:, 1] + .45, V[:, 2] - .85], 1) * (.30 * ss(-.36, -.55, V[:, 1]) * ss(.56, .66, V[:, 2]))[:, None]
     return s

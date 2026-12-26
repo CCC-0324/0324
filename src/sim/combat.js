@@ -47,7 +47,7 @@ export const nearestFoe = (w, x, z, R) => nearest(w, x, z, R, 0, x, z, 99);
 
 export function dmgOf(w, i) {
   const f = w.kind[i];
-  return POW[w.tier[i] - 1] * FAM[f].atk * (w.dmgAll + w.famDmg[f]) * (w.chargeT > 0 ? 1.65 * w.chargeUp : 1);
+  return POW[w.tier[i] - 1] * FAM[f].atk * (w.dmgAll + w.famDmg[f]) * (w.chargeT > 0 ? 1.58 * w.chargeUp : 1);
 }
 
 // 傷害。(dx,dz) 是受力方向，kb 擊退

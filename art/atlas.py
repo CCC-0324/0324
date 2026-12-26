@@ -31,7 +31,7 @@ kx = x + .05 * np.sin(y * 9) + .1 * (fbm(N, 2, seed=8) - .5); g = fbm(N, 16, 1.2
 cells[1] = (cl(.62 + .42 * (g - .5) + .55 * (rings - .5) - .35 * knot - .5 * crk), cl(crk * 1.2), cl(.6 + .5 * (g - .5) - .6 * crk))
 # 2 石：鑿痕、坑、裂縫
 b = fbm(N, 5, seed=14); fi = fbm(N, 30, seed=15); _, e = voronoi(N, 9, 16); e = warp(e, .12, 17); ck = 1 - sm(.0, .035, e); ck *= sm(.35, .6, fbm(N, 3, seed=18)); pit = sm(.68, .78, fbm(N, 24, oct=3, seed=19))
-cells[2] = (cl(.62 + .5 * (b - .5) + .3 * (fi - .5) - .25 * pit - .45 * ck), ck, cl(.6 + .6 * (b - .5) - .4 * pit - .7 * ck))
+cells[2] = (cl(.62 + .5 * (b - .5) + .3 * (fi - .5) - .08 * pit - .45 * ck), ck, cl(.6 + .6 * (b - .5) + .25 * (fi - .5) - .10 * pit - .7 * ck))
 # 3 羽：中軸與斜向羽枝
 c = np.abs(x - .5); bar = cl(.5 + .9 * (warp(fbm(N, 3, 18, 3, 20), .04, 44) - .5) + .28 * np.sin((y * 9 - c * 7) * 2 * np.pi + 4 * fbm(N, 3, seed=20))); shaft = np.exp(-(c / .025) ** 2); split = sm(.72, .8, fbm(N, 3, 14, 3, 21)) * sm(.1, .3, c)
 cells[3] = (cl(.40 + .24 * bar + .34 * shaft + .22 * sm(.34, .5, c) - .3 * split), cl(sm(.36, .5, c) + shaft * .35), cl(.5 + .3 * bar - .4 * split))

@@ -5,7 +5,7 @@ import numpy as np
 from lib import *
 S, Cc = math.sin, math.cos
 def rot(x, y, z): return Euler([math.radians(a) for a in (x, y, z)]).to_matrix()
-STONE = mix(P['slate'], P['fog'], .55) * .95; STONEL = mix(P['fog'], P['moon'], .30) * .85; MOSS = mix(P['slate'], P['cyan'], .20) * .75; TIMBER = mix(P['ink'], P['blood'], .20) * 1.4; WOODG = mix(P['slate'], P['paper'], .16) * .75; TILE = mix(P['night'], P['slate'], .85) * 1.25; BARK = mix(P['ink'], P['slate'], .65) * 1.2; DEAD = mix(P['slate'], P['gold'], .16) * .8; NEEDLE = mix(P['slate'], P['cyan'], .12) * .75; WHITE = mix(P['fog'], P['moon'], .62) * .95; PAPER = P['paper'] * .75; BRONZE = mix(P['slate'], P['cyan'], .22) * .85
+STONE = mix(P['slate'], P['fog'], .55) * .95; STONEL = mix(P['fog'], P['moon'], .30) * .85; MOSS = mix(mix(P['slate'], P['cyan'], .13), P['gold'], .05) * .62; TIMBER = mix(mix(P['ink'], P['blood'], .13), P['slate'], .25) * 1.35; WOODG = mix(P['slate'], P['paper'], .16) * .75; TILE = mix(P['night'], P['slate'], .85) * 1.25; BARK = mix(P['ink'], P['slate'], .65) * 1.2; DEAD = mix(P['slate'], P['gold'], .16) * .8; NEEDLE = mix(P['slate'], P['cyan'], .12) * .75; WHITE = mix(P['fog'], P['moon'], .62) * .95; PAPER = P['paper'] * .75; BRONZE = mix(P['slate'], P['cyan'], .22) * .85
 def mossy(c, k=.6): return lambda p, uv: mix(np.asarray(c) * (.82 + .30 * noise.noise(p * 2.1)), MOSS, k * smooth(.05, .5, noise.noise(p * 1.3 + Vector((5, 2, 1))) + .25 * uv[1]))
 def st(m, size, c, r=(0, 0, 0), col=STONE, reg='stone', bev=.16, tp=(.95, .95), j=.015, lo=False, k=.6, **kw): m.slab(size, c, rot(*r), bevel=bev, taper=tp, jitter=j, lo=lo, col=mossy(col, k), region=reg, sharp=30, **kw)
 def beam(m, a, b, r, col=TIMBER, seg=8, reg='wood', bands=(), bc=BRONZE, taper=.95):
@@ -24,32 +24,123 @@ def roof(m, w, d, h, at, R=rot(0, 0, 0), nu=10, nv=8, lift=.35, thick=.09, cut=N
             m.tube([f(lerp(lo / nu, hi / nu, k / 6), .5) + up * (.10 + (.16 * (abs(lerp(lo / nu, hi / nu, k / 6) - .5) * 2) ** 4)) for k in range(7)], .15, 6, flat=1.3, col=np.asarray(col) * 1.6, region='stone')
             for e in ([0] if lo == 0 else []) + ([1] if hi == nu else []): m.cloud(f(e, .5) + up * .38, .30, 1.15, .09, lambda q: R @ Vector((q.x * (1 if e else -1), 0, q.y)), seg=9, sides=4, col=np.asarray(col) * 1.7, region='stone')
     return f
-def toro(broken=False):
-    m = Mesh(301 + broken); hx = lambda k: lambda p, u, v: Vector((p.x, p.y, p.z + k * (abs((u * 6) % 1 - .5) * 2) ** 3)); sq = 6
-    m.lathe([(.46, 0), (.48, .08), (.40, .16), (.30, .20), (.20, .28)], 12, wob=.05, col=mossy(STONE), region='stone', sharp=30); m.lathe([(.165, .26), (.145, .55), (.175, .62), (.145, .70), (.16, 1.02)], 9, wob=.04, col=mossy(STONE, .4), region='stone', sharp=35)
-    if broken:   # 倒塌：火袋與笠滾落在旁
-        T = rot(74, 10, 35); O = Vector((.55, -.35, .28)); L = lambda p, u=0, v=0: O + T @ p; m.lathe([(.17, 1.02), (.10, 1.10)], 7, wob=.2, col=STONE * 1.2, region='stone')
-    else: O = Vector((0, 0, 1.0)); T = rot(3, -2, 0); L = lambda p, u=0, v=0: O + T @ p
-    m.lathe([(.16, 0), (.33, .06), (.34, .13), (.24, .17)], 12, fn=lambda p, u, v: L(Vector(p)), wob=.03, col=mossy(STONE), region='stone', sharp=30)
-    for k in range(6): a = (k + .5) / 6 * TAU; q = Vector((Cc(a) * .22, S(a) * .22, .32)); m.tube([L(q + Vector((0, 0, -.17))), L(q + Vector((0, 0, .17)))], .048, 4, col=mossy(STONE), region='stone')
-    if not broken: m.lathe([(.05, .16), (.13, .20), (.15, .30), (.10, .42), (.02, .52)], 7, fn=lambda p, u, v: L(Vector(p)), wob=.15, col=P['frost'], glow=1, region='flame', close=(False, False))
-    m.lathe([(.26, .47), (.52, .50), (.55, .55), (.36, .68), (.18, .78), (.09, .84), (.12, .92), (.08, 1.02), (.01, 1.10)], 12, fn=lambda p, u, v: L(Vector((p.x, p.y, p.z + (.10 * (abs((u * 6) % 1 - .5) * 2) ** 3 if .08 < v < .30 else 0)))), wob=.04, col=mossy(STONE * 1.1, .9), region='stone', sharp=32)
-    for k in range(3): a = k * 2.2 + 1; st(m, (.16, .12, .09), (Cc(a) * .55, S(a) * .5, .04), (0, 0, k * 40), lo=True)
+def hexl(m, prof, at=(0, 0, 0), T=None, n=6, lift=0, col=STONE, k=.5, reg='stone', **kw):   # 六角石構件：稜角分明；lift 讓角落上翹（笠）
+    O = Vector(at)
+    def f(p, u, v): a = math.atan2(p.y, p.x); c = abs(((a / TAU * n) % 1) - .5) * 2; r = math.hypot(p.x, p.y); q = Vector((p.x, p.y, p.z + lift * c ** 4 * smooth(.18, .5, r))); return O + (T @ q if T else q)
+    m.lathe(prof, n * (2 if lift else 1), fn=f, col=mossy(col, k), region=reg, sharp=24, **kw)
+def petals(m, r0, r1, z0, z1, n, at=(0, 0, 0), T=None, col=STONEL):   # 覆蓮座
+    O = Vector(at); q = lambda a, r, z: O + (T @ Vector((Cc(a) * r, S(a) * r, z)) if T else Vector((Cc(a) * r, S(a) * r, z)))
+    for k in range(n): a = k / n * TAU; w = TAU / n * .46; m.add([q(a - w, r0, z1), q(a, r0 * 1.04, z1 + .02), q(a + w, r0, z1), q(a - w * 1.05, (r0 + r1) / 2, lerp(z1, z0, .35) + .02), q(a, (r0 + r1) / 2 * 1.10, lerp(z1, z0, .30) + .05), q(a + w * 1.05, (r0 + r1) / 2, lerp(z1, z0, .35) + .02), q(a, r1, z0)], [(0, 3, 4, 1), (1, 4, 5, 2), (3, 6, 4), (4, 6, 5)], [(0, 1), (.5, 1), (1, 1), (0, .5), (.5, .5), (1, .5), (.5, 0)], col=mossy(col, .35), region='stone', sharp=20)
+def firebox(m, L, r, z0, z1, glow=1, n=6):   # 火袋：六根角柱、窗、裡面的魂火
+    for k in range(n): a = (k + .5) / n * TAU; q = Vector((Cc(a) * r, S(a) * r, 0)); m.tube([L(q + Vector((0, 0, z0))), L(q + Vector((0, 0, z1)))], .042, 4, col=mossy(STONEL, .2), region='stone', sharp=20)
+    for z in (z0 + .03, z1 - .03): m.lathe([(r * .92, z - .025), (r * 1.06, z - .025), (r * 1.06, z + .025), (r * .92, z + .025)], n, start=.5 / n * TAU, fn=lambda p, u, v: L(Vector(p)), close=(False, False), col=mossy(STONEL, .2), region='stone', sharp=20)
+    if glow: m.lathe([(.04, z0), (r * .62, z0 + .06), (r * .70, (z0 + z1) / 2), (r * .45, z1 - .05), (.02, z1)], 6, fn=lambda p, u, v: L(Vector(p)), col=P['frost'], glow=1, region='flame', close=(False, False))
+def cap(m, L, R, z, h, T=None, moss=.8):   # 六角笠：弧面、翹角、蕨手、寶珠
+    hexl(m, [(R * .52, z - .02), (R * .97, z), (R, z + .05), (R * .74, z + h * .34), (R * .44, z + h * .66), (R * .22, z + h * .9), (R * .16, z + h)], at=L(Vector((0, 0, 0))), T=T, lift=R * .26, col=STONE * 1.12, k=moss * .55)
+    for k in range(6): a = k / 6 * TAU + TAU / 12 * 0; q = Vector((Cc(a) * R * .99, S(a) * R * .99, z + R * .26 + .05)); m.tube([L(q), L(q + Vector((Cc(a) * .07, S(a) * .07, .07))), L(q + Vector((Cc(a) * .02, S(a) * .02, .13)))], [.05, .04, .02], 4, col=mossy(STONEL, .3), region='stone')
+    m.lathe([(R * .20, z + h - .02), (R * .26, z + h + .05), (R * .13, z + h + .09), (R * .22, z + h + .20), (R * .17, z + h + .32), (.01, z + h + .46)], 8, fn=lambda p, u, v: L(Vector(p)), col=mossy(STONEL, .3), region='stone', sharp=40)
+def toro(broken=False):   # 春日燈籠：六角基壇、覆蓮、圓竿帶節、中台、火袋、翹角笠、寶珠
+    m = Mesh(301 + broken); hexl(m, [(.50, 0), (.52, .04), (.50, .16), (.44, .18)], k=.9); petals(m, .20, .42, .18, .31, 9)
+    if broken:
+        m.lathe([(.17, .30), (.15, .55), (.19, .60), (.19, .66), (.15, .70), (.155, .94), (.09, 1.02)], 9, col=mossy(STONE, .4), region='stone', sharp=30)
+        T = rot(68, 8, 32); O = Vector((.72, -.42, .34)); L = lambda p: O + T @ Vector(p); hexl(m, [(.18, -.06), (.36, .02), (.38, .10), (.28, .14)], at=O, T=T); T2 = rot(158, 14, 70); O2 = Vector((-.55, .62, .52)); cap(m, lambda p: O2 + T2 @ Vector(p), .60, 0, .34, T2)
+        for k in range(5): a = k * 1.35 + 1; st(m, (.22, .14, .12), (Cc(a) * .75, S(a) * .68, .05), (k * 9, 0, k * 40), lo=True)
+        return m
+    m.lathe([(.17, .30), (.145, .56), (.185, .61), (.195, .66), (.185, .71), (.145, .76), (.17, 1.04)], 10, col=mossy(STONE, .35), region='stone', sharp=30)
+    T = rot(2.5, -2, 0); O = Vector((0, 0, 1.0)); L = lambda p: O + T @ Vector(p); petals(m, .17, .37, .16, .05, 9, O, T); hexl(m, [(.30, .13), (.40, .16), (.40, .23), (.31, .25)], at=O, T=T, k=.3); firebox(m, L, .265, .25, .72); cap(m, L, .53, .72, .34, T)
+    for k in range(3): a = k * 2.2 + 1; st(m, (.18, .13, .10), (Cc(a) * .62, S(a) * .58, .04), (0, 0, k * 40), lo=True)
     return m
-def gate():   # 倒塌的牌樓：右柱斷、橫樑斜掛、殘瓦
-    m = Mesh(310)
-    for sx, H in ((-1, 5.2), (1, 3.1)):
-        x = sx * 4.4; st(m, (1.15, 1.5, .5), (x, 0, .25), (0, 0, 3 * sx)); st(m, (.9, 1.2, .5), (x, 0, .72), (0, 0, -3)); beam(m, (x, 0, .9), (x + .10 * sx, .05, H), .30, bands=(.08, .85) if sx < 0 else (.12,))
-        for sy in (-1, 1): m.tube([(x, sy * .62, .95), (x, sy * .55, 1.5), (x, sy * .30, 2.0)], [.17, .13, .06], 5, col=mossy(STONE), region='stone')
-    for k in range(5): a = k / 5 * TAU; m.tube([(4.5 + Cc(a) * .2, S(a) * .2, 3.0), (4.52 + Cc(a) * .22, S(a) * .22, 3.3 + .25 * S(k * 3))], [.10, .01], 4, col=TIMBER * 1.4, region='wood')
-    beam(m, (-5.6, 0, 4.62), (-1.0, .02, 4.48), .21, bands=(.10, .3)); beam(m, (-5.2, 0, 3.72), (1.6, -.10, 3.05), .19, bands=(.12,)); beam(m, (-1.0, .02, 4.48), (2.9, -.35, 1.5), .20); beam(m, (3.0, -1.6, .20), (7.0, -.7, .24), .21, bands=(.4,))
-    m.slab((1.7, .14, .85), (-1.3, -.12, 3.85), rot(-6, 13, 0), bevel=.3, col=TIMBER * 1.2, region='wood'); m.slab((1.42, .10, .60), (-1.3, -.18, 3.85), rot(-6, 13, 0), bevel=.2, lo=True, col=P['ink'] * 2.4, region='crack')
-    for k in range(7): x = -5.2 + k * .62; st(m, (.34, .62, .16), (x, 0, 4.93), (0, 0, 0), TIMBER * 1.3, 'wood', lo=True, k=.2); st(m, (.20, .90, .14), (x, 0, 5.07), (0, 0, 0), TIMBER * 1.1, 'wood', lo=True, k=.2)
-    roof(m, 5.8, 2.3, .85, (-3.7, 0, 5.15), rot(0, 2.5, 0), 12, 8, .55, cut=lambda u, v: u > .78 and S(v * 9) > -.3); roof(m, 2.6, 1.9, .6, (5.6, 1.5, .55), rot(24, -20, 35), 6, 6, .4, cut=lambda u, v: u < .3 and v > .6)
+def yukimi():   # 雪見燈籠：三足、矮身、大笠
+    m = Mesh(303); L = lambda p: Vector(p)
+    for k in range(4): a = k / 4 * TAU + .5; m.tube([(Cc(a) * .26, S(a) * .26, .62), (Cc(a) * .50, S(a) * .50, .50), (Cc(a) * .58, S(a) * .58, .26), (Cc(a) * .50, S(a) * .50, .0)], [.12, .11, .08, .11], 5, col=mossy(STONE, .6), region='stone', sharp=30)
+    hexl(m, [(.30, .54), (.46, .60), (.46, .68), (.34, .71)], k=.4); firebox(m, L, .36, .71, 1.12); cap(m, L, .80, 1.12, .32, None, 1.0); return m
+def shide(m, at, d, L=.9, w=.20):   # 紙垂：之字折的白紙，隨風擺
+    at = Vector(at); d = Vector(d).normalized(); n = 4
+    for k in range(n): z0 = -L * k / n; z1 = -L * (k + 1) / n - .03; o = d * (w * .55 * (k % 2) + .05 * k); m.add([at + o + Vector((0, 0, z0)), at + o + d * w + Vector((0, 0, z0 - .05)), at + o + d * w + Vector((0, 0, z1 - .05)), at + o + Vector((0, 0, z1))], [(0, 1, 2, 3)], [(0, 0), (1, 0), (1, 1), (0, 1)], col=PAPER * 1.25, flut=lambda p, uv, k=k: min(1, (k + uv[1]) / n * .85), region='paper')
+def rope(m, pts, r, tassels=(), sh=()):   # 注連繩：中段粗、兩股絞
+    pts = [Vector(p) for p in pts]; n = len(pts) - 1; at = lambda t: pts[min(n - 1, int(t * n))].lerp(pts[min(n - 1, int(t * n)) + 1], t * n - min(n - 1, int(t * n)))
+    for ph in (0, math.pi):
+        c = []; N = 26
+        for k in range(N + 1): t = k / N; q = at(t); d = (at(min(1, t + .02)) - at(max(0, t - .02))).normalized(); sd = d.cross(Vector((0, 0, 1))).normalized(); up = sd.cross(d); a = t * TAU * 5.5 + ph; rr = r * (.55 + .75 * S(math.pi * t)); c.append(q + (sd * Cc(a) + up * S(a)) * rr * .55)
+        m.tube(c, lambda t: r * (.50 + .55 * S(math.pi * t)), 5, col=lambda p, uv: mix(P['paper'], P['gold'], .25) * (.34 + .16 * noise.noise(p * 5)), region='rope', rep=(1, 6), sharp=60)
+    for t in tassels: q = at(t); m.lathe([(.05, 0), (.10, -.10), (.17, -.52), (.03, -.50)], 7, center=q, col=mix(P['paper'], P['gold'], .25) * .42, region='rope', flut=lambda p, uv: uv[1] * .5, close=(False, False))
+    for t in sh: q = at(t); shide(m, q + Vector((0, 0, -r)), at(min(1, t + .05)) - at(max(0, t - .05)))
+def gate():   # 倒塌的牌樓：左柱立、右柱斷、橫樑斜搭，掛著粗注連繩與紙垂
+    m = Mesh(310); LAC = mix(P['slate'], P['paper'], .16) * 1.15
+    for sx, H in ((-1, 5.4), (1, 3.0)):
+        x = sx * 4.6; hexl(m, [(.98, 0), (1.0, .10), (.96, .34), (.86, .38)], (x, 0, 0), n=8, k=.9); petals(m, .56, .90, .38, .58, 12, (x, 0, 0)); beam(m, (x, 0, .5), (x + .10 * sx, .05, H), .44, LAC, 12, bands=(.10, .84) if sx < 0 else (.16,), bc=mix(BRONZE, P['gold'], .35))
+        for sy in (-1, 1): st(m, (.34, .30, 1.7), (x, sy * .74, 1.15), (sy * 13, 0, 0), STONEL, k=.5); m.cloud((x, sy * .98, .75), .30, 1.2, .08, lambda q, sy=sy: Vector((0, q.x * sy, q.y)), seg=9, sides=4, col=mossy(STONEL, .3), region='stone')
+    for k in range(7): a = k / 7 * TAU; m.tube([(4.7 + Cc(a) * .30, S(a) * .30, 2.9), (4.72 + Cc(a) * .33, S(a) * .33, 3.25 + .35 * S(k * 3))], [.15, .01], 4, col=TIMBER * 1.5, region='wood')
+    beam(m, (-6.3, 0, 4.95), (-.9, .02, 4.78), .30, LAC, 8, bands=(.06, .26), bc=mix(BRONZE, P['gold'], .35)); beam(m, (-5.7, 0, 3.95), (1.7, -.10, 3.25), .25, LAC, 8, bands=(.10,)); beam(m, (-1.0, .02, 4.78), (3.4, -.45, 1.2), .29, LAC, 8, bands=(.5,)); beam(m, (3.0, -1.9, .28), (7.6, -.8, .32), .30, LAC, 8, bands=(.4,))
+    m.slab((2.0, .16, 1.05), (-1.5, -.16, 4.10), rot(-6, 9, 0), bevel=.3, col=LAC * 1.1, region='wood'); m.slab((1.66, .10, .74), (-1.5, -.24, 4.10), rot(-6, 9, 0), bevel=.2, lo=True, col=mix(P['gold'], P['ink'], .55), region='crack')
+    for k in range(8): x = -5.9 + k * .64; st(m, (.36, .74, .18), (x, 0, 5.32), (0, 0, 0), LAC * 1.2, 'wood', lo=True, k=.1); st(m, (.22, 1.1, .15), (x, 0, 5.48), (0, 0, 0), LAC * 1.1, 'wood', lo=True, k=.1)
+    roof(m, 6.6, 2.9, 1.05, (-4.0, 0, 5.55), rot(0, 2.5, 0), 14, 8, .75, .12, cut=lambda u, v: u > .78 and S(v * 9) > -.3); roof(m, 3.0, 2.2, .7, (6.4, 1.9, .65), rot(24, -20, 35), 7, 6, .5, cut=lambda u, v: u < .3 and v > .6)
     R = random.Random(4)
-    for k in range(16): a = R.uniform(0, TAU); r = R.uniform(.5, 2.4); st(m, (R.uniform(.2, .5), R.uniform(.2, .4), R.uniform(.12, .25)), (4.6 + Cc(a) * r, S(a) * r, .08), (R.uniform(-20, 20), R.uniform(-20, 20), R.uniform(0, 180)), TILE * 1.5 if k % 3 else STONE, 'stone', lo=True)
-    m.tube([(-4.4, -.3, 3.5), (-3.4, -.5, 2.7), (-2.2, -.5, 3.1)], .05, 4, col=PAPER * .7, region='rope'); [m.sheet(lambda u, v, x=x, z=z: Vector((x + .22 * (u - .5), -.52, z - .55 * v)), 1, 4, col=PAPER, region='talisman', flut=lambda p, uv: uv[1]) for x, z in ((-3.9, 3.08), (-3.4, 2.7), (-2.9, 2.75), (-2.5, 2.92))]
+    for k in range(14): a = R.uniform(0, TAU); r = R.uniform(.9, 2.6); st(m, (R.uniform(.25, .6), R.uniform(.2, .45), R.uniform(.12, .28)), (5.2 + Cc(a) * r, S(a) * r, .08), (R.uniform(-20, 20), R.uniform(-20, 20), R.uniform(0, 180)), TILE * 1.5 if k % 3 else STONE, 'stone', lo=True)
+    rope(m, [(-4.6, -.55, 3.9), (-3.2, -.70, 3.0), (-1.4, -.74, 2.55), (.4, -.72, 2.55), (1.8, -.62, 2.85), (2.9, -.52, 3.0), (4.6, -.45, 2.8)], .22, (.18, .5, .82), (.10, .27, .40, .60, .73, .90)); m.ao_dist = 1.4; return m
+def buddha():   # 半埋的石佛頭：仰面，閉目，苔從一側爬上來；裂縫在軍團靠近時透光
+    m = Mesh(380); T = rot(-40, 8, -4); O = Vector((0, 0, 1.12)); K = 1.78; g = lambda x, s: math.exp(-(x / s) ** 2)
+    def face(x, z): 
+        d = 0; X = abs(x); d += .035 * g(z - (.335 + .05 * Cc((X - .26) * 6)), .035) * smooth(.60, .40, X) * smooth(.02, .10, X); d -= .085 * g(X - .29, .17) * g(z - .19, .095); d += .070 * g(X - .29, .150) * g(z - .150, .062); sl = z - (.105 + .55 * (X - .29) ** 2); d -= .030 * g(sl, .014) * smooth(.17, .12, abs(X - .29))
+        t = smooth(.30, -.10, z) * smooth(-.17, -.10, z); d += (.05 + .155 * t) * g(x, .050 + .045 * t) * smooth(-.18, -.11, z) * smooth(.46, .30, z); d += .075 * g(X - .095, .042) * g(z + .105, .045)
+        d += .062 * g(x, .17) * g(z + .300 - .02 * Cc(x * 18), .036); d += .066 * g(x, .135) * g(z + .405, .042); d -= .040 * g(x, .19) * g(z + .350 + .03 * (x / .2) ** 2, .013); d -= .022 * g(x, .03) * g(z + .22, .05); d += .055 * g(x, .16) * g(z + .60, .10); d += .030 * g(X - .40, .16) * g(z + .12, .16); return d
+    nu, nv = 48, 40; vs = []; uv = []
+    def hd(a, e):
+        x, y, z = S(a) * Cc(e), -Cc(a) * Cc(e), S(e); jw = 1 - .24 * smooth(-.05, -.95, z); p = Vector((x * .80 * jw, y * (.90 if y < 0 else .98), z * 1.05)); p.y += .05 * smooth(-.3, -.9, z)
+        if y < 0: p.y -= face(p.x, p.z) * smooth(0, .35, -y) * 1.5
+        return p * (1 + .010 * noise.noise(p * 6))
+    au = lambda u: abs(2 * u - 1) ** 1.45 * (1 if u > .5 else -1) * math.pi   # 格線往臉的正面集中
+    for j in range(nv + 1):
+        for i in range(nu + 1): e = lerp(-1.25, 1.5708, j / nv); vs.append(O + T @ (hd(au(i / nu), e) * K)); uv.append((i / nu, j / nv))
+    c = nu + 1; fs = [(j * c + i, j * c + i + 1, (j + 1) * c + i + 1, (j + 1) * c + i) for j in range(nv) for i in range(nu)]
+    def colr(p, q):
+        i = min(nu, round(q[0] * nu)); a, e = au(q[0]), lerp(-1.25, 1.5708, q[1]); l = hd(a, e); X = abs(l.x); dk = 1.0
+        if l.y < 0: dk -= .72 * g(l.z - (.105 + .55 * (X - .29) ** 2), .026) * smooth(.19, .13, abs(X - .29)); dk -= .62 * g(l.x, .20) * g(l.z + .350 + .03 * (l.x / .2) ** 2, .024); dk -= .30 * g(X - .27, .16) * g(l.z - .235, .035); dk -= .28 * g(X - .13, .03) * g(l.z - .02, .13); dk -= .25 * g(l.x, .12) * g(l.z + .475, .03); dk += .22 * g(l.x, .05) * smooth(-.12, .0, l.z) * smooth(.40, .28, l.z)
+        b = STONEL * 1.05 * (.86 + .22 * noise.noise(p * 1.6)) * dk; return mix(b, MOSS * 1.1, .80 * smooth(.02, .42, noise.noise(p * .9 + Vector((3, 0, 1))) * .7 + (l.x * .55 + .05)))
+    m.add(vs, fs, uv, col=colr, region='stone', glow=.16, rep=(3, 2), sharp=70)
+    for k in range(74):   # 螺髮
+        q = k / 74; e = .44 + 1.10 * q ** .62; a = k * 2.39996; zz = S(e)
+        if -Cc(a) < -.05 and zz < .60 + .10 * S(a) ** 2: continue
+        p = hd(a, e); nrm = Vector((p.x / .64, p.y / .85, p.z / 1.1)).normalized(); Q = nrm.to_track_quat('Z', 'Y').to_matrix(); m.lathe([(.112, -.02), (.095, .05), (.0, .11)], 6, fn=lambda v, u, w, p=p, Q=Q: O + T @ ((p + Q @ Vector(v)) * K), col=mossy(STONE * .92, .7), region='stone', sharp=50, close=(False, False))
+    m.blob(.34 * K, O + T @ (Vector((0, .10, 1.10)) * K), 1, (1, 1, .8), rot=T, col=mossy(STONE * .92, .7), region='stone')
+    m.blob(.052 * K, O + T @ (Vector((0, -.865, .455)) * K), 1, col=P['frost'], glow=1, region='flame')   # 白毫
+    for sx in (-1, 1):   # 長耳
+        m.tube([O + T @ (Vector(q) * K) for q in ((sx * .70, -.10, .34), (sx * .84, -.12, .26), (sx * .88, -.14, .0), (sx * .80, -.18, -.28), (sx * .74, -.20, -.54), (sx * .66, -.18, -.60))], [.08 * K, .11 * K, .09 * K, .08 * K, .10 * K, .04 * K], 7, flat=.8, col=mossy(STONEL * 1.15, .3), region='stone', sharp=50)
+    R = random.Random(9)
+    for k in range(16): a = R.uniform(0, TAU); r = R.uniform(1.6, 2.7); s = R.uniform(.25, .75); st(m, (s * 1.3, s, s * .6), (Cc(a) * r, S(a) * r + .2, s * .12), (R.uniform(-20, 20), R.uniform(-20, 20), R.uniform(0, 180)), STONEL * R.uniform(.8, 1.05), lo=k > 5, k=.8)
     m.ao_dist = 1.4; return m
+def bell():   # 掉落的梵鐘：側倒、裂一道口，裡面有魂光
+    m = Mesh(385); T = rot(-101, 0, 0); O = Vector((0, .2, 1.02)); BZ = mix(BRONZE, P['gold'], .12) * 1.15; f = lambda p, u=0, v=0: O + T @ (Vector(p) - Vector((0, 0, 1.2))); cm = lambda p, uv: mix(BZ * (.8 + .4 * noise.noise(p * 2.4)), MOSS, .55 * smooth(.05, .45, noise.noise(p * 1.7)))
+    crack = lambda u, v: abs(u - .80 - .03 * S(v * 14)) < .022 and v < .52
+    m.lathe([(1.02, 0), (1.08, .03), (1.07, .16), (1.0, .20), (.97, .52), (1.0, .55), (1.0, .62), (.95, .66), (.92, 1.12), (.95, 1.15), (.95, 1.22), (.90, 1.25), (.86, 1.75), (.74, 2.0), (.46, 2.14), (.0, 2.18)], 24, fn=f, hole=crack, col=cm, region='metal', sharp=26, close=(False, False)); m.lathe([(.96, .02), (.88, .9), (.70, 1.7), (.0, 1.8)], 12, fn=f, col=P['ink'] * 1.5, region='metal', close=(False, False)); m.lathe([(.02, .30), (.20, .40), (.34, .62), (.30, .86), (.12, 1.05), (.02, 1.12)], 10, fn=f, wob=.15, col=P['frost'] * .8, glow=.8, region='flame', close=(False, False))
+    for r in range(4):
+        for k in range(12):
+            if k % 3 == 2: continue
+            a = k / 12 * TAU; z = 1.36 + r * .11; m.lathe([(.040, 0), (.034, .05), (.0, .07)], 5, fn=lambda v, u, w, a=a, z=z: f(Vector((Cc(a), S(a), 0)) * (.885 - .02 * r) + Vector((0, 0, z)) + rot(0, 90, math.degrees(a)) @ Vector(v)), col=BZ * 1.5, region='metal', close=(False, False))
+    for a in (.4, .4 + math.pi): m.lathe([(.17, 0), (.15, .03), (.09, .05), (.0, .06)], 10, fn=lambda v, u, w, a=a: f(Vector((Cc(a) * .97, S(a) * .97, .42)) + rot(0, 90, math.degrees(a)) @ Vector(v)), col=BZ * 1.5, region='metal', close=(False, False))
+    m.tube([f((-.30, 0, 2.08)), f((-.34, 0, 2.40)), f((0, 0, 2.58)), f((.34, 0, 2.40)), f((.30, 0, 2.08))], [.09, .10, .13, .10, .09], 6, col=BZ * 1.3, region='metal')
+    for k in range(8): a = k * .8; st(m, (.5, .35, .2), (Cc(a) * 1.7, S(a) * 1.3, .06), (6 * S(k), 6, k * 37), STONE, lo=True, k=.9)
+    beam(m, (-1.9, -1.3, .16), (1.5, -1.75, .20), .16, bands=(.2,)); m.ao_dist = 1.1; return m
+def cedar():   # 神木殘幹：盤根、繫注連繩，頂端雷劈成尖
+    m = Mesh(390); R = m.rng; f = lambda a: 1 + .16 * S(a * 5 + 1) + .10 * S(a * 9 + 2)
+    prof = [(1.70, 0), (1.35, .25), (1.10, .7), (.98, 1.4), (.92, 2.4), (.88, 3.4), (.80, 4.3), (.60, 4.9)]
+    def fn(p, u, v): a = u * TAU; r = math.hypot(p.x, p.y) * (1 + (f(a) - 1) * (1.7 - v)); z = p.z + (1.5 * abs(S(a * 1.5 + .6)) ** 2 + .5 * S(a * 7)) * smooth(.80, 1, v); return Vector((Cc(a + p.z * .05) * r + .10 * p.z * .6, S(a + p.z * .05) * r, z))
+    m.lathe(prof, 22, fn=fn, col=lambda p, uv: mix(BARK * (1.0 + .5 * noise.noise(p * 2)), MOSS * 1.1, .75 * smooth(.0, .4, noise.noise(p * .8 + Vector((1, 0, 2))) + .25 * (1 - uv[1]))), region='bark', rep=(4, 3), sharp=50, close=(False, False)); m.lathe([(.80, 4.2), (.5, 3.9), (0, 3.7)], 12, col=DEAD * .5, region='wood', close=(False, False))
+    for k in range(9): a = k / 9 * TAU + .3 * S(k * 2); L = 1.5 + 1.0 * R.random(); m.tube([Vector((Cc(a) * 1.0, S(a) * 1.0, .75)), Vector((Cc(a + .1) * 1.7, S(a + .1) * 1.7, .34)), Vector((Cc(a + .28) * (1.7 + L * .5), S(a + .28) * (1.7 + L * .5), .10)), Vector((Cc(a + .2) * (1.7 + L), S(a + .2) * (1.7 + L), -.08))], [.42, .28, .17, .03], 6, cap=False, col=lambda p, uv: mix(BARK, MOSS, .5 * smooth(0, .4, noise.noise(p))), region='bark')
+    for k in range(4): a = k * 1.7 + .4; b = Vector((Cc(a) * .8, S(a) * .8, 2.9 + k * .35)); m.tube([b, b + Vector((Cc(a) * .9, S(a) * .9, .35)), b + Vector((Cc(a + .3) * 1.7, S(a + .3) * 1.7, .25))], [.17, .10, .01], 5, cap=False, col=BARK * 1.1, region='bark')
+    rope(m, [(Cc(k / 10 * TAU) * 1.12 + .10, S(k / 10 * TAU) * 1.12, 1.95 - .10 * S(k / 10 * TAU)) for k in range(11)], .15, (), (.62, .70, .78, .86)); m.ao_dist = 1.5; return m
+def fern():   # 蕨：羽葉向四周垂下
+    m = Mesh(395); R = m.rng
+    for k in range(12):
+        a = k / 12 * TAU + R.uniform(-.2, .2); L = R.uniform(.40, .85); d = Vector((Cc(a), S(a), 0)); s = Vector((-S(a), Cc(a), 0)); c = MOSS * R.uniform(.55, .95); pt = lambda t: d * (L * t) + Vector((0, 0, L * (.95 * t - 1.05 * t * t) + .02)); w = lambda t: .092 * L / .7 * (S(math.pi * (t * .88 + .10)) ** .8)
+        vs = []; uv = []; n = 3
+        for j in range(n + 1): t = j / n; q = pt(t); vs += [q - s * w(t) - Vector((0, 0, .03)), q + Vector((0, 0, .02)), q + s * w(t) - Vector((0, 0, .03))]; uv += [(0, t), (.5, t), (1, t)]
+        m.add(vs, [f for j in range(n) for f in ((j * 3, j * 3 + 1, j * 3 + 4, j * 3 + 3), (j * 3 + 1, j * 3 + 2, j * 3 + 5, j * 3 + 4))], uv, col=lambda p, q, c=c: np.asarray(c) * (.45 + .75 * q[1]) * (1.12 if q[0] == .5 else .92), flut=lambda p, q: q[1] * .5, region='feather')
+    return m
+def rock(seed=0):   # 庭石：一大二小，苔帽
+    m = Mesh(397 + seed); R = m.rng
+    for r, c, sq in (((.95, (0, 0, .30), (1.15, .85, .95)), (.55, (1.05, -.35, .14), (1.2, .9, .7)), (.38, (-.85, -.65, .08), (1.1, 1.0, .7))) if not seed else ((.80, (0, 0, .16), (1.5, 1.0, .62)), (.42, (-1.15, .30, .10), (1.0, 1.1, .8)))): m.blob(r, c, 4 if r > .5 else 2, sq, amp=.55, freq=1.9, cut=None, col=lambda p, uv: mix(STONE * (.80 + .3 * noise.noise(p * 2)), MOSS * 1.1, .9 * smooth(.30, .62, uv[1] * .7 + .30 + .45 * noise.noise(p * 2.6))), region='stone', sharp=44)
+    return m
 def pine(seed=1, needles=True):
     m = Mesh(320 + seed); R = m.rng; pts = [Vector((0, 0, -.2))]; d = Vector((.25 * S(seed), .2, 1)).normalized()
     for k in range(9): d = (d + Vector((R.uniform(-.42, .42), R.uniform(-.42, .42), .14))).normalized(); pts.append(pts[-1] + d * (.82 - .03 * k))
@@ -58,8 +149,12 @@ def pine(seed=1, needles=True):
     for k in range(9):
         b = pts[3 + k * 6 // 9]; a = k * 2.4 + seed; L = 2.1 - .13 * k + .5 * R.random(); e = b + Vector((Cc(a) * L, S(a) * L, .5 + .5 * R.random())); md = b.lerp(e, .5) + Vector((0, 0, .30 * S(k * 2) + .1)); m.tube([b, md, e], [.13 - .008 * k, .08, .015], 5, cap=False, col=BARK * 1.1, region='bark')
         for q in (.55, .8): c = b.lerp(e, q); aa = a + (1 if q < .7 else -1) * 1.0; m.tube([c, c + Vector((Cc(aa) * .7, S(aa) * .7, .28))], [.04, .004], 3, cap=False, col=BARK, region='bark')
-        if needles and k % 2 == 0:
-            for q in range(9): an = q / 9 * TAU; leaf(m, e + Vector((Cc(an) * .1, S(an) * .1, .02)), (Cc(an), S(an), .20 + .15 * S(q * 3)), (0, 0, 1), 1.0 + .3 * S(q * 2.3), .42, 'root', NEEDLE * (.8 + .35 * R.random()), 0, 'fur', flut=.35, curve=-.12)
+        if needles:   # 針葉一片片疊成雲：扁圓頂＋外緣一圈針
+            for q, (t, rr) in enumerate(((1.0, .78), (.70, .62)) if k % 2 == 0 else ((1.0, .66),)):
+                c = b.lerp(e, t) + Vector((0, 0, .10 + .16 * q)); r = rr * (.85 + .4 * R.random()); n = 9; cc = mix(NEEDLE, P['night'], .35) * (.50 + .30 * R.random()); ph = R.random() * 6
+                top = lambda p, uv, cc=cc: np.asarray(cc) * (.55 + .95 * uv[1]); ring = lambda f, z, w: [c + Vector((Cc(j / n * TAU + ph) * r * f * (1 + w * S(j * 2.7 + ph)), S(j / n * TAU + ph) * r * f * (1 + w * S(j * 2.7 + ph)), z)) for j in range(n)]
+                A, B = ring(.92, -.05, .18), ring(.52, .16 * r + .04, .12); m.add(A + B + [c + Vector((0, 0, .26 * r + .05))], [(j, (j + 1) % n, n + (j + 1) % n, n + j) for j in range(n)] + [(n + j, n + (j + 1) % n, 2 * n) for j in range(n)], [(j / n, .25) for j in range(n)] + [(j / n, .7) for j in range(n)] + [(.5, 1)], col=top, flut=.32, region='moss', rep=(3, 1), sharp=70)
+                for j in range(n): an = (j + .5) / n * TAU + ph; d = Vector((Cc(an), S(an), 0)); s2 = Vector((-S(an), Cc(an), 0)) * r * .24; m.add([c + d * r * .72 - s2 + Vector((0, 0, .03)), c + d * r * .72 + s2 + Vector((0, 0, .03)), c + d * r * (1.28 + .2 * S(j * 3.1)) + Vector((0, 0, -.12))], [(0, 1, 2)], [(0, .2), (1, .2), (.5, .9)], col=np.asarray(cc) * 1.15, flut=.45, region='moss')
     m.ao_dist = 1.2; return m
 def wall():   # 殘牆：石基、灰泥剝落、瓦頂塌一角
     m = Mesh(330); st(m, (5.2, .72, .42), (0, 0, .21), (0, 0, 0), k=.9)
@@ -91,7 +186,9 @@ def rubble(seed=0):
     return m
 def grass():
     m = Mesh(360); R = m.rng
-    for k in range(11): a = R.uniform(0, TAU); r = .20 * R.random(); L = R.uniform(.35, .75); w = R.uniform(.025, .045); b = Vector((Cc(a) * r, S(a) * r, 0)); d = Vector((Cc(a) * .55, S(a) * .55, 1)); s = Vector((-S(a), Cc(a), 0)) * w; c = mix(DEAD, NEEDLE, R.random()); m.add([b - s, b + s, b + d * L * .55 + s * .8, b + d * L * .55 - s * .8, b + d * L + Vector((Cc(a) * .22 * L, S(a) * .22 * L, -.12 * L))], [(0, 1, 2, 3), (3, 2, 4)], [(0, 0), (1, 0), (1, .5), (0, .5), (.5, 1)], col=lambda p, uv: np.asarray(c) * (.5 + .9 * uv[1]), flut=lambda p, uv: uv[1], region='fur')
+    for k in range(13):
+        a = R.uniform(0, TAU); r = .24 * R.random(); L = R.uniform(.28, .72); w = R.uniform(.030, .055); b = Vector((Cc(a) * r, S(a) * r, 0)); h = Vector((Cc(a), S(a), 0)); s = Vector((-S(a), Cc(a), 0)) * w; c = mix(DEAD * .62, NEEDLE * .9, R.random()); q = lambda t: b + h * (L * .85 * t * t) + Vector((0, 0, L * (1.0 * t - .42 * t * t)))
+        m.add([q(0) - s, q(0) + s, q(.5) + s * .85, q(.5) - s * .85, q(.82) + s * .5, q(.82) - s * .5, q(1.08)], [(0, 1, 2, 3), (3, 2, 4, 5), (5, 4, 6)], [(0, 0), (1, 0), (1, .5), (0, .5), (1, .8), (0, .8), (.5, 1)], col=lambda p, uv: np.asarray(c) * (.40 + .60 * uv[1]), flut=lambda p, uv: uv[1], region='fur')
     return m
 def stele():
     m = Mesh(370); st(m, (1.5, 1.0, .4), (0, 0, .2), (0, 0, 4)); m.blob(.5, (0, -.1, .42), 1, (1.3, 1.0, .5), amp=.3, cut=-.3, col=mossy(STONE), region='stone'); m.blob(.2, (0, -.72, .52), 1, (.9, 1.2, .8), amp=.2, col=mossy(STONE), region='stone')
@@ -103,7 +200,7 @@ def burner():  # 殿前大香爐，缺一足、傾斜
     for sx in (-1, 1): m.tube([f((sx * 1.0, 0, 1.75)), f((sx * 1.28, 0, 2.0)), f((sx * 1.15, 0, 2.35)), f((sx * .85, 0, 2.25))], .08, 5, col=BRONZE, region='metal')
     m.lathe([(.55, 1.62), (.3, 1.72), (.02, 1.75)], 8, fn=f, col=P['frost'] * .5, glow=.5, region='flame'); return m
 # ---- 沉水渡口 ----
-DRIFT = mix(WOODG, P['fog'], .35) * 1.15; ROT = mix(P['ink'], P['slate'], .8) * 1.2; ALG = mix(MOSS, P['cyan'], .15); HULL = mix(P['ink'], P['slate'], .55) * 1.7
+DRIFT = mix(WOODG, P['fog'], .35) * 1.15; ROT = mix(P['ink'], P['slate'], .8) * 1.2; ALG = mix(MOSS, P['cyan'], .07); HULL = mix(P['ink'], P['slate'], .55) * 1.7
 def wet(c, h=.35): return lambda p, uv: mix(np.asarray(c) * (.80 + .35 * noise.noise(p * 2.3)), ALG * .7, .75 * smooth(h, -.05, p.z + .15 * noise.noise(p * 3)))
 def plk(m, a, b, w, t, col=DRIFT, roll=0, **k):   # 一塊板：沿 a→b
     a, b = Vector(a), Vector(b); d = b - a; L = d.length; R = d.to_track_quat('X', 'Z').to_matrix() @ rot(roll, 0, 0); m.slab((L, w, t), (a + b) / 2, R, bevel=.12, taper=(.97, .92), jitter=.02, lo=True, col=wet(col), region='wood', sharp=30, **k)
@@ -113,6 +210,11 @@ def plamp():   # 歪木樁掛紙燈
     m.tube([(.15, .1, 1.2), (.30, .2, .85), (.22, .25, .45), (.35, .3, .1)], .022, 4, col=PAPER * .5, region='rope'); c = Vector((.76, -.05, 1.86)); m.tube([c + Vector((0, 0, .55)), c + Vector((0, 0, .30))], .012, 3, col=ROT, region='rope')
     m.lathe([(.10, .30), (.13, .27), (.13, .24)], 8, center=c, col=ROT, region='wood'); m.lathe([(.12, .25), (.215, .15), (.25, 0), (.215, -.16), (.12, -.26)], 10, center=c, rib=.03, ribn=5, wob=.05, close=(False, False), hole=lambda u, v: Cc(u * TAU - 1) > .88 and v < .5, col=lambda p, uv: PAPER * (.5 if round(uv[1] * 4) % 2 else 1), glow=lambda p, uv: .75 if round(uv[1] * 4) % 2 else 1, region='paper'); m.lathe([(.12, -.24), (.13, -.27), (.06, -.31)], 8, center=c, col=ROT, region='wood'); m.tube([c + Vector((0, 0, -.30)), c + Vector((.03, 0, -.42)), c + Vector((.05, .02, -.58))], [.012, .035, .006], 4, col=PAPER * .7, region='fur', flut=lambda p, uv: uv[1])
     m.sheet(lambda u, v: c + Vector((-.10 + .14 * (u - .5), -.24 - .03 * v, .02 - .42 * v)), 1, 4, col=P['paper'], glow=.12, region='talisman', flut=lambda p, uv: uv[1]); return m
+def wlantern():   # 漂流水燈：木筏上一盞方紙燈
+    m = Mesh(403); [plk(m, (-.36, y, .05), (.36, y, .05), .17, .07) for y in (-.27, -.09, .09, .27)]; [plk(m, (x, -.36, .10), (x, .36, .10), .07, .05) for x in (-.25, .25)]
+    m.lathe([(.25, .12), (.30, .20), (.31, .55), (.27, .64)], 4, start=TAU / 8, close=(False, False), col=lambda p, uv: P['paper'] * (1.0 - .15 * uv[1]), glow=lambda p, uv: 1 - .35 * uv[1], region='paper', sharp=30)
+    for k in range(4): a = (k + .5) / 4 * TAU; m.tube([(Cc(a) * .265, S(a) * .265, .10), (Cc(a) * .325, S(a) * .325, .56), (Cc(a) * .29, S(a) * .29, .70)], .018, 3, col=ROT, region='wood')
+    m.lathe([(.29, .62), (.31, .66), (.27, .68)], 4, start=TAU / 8, close=(False, False), col=ROT * 1.3, region='wood', sharp=20); return m
 def mpost():   # 繫船樁兩根
     m = Mesh(402)
     for x, y, h, r, tx in ((0, 0, .95, .15, .08), (.95, .3, .62, .13, -.12)): m.tube([(x, y, -.4), (x + tx * .4, y, h * .5), (x + tx, y + .04, h)], [r * 1.1, r, r * .92], 8, twist=.4, col=wet(DRIFT, .4), region='bark', sharp=45); m.lathe([(r * 1.02, h * .55), (r * 1.3, h * .60), (r * 1.3, h * .72), (r * 1.02, h * .78)], 8, center=(x + tx * .6, y + .02, 0), col=PAPER * .5, region='rope', close=(False, False))
@@ -144,7 +246,7 @@ def lotus(k=0):   # 殘荷
 def pads():   # 浮葉
     m = Mesh(415); R = m.rng
     for q in range(7):
-        a = q * 2.4; r = .28 + .34 * math.sqrt(q); c = Vector((Cc(a) * r, S(a) * r, .035 + .006 * q)); rr = R.uniform(.22, .42); n = 11; g = R.uniform(0, TAU); vs = [c] + [c + Vector((Cc(g + .25 + i / n * 5.8) * rr, S(g + .25 + i / n * 5.8) * rr, .03 + .05 * max(0, S(i * 1.3 + q)))) for i in range(n + 1)]; m.add(vs, [(0, i + 1, i + 2) for i in range(n)], [(.5, 0)] + [(i / n, 1) for i in range(n + 1)], col=lambda p, uv, q=q: mix(ALG * 1.1, DEAD, .25 + .5 * (q % 3 == 0) * uv[1]) * (.7 + .4 * uv[1]), region='fur', sharp=60)
+        a = q * 2.4; r = .28 + .34 * math.sqrt(q); c = Vector((Cc(a) * r, S(a) * r, .035 + .006 * q)); rr = R.uniform(.22, .42); n = 11; g = R.uniform(0, TAU); vs = [c] + [c + Vector((Cc(g + .25 + i / n * 5.8) * rr, S(g + .25 + i / n * 5.8) * rr, .03 + .05 * max(0, S(i * 1.3 + q)))) for i in range(n + 1)]; m.add(vs, [(0, i + 1, i + 2) for i in range(n)], [(.5, 0)] + [(i / n, 1) for i in range(n + 1)], col=lambda p, uv, q=q: mix(MOSS * .95, DEAD * .5, .15 + .45 * (q % 3 == 0) * uv[1]) * (.55 + .45 * uv[1]), region='feather', sharp=60)
     return m
 def reed():
     m = Mesh(418); R = m.rng
@@ -178,8 +280,7 @@ def wgate():   # 渡口牌坊
     for s in (-1, 1): m.tube([(s * 5.7, 0, -.5), (s * 5.55, 0, 2.4), (s * 5.35 + (.2 if s > 0 else 0), 0, 5.0)], [.34, .29, .24], 9, twist=.5, col=wet(mix(TIMBER, DRIFT, .4) * 1.2, .7), region='bark', rep=(1, 3)); beam(m, (s * 6.6, .4, -.3), (s * 5.6, .05, 2.4), .13, DRIFT); [m.lathe([(.30, z - .06), (.36, z), (.30, z + .06)], 9, center=(s * 5.5, 0, 0), col=PAPER * .5, region='rope', close=(False, False)) for z in (2.7, 2.84)]
     m.tube([(-7.0, 0, 5.0), (-3.5, 0, 4.72), (0, 0, 4.60), (3.6, 0, 4.66), (6.8, 0, 4.80)], [.17, .24, .26, .24, .16], 7, flat=1.2, col=wet(mix(TIMBER, DRIFT, .3) * 1.25), region='wood', rep=(1, 4)); m.tube([(-5.5, 0, 3.72), (0, 0, 3.62), (5.4, 0, 3.58)], .16, 6, col=wet(TIMBER * 1.2), region='wood', rep=(1, 3)); roof(m, 13.6, 1.5, .42, (0, 0, 4.98), rot(0, -1.0, 0), 14, 6, .5, .08, cut=lambda u, v: .56 < u < .68 and v > .4)
     m.slab((1.9, .14, 1.0), (0, -.14, 4.12), rot(-8, 3, 0), bevel=.3, col=TIMBER * 1.3, region='wood'); m.slab((1.55, .08, .70), (0, -.22, 4.12), rot(-8, 3, 0), lo=True, bevel=.2, col=P['ink'] * 2.6, region='crack')
-    m.tube([(-5.0, -.22, 3.6), (-2.6, -.34, 2.95), (0, -.36, 2.72), (2.6, -.32, 2.88), (5.0, -.22, 3.5)], [.09, .13, .15, .13, .09], 6, col=PAPER * .6, region='rope', rep=(1, 6))
-    for x in (-3.8, -2.0, -.6, 1.1, 2.9, 4.1): z = 2.72 + .055 * x * x * .55; m.sheet(lambda u, v, x=x, z=z: Vector((x + .30 * (u - .5) + .05 * S(v * 4), -.40 - .05 * v, z - .75 * v)), 1, 4, col=PAPER * 1.1, region='talisman', flut=lambda p, uv: uv[1])
+    rope(m, [(-5.2, -.30, 3.7), (-3.4, -.42, 3.05), (-1.6, -.48, 2.72), (0, -.50, 2.62), (1.7, -.46, 2.72), (3.4, -.40, 3.0), (5.1, -.30, 3.6)], .20, (.17, .5, .83), (.09, .26, .38, .62, .74, .91))
     m.ao_dist = 1.2; return m
 # ---- 斷橋雲海 ----
 def white(c=WHITE, k=.25): return lambda p, uv: mix(np.asarray(c) * (.86 + .28 * noise.noise(p * 1.7)), mix(P['fog'], P['cyan'], .15) * .8, k * smooth(.0, .5, noise.noise(p * 1.1 + Vector((3, 1, 7)))))
@@ -205,21 +306,30 @@ def pillar(b=False):   # 雲柱（華表式）
         for k in range(6): a = k * 1.05; ws(m, (.3, .26, .36), (Cc(a) * .28, S(a) * .28, H + .02 + .12 * S(k * 2)), (10 * S(k), 12, k * 50), lo=True)
         m.tube([(1.2, -.3, .40), (2.4, -.9, .38), (3.4, -1.4, .36)], .41, 10, twist=.3, col=white(), region='stone'); [ws(m, (.4, .3, .25), (1.0 + k * .6, .5 - .5 * k, .12), (20, k * 30, k * 60), lo=True) for k in range(4)]
     m.ao_dist = 1.0; return m
-def rock(m, r, h, at=(0, 0, 0), seed=0):   # 浮島底：倒錐狀岩
-    m.lathe([(r * .98, .0), (r * 1.04, -h * .08), (r * .86, -h * .26), (r * .62, -h * .48), (r * .40, -h * .70), (r * .16, -h * .90), (.02, -h)], 14, center=at, wob=.42, col=lambda p, uv: mix(STONE, WHITE * .6, .3 + .4 * noise.noise(p * .8)) * (1 - .35 * uv[1]), region='stone', sharp=30)
-    m.lathe([(r * .98, 0), (r * .5, .06), (.01, .08)], 14, center=at, wob=.42, col=white(WHITE * .8, .6), region='stone', close=(False, False))
+def crag(m, r, h, at=(0, 0, 0), seed=0, pave=False):   # 浮島：參差的崖緣、層層剝落的倒錐岩、頂面起伏長草；pave 時頂面是碎裂的鋪石
+    O = Vector(at); n = 26 if r > 5 else 20; sd = Vector((seed * 3.1 + r, 1.7, 4.2)); edge = lambda a: r * (1 + .16 * noise.noise(Vector((Cc(a) * 1.6, S(a) * 1.6, 0)) + sd) + .09 * noise.noise(Vector((Cc(a) * 4, S(a) * 4, 3)) + sd))
+    rings = [(.0, .0), (.30, .0), (.58, .0), (.82, .0), (.95, -.02), (1.0, -.06), (.93, -.13), (.96, -.20), (.80, -.32), (.78, -.40), (.56, -.56), (.50, -.66), (.27, -.84), (.03, -1.)]; vs = []; uv = []
+    for j, (k, z) in enumerate(rings):
+        for i in range(n + 1):
+            a = (i % n) / n * TAU; q = k * edge(a) * (1 + (.18 * noise.noise(Vector((Cc(a) * 2.6, S(a) * 2.6, z * 5)) + sd) if j > 5 else 0)); p = Vector((Cc(a) * q, S(a) * q, z * h)); p.z += (.05 * r * noise.noise(p * (.9 if r > 5 else 1.4) + sd) * (k > .1) + .02) if j < 5 else .05 * h * noise.noise(p * .8 + sd); vs.append(O + p); uv.append((i / n, j / (len(rings) - 1)))
+    c = n + 1; fs = [(j * c + i, j * c + i + 1, (j + 1) * c + i + 1, (j + 1) * c + i) if j else (i, c + i, c + i + 1) for j in range(len(rings) - 1) for i in range(n)]; fs = [tuple(reversed(f)) if len(f) == 4 else f for f in fs]
+    def col(p, q):
+        t = q[1] * (len(rings) - 1); g = .72 + .5 * noise.noise(p * 1.9 + sd)
+        if t < 4.5: base = mix(STONE * .62, MOSS * .85, smooth(-.25, .35, noise.noise(p * 1.1 + sd) + .3 * (t > 2.5))); return base * g
+        return mix(mix(STONE * .85, WHITE * .5, .35), P['night'] * 1.3, .15 + .75 * smooth(.35, 1., q[1])) * g * (.75 + .5 * abs(Cc(p.z * 5.5 / max(1, h * .3))))
+    m.add(vs, fs, uv, col=col, region='stone', sharp=28, rep=(4, 6))
 def palace():   # 浮空殿宇殘骸
-    m = Mesh(450); rock(m, 8.4, 6); W2 = WHITE * .9
+    m = Mesh(450); crag(m, 8.4, 6); W2 = WHITE * .9
     ws(m, (12.5, 8.6, .9), (0, .6, .4)); ws(m, (11.2, 7.4, .7), (0, .8, 1.1)); [ws(m, (3.6, .5, .28), (0, -3.6 - .45 * k, 1.25 - .30 * k)) for k in range(4)]
     for k in range(6):
         for y in (-1.9, 3.3): x = -4.6 + k * 1.84; H = 3.6 if not (k > 3 and y < 0) else 1.6 + .5 * (k == 4); m.lathe([(.30, 1.4), (.32, 1.55), (.22, 1.65), (.20, 1.4 + H)], 8, center=(x, y, 0), col=mix(P['blood'] * .35, P['ink'], .3) * 1.1 + .02, region='wood', close=(False, True))
     m.slab((9.4, 4.2, 3.0), (-.2, 1.2, 2.9), rot(0, 0, 0), lo=True, bevel=.04, col=mix(P['ink'], P['slate'], .5) * 1.3, region='wood')
     for x in (-3.7, -1.85, 0, 1.85): m.slab((1.2, .08, 1.9), (x, -.95, 2.7), rot(0, 0, 0), lo=True, col=P['frost'] * .7, glow=.62, region='paper')
-    R2 = mix(P['slate'], P['cyan'], .16) * 1.2; roof(m, 13.4, 8.6, 2.3, (-.2, .8, 5.0), rot(0, 2, 0), 14, 9, 1.5, .2, col=R2, cut=lambda u, v: u > .72 + .06 * S(v * 12) and v < .55); m.slab((7.8, 3.4, 1.1), (-.8, 1.0, 7.2), rot(0, 2, 0), lo=True, col=mix(P['ink'], P['slate'], .6) * 1.2, region='wood'); roof(m, 9.4, 5.6, 1.9, (-.8, 1.0, 7.7), rot(0, 2, 0), 12, 8, 1.2, .18, col=R2); [m.slab((.7, .07, .6), (-3.6 + k * 1.4, -.74, 7.2), rot(0, 2, 0), lo=True, col=P['frost'] * .6, glow=.55, region='paper') for k in range(5)]
+    R2 = mix(P['slate'], P['ink'], .30) * .95; roof(m, 13.4, 8.6, 2.3, (-.2, .8, 5.0), rot(0, 2, 0), 14, 9, 1.5, .2, col=R2, cut=lambda u, v: u > .72 + .06 * S(v * 12) and v < .55); m.slab((7.8, 3.4, 1.1), (-.8, 1.0, 7.2), rot(0, 2, 0), lo=True, col=mix(P['ink'], P['slate'], .6) * 1.2, region='wood'); roof(m, 9.4, 5.6, 1.9, (-.8, 1.0, 7.7), rot(0, 2, 0), 12, 8, 1.2, .18, col=R2); [m.slab((.7, .07, .6), (-3.6 + k * 1.4, -.74, 7.2), rot(0, 2, 0), lo=True, col=P['frost'] * .6, glow=.55, region='paper') for k in range(5)]
     for k in range(9): a = k * 2.4; ws(m, (.8 + .4 * S(k), .6, .5), (Cc(a) * 7.0, S(a) * 6.0 - 1, .2), (20 * S(k * 2), 15, k * 40), lo=True)
     m.ao_dist = 2.4; return m
 def isle():   # 小浮島：斷拱、枯松
-    m = Mesh(455); rock(m, 2.8, 3.4); R = m.rng
+    m = Mesh(455); crag(m, 2.8, 3.4); R = m.rng
     m.tube([(-1.6, .4, 0), (-1.6, .4, 1.6), (-1.0, .4, 2.6), (0, .4, 3.0), (.8, .4, 2.75), (1.15, .4, 2.35)], [.34, .32, .30, .30, .28, .20], 7, col=white(), region='stone', sharp=35); ws(m, (.9, .9, .3), (-1.6, .4, .15)); pts = [Vector((1.0, -.5, 0)), Vector((1.3, -.7, .8)), Vector((1.1, -1.1, 1.5)), Vector((1.7, -1.3, 2.1)), Vector((2.2, -1.2, 2.3))]; m.tube(pts, lambda t: .16 * (1 - t) + .03, 6, col=BARK, region='bark')
     for q, e in enumerate((pts[2], pts[3], pts[4])): [leaf(m, e, (Cc(k / 7 * TAU), S(k / 7 * TAU), .15), (0, 0, 1), .85, .36, 'root', NEEDLE * 1.1, 0, 'fur', flut=.3, curve=-.1) for k in range(7)]
     for k in range(6): a = k * 1.1; ws(m, (.5, .4, .3), (Cc(a) * 1.7, S(a) * 1.6, .15), (15, 10, k * 47), lo=True)
@@ -233,5 +343,49 @@ def stairs():   # 橋頭石階與門闕（近端與遠端）
     m = Mesh(465); [ws(m, (24 - k * .4, 1.1, .32), (0, 2.2 + k * .95, .16 + k * .30)) for k in range(4)]
     for s in (-1, 1):
         ws(m, (3.4, 3.0, 1.3), (s * 8.6, 4.4, .9)); ws(m, (2.7, 2.4, 5.0 if s < 0 else 2.6), (s * 8.6, 4.4, 3.6 if s < 0 else 2.6), tp=(.90, .90)); [m.cloud((s * 8.6 + q * .7, 3.10, 3.0), .42, 1.3 * q, .09, lambda p: Vector((p.x, 0, p.y)), seg=10, sides=4, col=white(), region='stone') for q in (-1, 1)] if s < 0 else [ws(m, (.8, .7, .6), (s * 8.6 + S(k * 2) * 1.2, 4.2 + Cc(k * 3), 4.0 - .1 * k), (25 * S(k), 20, k * 50), lo=True) for k in range(4)]
-    R2 = mix(P['slate'], P['cyan'], .16) * 1.2; roof(m, 5.0, 4.4, 1.1, (-8.6, 4.4, 6.2), rot(0, 0, 0), 10, 7, .8, .14, col=R2); ws(m, (3.1, 2.8, .4), (-8.6, 4.4, 6.0)); m.ao_dist = 1.8; return m
-ALL = dict(toro=toro, torob=lambda: toro(True), gate=gate, pine=pine, pineb=lambda: pine(5, False), wall=wall, hall=hall, rubble=rubble, rubbleb=lambda: rubble(1), grass=grass, stele=stele, burner=burner, plamp=plamp, mpost=mpost, boat=boat, boatc=lambda: boat(True), lotus=lotus, lotusb=lambda: lotus(2), pads=pads, reed=reed, pavilion=pavilion, wreck=wreck, wgate=wgate, balu=balu, balub=lambda: balu(True), pillar=pillar, pillarb=lambda: pillar(True), palace=palace, isle=isle, wslab=wslab, wslabb=lambda: wslab(1), stairs=stairs)
+    R2 = mix(P['slate'], P['ink'], .30) * .95; roof(m, 5.0, 4.4, 1.1, (-8.6, 4.4, 6.2), rot(0, 0, 0), 10, 7, .8, .14, col=R2); ws(m, (3.1, 2.8, .4), (-8.6, 4.4, 6.0)); m.ao_dist = 1.8; return m
+def from_sculpt(m, s, tris, scale, T, at, col, region='stone', glow=None, uvk=.55):
+    """雕塑高模→減面→頂點色（遮蔽烘進顏色），直接併進場景物件"""
+    import sculpt as SC
+    V, F, _ = SC.lowpoly(s, tris); N = SC.vnormals(V, F); r = np.random.default_rng(5); ao = np.zeros(len(V)); D = r.normal(size=(20, 3)); D /= np.linalg.norm(D, axis=1, keepdims=True)
+    for d in D:
+        q = N * .9 + d; q /= np.linalg.norm(q, axis=1, keepdims=True) + 1e-6
+        for h in (.03, .08, .18): ao += np.clip(s.field((V + q * h).astype(np.float32)) / h, 0, 1) / 60
+    cav = np.clip(s.field((V + N * .035).astype(np.float32)) / .035, 0, 1); O = Vector(at); vs = [O + T @ (Vector(map(float, v)) * scale) for v in V]; ax = np.abs(N).argmax(1); uv = [(float(v[(1, 0, 0)[k]]) * uvk * scale, float(v[(2, 2, 1)[k]]) * uvk * scale) for v, k in zip(V, ax)]; it = iter(range(len(V))); ig = iter(range(len(V)))
+    def cf(p, u): i = next(it); return np.asarray(col(V[i], N[i], ao[i], cav[i]))
+    m.add(vs, [tuple(map(int, f)) for f in F], uv, col=cf, glow=(lambda p, u: glow(V[next(ig)])) if glow else 0, region=region, sharp=80, rep=(1, 1)); return V
+def dragon():   # 斷落的石雕龍首：橋頭的螭首，枕在崩口邊，頸後是斷面；軍團靠近時眼睛與額珠亮起
+    import sculpt as SC
+    s = SC.Sculpt(77, .017); s.mats = dict(stone=None); K = dict(mat='stone'); R3 = SC.rot
+    s.curve([(0, .16, .42), (.02, .55, .50), (.06, .95, .42), (.06, 1.32, .26), (.02, 1.60, .22)], [.27, .30, .32, .31, .29], k=.08, disp=lambda P, t: .020 * np.abs(np.sin(t * 34 + 3 * np.abs(np.arctan2(P[:, 0], P[:, 2] - .4)))) if t is not None else 0, **K)   # 頸、鱗
+    for y, z in ((.30, .76), (.52, .86), (.75, .84), (.98, .76), (1.20, .64)): s.curve([(0, y - .08, z - .10), (0, y + .02, z + .04), (0, y + .17, z + .06)], [.075, .050, .010], flat=.55, up=(1, 0, 0), k=.03, **K)   # 背鰭
+    s.ell((0, .02, .48), (.31, .34, .27), k=.05, **K); s.ell((0, -.34, .45), (.215, .36, .150), k=.08, **K); s.ell((0, -.64, .50), (.185, .115, .110), k=.05, **K); s.ell((.105, -.66, .53), (.085, .090, .075), k=.03, sym=True, **K); s.ell((.085, -.745, .545), (.034, .034, .028), op='s', k=.012, sym=True, **K)
+    s.curve([(0, -.70, .60), (0, -.50, .62), (0, -.30, .66), (0, -.10, .74)], [.035, .050, .055, .05], k=.03, **K)   # 鼻樑
+    for y in (-.56, -.47, -.38): s.curve([(.02, y, .60), (.12, y + .02, .585), (.18, y + .05, .53)], [.022, .026, .010], k=.012, sym=True, **K)
+    s.ell((0, -.46, .315), (.185, .34, .055), op='s', k=.03, **K); s.ell((0, -.34, .175), (.175, .36, .075), k=.05, **K); s.ell((0, -.62, .190), (.115, .085, .070), k=.04, **K)   # 張口、下顎
+    s.curve([(.17, -.70, .40), (.225, -.50, .375), (.235, -.28, .36), (.27, -.08, .33)], [.028, .036, .040, .02], k=.02, sym=True, **K); s.curve([(.10, -.68, .235), (.17, -.48, .235), (.20, -.22, .25)], [.022, .030, .02], k=.02, sym=True, **K)
+    for x, y, L, w in ((.150, -.665, .155, .036), (.075, -.715, .080, .022), (.195, -.48, .075, .024), (.200, -.36, .070, .024)): s.curve([(x, y, .385), (x * 1.03, y - .012, .385 - L * .6), (x * .98, y, .385 - L)], [w, w * .7, .004], k=.008, sym=True, **K)
+    for x, y, L, w in ((.115, -.655, .125, .030), (.165, -.42, .07, .022)): s.curve([(x, y, .235), (x * 1.02, y - .01, .235 + L * .6), (x, y, .235 + L)], [w, w * .7, .004], k=.008, sym=True, **K)
+    s.curve([(.040, -.235, .640), (.140, -.285, .735), (.265, -.180, .780), (.370, .00, .800), (.440, .14, .900)], [.045, .078, .070, .045, .010], k=.025, sym=True, **K); s.ell((.180, -.235, .615), (.085, .075, .070), op='s', k=.015, sym=True, **K); s.ell((.172, -.205, .612), (.072, .066, .062), k=.006, sym=True, **K)   # 眉、眼
+    s.curve([(.135, .10, .72), (.200, .36, .93), (.255, .68, 1.02), (.250, .98, 1.10), (.200, 1.20, 1.26)], [.078, .070, .055, .038, .008], k=.03, sym=True, disp=lambda P, t: .010 * np.sin(t * 60) * (t < .7) if t is not None else 0, **K); s.curve([(.225, .48, .97), (.380, .60, 1.08), (.450, .78, 1.20)], [.050, .036, .006], k=.02, sym=True, **K)   # 角
+    s.ell((.375, .10, .62), (.060, .155, .085), R=R3(0, 25, -28), k=.03, sym=True, **K); s.ell((.390, .07, .63), (.028, .110, .050), R=R3(0, 25, -28), op='s', k=.012, sym=True, **K)
+    s.spiral((.205, -.575, .455), .085, 1.3, .026, R3(0, 80, 0), 1.2, k=.012, sym=True, **K); s.spiral((.305, .02, .40), .125, 1.4, .034, R3(0, 82, -12), 2.2, k=.015, sym=True, **K)
+    for j, (z0, n, L) in enumerate(((.52, 5, .50), (.30, 5, .46))):   # 鬃：往後外捲的火焰形
+        for k in range(n):
+            a = (k + .5 * (j % 2)) / n; y0 = .06 + .36 * a; o = .30 + .05 * S(a * 3.1); u = (.16 - .12 * a) * (1 if j == 0 else -.6)
+            s.curve([(o - .05, y0, z0 + .10 * (1 - a) + u * .2), (o + .14, y0 + .10, z0 + .10 + u), (o + .25, y0 + .10 + L * .55, z0 + .06 + u * 1.5), (o + .20, y0 + .10 + L, z0 + .18 + u * 2)], [.058, .068, .046, .005], flat=.6, k=.018, sym=True, **K)
+    for k in range(4): s.curve([(.05 + .045 * k, -.60 + .10 * k, .12), (.07 + .06 * k, -.62 + .12 * k, .02), (.10 + .07 * k, -.50 + .14 * k, -.05)], [.034, .030, .005], k=.015, sym=True, **K)   # 鬚髯
+    s.ell((0, -.12, .800), (.062, .062, .062), k=.004, **K); m = Mesh(470); T = rot(9, -13, 0); SCL = 2.9; at = (0, 0, -.02)
+    eye = np.array([.172, -.212, .612]); prl = np.array([0, -.12, .800])
+    def gl(v): d = np.linalg.norm([abs(v[0]) - eye[0], v[1] - eye[1], v[2] - eye[2]]); return max(.95 * float(smooth(.066, .050, d)) * (v[1] < -.20), .95 * float(smooth(.075, .060, np.linalg.norm(v - prl))))
+    def cf(v, n, ao, cav): w = WHITE * .92 * (.20 + .86 * ao ** 1.3) * (.45 + .55 * cav) * (.88 + .24 * noise.noise(Vector(map(float, v)) * 4)); w = mix(w, MOSS * .9, .55 * smooth(.55, .15, ao) + .35 * smooth(.1, .5, noise.noise(Vector(map(float, v)) * 2.3)) * max(0, n[2])); g = gl(v); return mix(w, P['frost'], g)
+    from_sculpt(m, s, 3000, SCL, T, at, cf, glow=gl)
+    for k in range(7): a = k * .9; ws(m, (.6 + .3 * S(k * 2), .5, .45), (.2 + Cc(a) * 1.1, 4.6 + S(a) * .7, .2 + .25 * (k % 2)), (20 * S(k * 3), 15, k * 50), lo=k > 3)
+    m.ao_dist = .5; return m
+def banner(k=0):   # 破幡：石柱上斜挑一根竿，長幡被風扯開，下緣撕爛
+    m = Mesh(480 + k); H = 4.3; m.tube([(0, 0, 0), (.02, 0, H * .5), (.06, .02, H)], [.075, .06, .05], 6, col=ROT * 1.1, region='wood'); m.tube([(-.35, 0, H - .30), (.5, 0, H - .16), (1.15, 0, H - .22)], .040, 5, col=ROT * 1.1, region='wood'); m.blob(.12, (.06, .02, H + .08), 1, col=BRONZE, region='metal'); IND = mix(P['slate'], P['ink'], .30) * np.array([1.15, 1.0, .82]); nu, nv = 5, 16; L = 4.0 - .5 * k
+    f = lambda u, v: Vector((.06 + 1.0 * u + .9 * v ** 1.4 * L * .28 + .07 * S(v * 9 + u * 2), -.12 - 1.25 * v ** 1.1 - .10 * S(v * 7 + 1), H - .26 - v * L * (.80 - .24 * v) + .10 * S(u * 5 + v * 6)))
+    vs = [f(i / nu, j / nv) for j in range(nv + 1) for i in range(nu + 1)]; uv = [(i / nu, j / nv) for j in range(nv + 1) for i in range(nu + 1)]; c = nu + 1; rag = [.80, .98, .86, .94, .76]; fs = [(j * c + i, j * c + i + 1, (j + 1) * c + i + 1, (j + 1) * c + i) for j in range(nv) for i in range(nu) if (j + .5) / nv < rag[(i + 2 * k) % 5] and (i, j) not in ((1, 9), (1, 10))]
+    def cc(p, q): e = abs(q[0] - .5) * 2; r = math.hypot((q[0] - .5) * 1.0, (q[1] - .22) * L * .9); w = max(smooth(.70, .80, e), smooth(.05, .02, abs(r - .30)), smooth(.17, .13, r), smooth(.03, .015, abs(q[1] - .46)), smooth(.03, .015, abs(q[1] - .52))); return mix(IND * (1.0 - .35 * q[1]), P['moon'] * .62, .9 * w)
+    m.add(vs, fs, uv, col=cc, flut=lambda p, q: min(1, q[1] * .85), region='cloth', sharp=60); return m
+ALL = dict(toro=toro, torob=lambda: toro(True), yukimi=yukimi, buddha=buddha, dbell=bell, cedar=cedar, fern=fern, rock=rock, rockb=lambda: rock(1), gate=gate, pine=pine, pineb=lambda: pine(5, False), wall=wall, hall=hall, rubble=rubble, rubbleb=lambda: rubble(1), grass=grass, stele=stele, burner=burner, plamp=plamp, wlantern=wlantern, mpost=mpost, boat=boat, boatc=lambda: boat(True), lotus=lotus, lotusb=lambda: lotus(2), pads=pads, reed=reed, pavilion=pavilion, wreck=wreck, wgate=wgate, balu=balu, balub=lambda: balu(True), pillar=pillar, pillarb=lambda: pillar(True), palace=palace, isle=isle, wslab=wslab, wslabb=lambda: wslab(1), stairs=stairs, dragon=dragon, banner=banner, bannerb=lambda: banner(1))

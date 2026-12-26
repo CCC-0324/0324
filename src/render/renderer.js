@@ -34,9 +34,9 @@ export class Renderer {
   async restore(w) { await loadBaked(this.gl, this.models); await redoRG(this.gl); await this.boss.redo(); await this.stage.redo(); this.field.first = true; this.post.rt.dispose(); this.resize(); await this.warm(w); }
   onShift(dx, dz) { this.rx += dx; this.rz += dz; this.cam.x += dx; this.cam.z += dz; }
   resize(cw = this.cw, ch = this.ch) {
-    this.cw = cw; this.ch = ch; const [w, h] = this.q.size(cw, ch, this.dpr || Math.min(3, devicePixelRatio || 1)); this.w = w; this.h = h; this.gl.setPixelRatio(1); this.gl.setSize(w, h, false); this.post.resize(w, h, this.q.L.msaa, this.q.L.bloom); this.part.r.setLimit(this.q.L.parts); this.part.k = this.q.L.parts >= 2000 ? 1 : 0.5;
+    this.cw = cw; this.ch = ch; if (!this.post) return; /* 載入途中轉向：先記尺寸，建好後 main 會再叫一次 */ const [w, h] = this.q.size(cw, ch, this.dpr || Math.min(3, devicePixelRatio || 1)); this.w = w; this.h = h; this.gl.setPixelRatio(1); this.gl.setSize(w, h, false); this.post.resize(w, h, this.q.L.msaa, this.q.L.bloom); this.part.r.setLimit(this.q.L.parts); this.part.k = this.q.L.parts >= 2000 ? 1 : 0.5;
   }
-  snap(w) { this.rx = w.sx; this.rz = w.sz; this.ryaw = w.syaw; this.cam.snap(w.sx, w.sz, w.span); }
+  snap(w) { if (this.stage) this.stage.snapE = 1; this.rx = w.sx; this.rz = w.sz; this.ryaw = w.syaw; this.cam.snap(w.sx, w.sz, w.span); }
   sync(w) { this.units.sync(w); this.bolts.sync(w); } // 每個邏輯步一次
   // dt 為畫面時間（已乘時間縮放），a 為內插係數，vx/vz 為搖桿即時速度
   frame(w, dt, a, vx, vz, acc) {

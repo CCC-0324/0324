@@ -3,7 +3,7 @@ import math, json, struct, zlib
 import numpy as np
 from mathutils import Vector, Matrix, Euler
 from mathutils.bvhtree import BVHTree
-CLIPS = ['idle', 'walk', 'atk', 'hit', 'die', 'rise']
+CLIPS = ['idle', 'walk', 'atk', 'hit', 'die', 'rise', 'walk2', 'walk3']   # 後兩個是小鬼的另外兩種跑法
 
 class Rig:
     """bones: {name:(head, parent)}；姿勢以靜止時的世界軸表示，簡單又好寫"""
@@ -73,7 +73,7 @@ from pack import Pack
 def clip_mats(rig, clips, order=CLIPS):
     """每格每骨 3x4 矩陣，已換成遊戲座標 (x, z, -y)"""
     Q = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float); out = []; meta = []; row = 0
-    for cn in order:
+    for cn in (c for c in order if c in clips):
         cnt, dur, loop, fn = clips[cn]
         for k in range(cnt): M = rig.pose(fn(k / cnt if loop else k / (cnt - 1))); A = np.einsum('ij,bjk,lk->bil', Q, M[:, :3, :3], Q); t = M[:, :3, 3] @ Q.T; out.append(np.concatenate([A, t[..., None]], 2))
         meta.append([row, cnt, dur, int(loop)]); row += cnt

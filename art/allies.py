@@ -418,9 +418,12 @@ def bell_l():
 
 ALL = dict(lantern_s=lantern_s, lantern_l=lantern_l, fox_s=fox_s, fox_l=fox_l, lion_s=lion_s, lion_l=lion_l, crow_s=crow_s, crow_l=crow_l, bell_s=bell_s, bell_l=bell_l)
 import spirits
+HEAD_TILT = dict(lion_s=(-15, 1.10), lion_l=(-15, 1.12), crow_s=(-8, 1.22), crow_l=(-8, 1.42), bell_s=(-14, 1.0), bell_l=(-12, 1.22))
+def atk_of(MV, n):
+    c = MV.ATK[n](); h = HEAD_TILT.get(n); return tilt(dict(atk=c), head=h)['atk'] if h else c
 def _wrap(o, f):
     def g():
-        r = o(); q = f(); q = q if isinstance(q, tuple) else (q,)   # 外型換成雕塑版；骨架與動作可個別覆寫
-        return q[0], q[1] if len(q) > 1 and q[1] else r[1], {**r[2], **(q[2] if len(q) > 2 else {})}, f.opt
+        import moves_ally as MV; r = o(); q = f(); q = q if isinstance(q, tuple) else (q,)   # 外型換成雕塑版；骨架與動作可個別覆寫
+        return q[0], q[1] if len(q) > 1 and q[1] else r[1], {**r[2], **(q[2] if len(q) > 2 else {}), 'atk': atk_of(MV, f.__name__)}, f.opt
     return g
 for _n, _f in spirits.SC.items(): ALL[_n] = _wrap(ALL[_n], _f)

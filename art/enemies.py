@@ -130,6 +130,6 @@ import foes
 HEAD = dict(grunt=(-14, 1.22), shield=(-12, 1.15), assassin=(-14, 1.15), caster=(-6, 1.05), exorcist=(-6, 1.05))   # 抬頭、頭放大：俯視時先看到臉
 def _s(o, f):
     def g():
-        from allies import tilt; r = o(); t = HEAD.get(f.__name__); return f(), r[1], tilt(r[2], head=t) if t else r[2], f.opt
+        from allies import tilt; import moves; r = o(); t = HEAD.get(f.__name__); c = moves.ALL[f.__name__](); return f(), r[1], tilt(c, head=t) if t else c, f.opt
     return g
 for _n, _f in foes.FC.items(): ALL[_n] = _s(ALL[_n], _f)

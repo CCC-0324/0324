@@ -54,7 +54,7 @@ void main(){
   // 紙：火在裡面，正面透亮、邊緣沉下去；火焰：白芯往外轉深
   if(uFoe<.5&&gw>.12){ float fk=.86+.14*sin(uT*7.3+vX.w*9.+vW.x*3.1)*sin(uT*4.1+vW.z*2.7); if(reg<.5){ float hot=pow(nv,1.4)*smoothstep(.10,.62,gw)*(.60+.95*at.g)*fk*1.55; c=c*(.10+.16*nv)+vE*(.045+.10*nv*gw)+vE*hot*.78*(1.+vX.w)+vec3(1.,1.,.93)*smoothstep(.45,1.05,hot)*.55; } else if(reg==2.||reg==14.){ c+=vE*(.05+1.5*at.g*at.g*gw)*fk*(1.+vX.w); } else if(reg==6.){ float hot=pow(nv,1.7)*(.45+.75*at.r)*fk; c=c*.30+vE*vE*(.16+.30*nv)*(1.+vX.w)+mix(vE,vec3(1.,.99,.96),smoothstep(.45,1.05,hot))*hot*.72*(1.+vX.w); } }
 #endif
-  if(uFoe>.5) c*=mix(.42,1.18,smoothstep(.05,1.25,vW.y)); /* 敵人：頭亮腳暗 */ c=mix(c+(c*1.5+vE*.30*pow(1.-nv,2.5)+vec3(.42,.38,.36)*pow(1.-nv,2.5))*vX.z,vec3(1.,.97,.95)*1.05,vX.z*vX.z*vX.z*.16);                                                            // 命中白閃
+  if(uFoe>.5) c*=mix(.42,1.18,smoothstep(.05,1.25,vW.y)); /* 敵人：頭亮腳暗 */ else c*=mix(.58,1.,smoothstep(.8,2.6,length(vW.xz-uLamp.xz))); /* 貼近召喚師的靈體壓暗，讓出主角 */ c=mix(c+(c*1.5+vE*.30*pow(1.-nv,2.5)+vec3(.42,.38,.36)*pow(1.-nv,2.5))*vX.z,vec3(1.,.97,.95)*1.05,vX.z*vX.z*vX.z*.16);                                                            // 命中白閃
   float burn=max(vX.x,smoothstep(.10,.0,vX.y)); c=mix(c,vE*2.6+.35,burn*step(vX.y,2.));
   c=fogMix(c,vW); o=vec4(c*uDim,1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.);
 }`;
@@ -72,10 +72,10 @@ export class Units {
   constructor(models, scene) {
     this.b = {}; for (const n of SMALL) this.b[n] = new Batch(models[n], 100, false); for (const n of LARGE) this.b[n] = new Batch(models[n], 20, false); for (const n of FOES) this.b[n] = new Batch(models[n], 264, true);
     this.list = Object.values(this.b); for (const b of this.list) scene.add(b.mesh);
-    this.pc = new Uint8Array(NU); this.pcT = new Float32Array(NU); this.lc = new Uint8Array(NU).fill(255); this.lcT = new Float32Array(NU); this.gen = new Uint16Array(NU); this.f0 = new Float32Array(NU).fill(-9); this.hide = 0;
+    this.pc = new Uint8Array(NU); this.pcT = new Float32Array(NU); this.lc = new Uint8Array(NU).fill(255); this.lcT = new Float32Array(NU); this.gen = new Uint16Array(NU); this.f0 = new Float32Array(NU).fill(-9); this.sv = new Float32Array(NU); this.hide = 0;
   }
   put(b, i, w, seed, sc, r, g, bl, glow, top, bot, lean, flash, clip, clipT, pc, pcT, bT) {
-    if (b.n >= b.cap) return; const d = b.data, o = b.n++ * STRIDE, cs = b.g.clips, c = cs[clip], q = pc < 6 ? cs[pc] : c, loop = c[3], ph = loop ? seed * c[2] : 0;
+    if (b.n >= b.cap) return; const d = b.data, o = b.n++ * STRIDE, cs = b.g.clips, W = cs[6] ? i % 5 : 0, W2 = W < 2 ? 1 : W < 4 ? 6 : 7, c = cs[clip === 1 ? W2 : clip], q = pc < 6 ? cs[pc === 1 ? W2 : pc] : c, loop = c[3], ph = loop ? seed * c[2] : 0;
     d[o + 8] = c[0]; d[o + 9] = c[1]; d[o + 10] = loop ? c[2] : -c[2]; d[o + 11] = clipT - ph; d[o + 12] = q[0]; d[o + 13] = pc < 6 ? q[1] : 0; d[o + 14] = q[3] ? q[2] : -q[2]; d[o + 15] = bT;
     d[o + 16] = sc; d[o + 17] = flash; d[o + 18] = 0; d[o + 19] = seed; d[o + 20] = top; d[o + 21] = bot; d[o + 22] = lean; d[o + 23] = glow; d[o + 24] = r; d[o + 25] = g; d[o + 26] = bl; d[o + 27] = pcT; return o;
   }
@@ -85,8 +85,9 @@ export class Units {
     for (let i = 0; i < BOSS; i++) {
       if (!w.alive[i]) continue; const st = w.state[i]; if (st === S.GONE) continue;
       // 動作切換時留下前一個動作做 0.09 秒過渡
-      if (this.gen[i] !== w.gen[i]) { this.gen[i] = w.gen[i]; this.pc[i] = 255; this.lc[i] = w.clip[i]; this.lcT[i] = w.clipT[i]; }
+      if (this.gen[i] !== w.gen[i]) { this.gen[i] = w.gen[i]; this.pc[i] = 255; this.lc[i] = w.clip[i]; this.lcT[i] = w.clipT[i]; this.sv[i] = 0; }
       else if (this.lc[i] !== w.clip[i] || this.lcT[i] !== w.clipT[i]) { this.pc[i] = this.lc[i]; this.pcT[i] = w.time - this.lcT[i]; this.lc[i] = w.clip[i]; this.lcT[i] = w.clipT[i]; }
+      const v = Math.hypot(w.x[i] - w.px[i], w.z[i] - w.pz[i]) / DT, acc = v - this.sv[i]; this.sv[i] += acc * 0.10; const inert = Math.max(-0.30, Math.min(0.30, acc * 0.055)); // 起步前傾、煞車後仰
       const ally = i < MA, k = w.kind[i], seed = w.spin[i]; let b, sc, col, glow = 0, lean = 0, top = 9, bot = -9; const ft = w.flash[i]; if (ft > this.f0[i] + 0.38 || ft < this.f0[i]) this.f0[i] = ft; let flash = 0.8 * Math.max(0, 1 - (w.time - this.f0[i]) / 0.075); // 連續挨打時最多每 0.38 秒閃一次
       if (ally) {
         const t = w.tier[i]; b = this.b[(t > 2 ? LARGE : SMALL)[k]]; sc = w.r[i] * 2 * (t === 1 ? 1.06 : 1); col = TIERC[t - 1]; glow = t > 2 ? 0.35 : 0; if (rush) lean = 0.32; if (w.charm[i] > 0) glow = -0.45; /* 被奪走的靈體維持本色但黯淡，紫煙由 director 畫 */ if (w.lk[i] > 0 && st === S.ROOT) { col = PAL.poison; } flash *= 0.28;
@@ -102,7 +103,7 @@ export class Units {
         if (u) { const v = this.hy.pos(w, i, T - DT, HB), q = v && Math.abs(v[2] - u[2]) < 0.1 ? v : u; d[o] = q[0]; d[o + 1] = q[1]; d[o + 2] = u[2]; d[o + 3] = q[3]; d[o + 4] = u[0]; d[o + 5] = u[1]; d[o + 6] = u[2]; d[o + 7] = u[3]; }
         else { const f = k => k * k * 3.2; d[o] = d[o + 4] = w.x[i]; d[o + 1] = d[o + 5] = w.z[i]; d[o + 2] = w.pyaw[i] + T * T * 3; d[o + 6] = w.yaw[i] + T * T * 3; d[o + 3] = f(Math.max(0, T - DT)) + w.py[i]; d[o + 7] = f(T) + w.y[i]; if (T > HY_IN + HY_SWEEP * 3) { d[o + 3] = d[o + 7] = -9; } } continue;
       }
-      const o = this.put(b, i, w, seed, sc, col.r, col.g, col.b, glow, top, bot, lean, flash, w.clip[i], w.clipT[i], this.pc[i], this.pcT[i], w.clipT[i]); if (o === undefined) continue; const d = b.data;
+      const o = this.put(b, i, w, seed, sc, col.r, col.g, col.b, glow, top, bot, lean, flash, w.clip[i], w.clipT[i], this.pc[i], this.pcT[i], w.clipT[i]); if (o === undefined) continue; const d = b.data; d[o + 22] += inert;
       d[o] = w.px[i]; d[o + 1] = w.pz[i]; d[o + 2] = w.pyaw[i]; d[o + 3] = w.py[i]; d[o + 4] = w.x[i]; d[o + 5] = w.z[i]; d[o + 6] = w.yaw[i]; d[o + 7] = w.y[i];
       if (w.stage === 2 && !ally) { const e = Math.abs(w.x[i]) - 8.2, g = w.time - w.born[i]; if (e > 0 && g < 1.1) { const f = q => -2.1 * Math.max(0, 1 - q / 0.9) ** 2; d[o + 3] += f(g - DT); d[o + 7] += f(g); } } // 從橋緣的雲裡爬上來
     }

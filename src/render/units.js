@@ -101,6 +101,7 @@ export class Units {
       }
       const o = this.put(b, i, w, seed, sc, col.r, col.g, col.b, glow, top, bot, lean, flash, w.clip[i], w.clipT[i], this.pc[i], this.pcT[i], w.clipT[i]); if (o === undefined) continue; const d = b.data;
       d[o] = w.px[i]; d[o + 1] = w.pz[i]; d[o + 2] = w.pyaw[i]; d[o + 3] = w.py[i]; d[o + 4] = w.x[i]; d[o + 5] = w.z[i]; d[o + 6] = w.yaw[i]; d[o + 7] = w.y[i];
+      if (w.stage === 2 && !ally) { const e = Math.abs(w.x[i]) - 8.2, g = w.time - w.born[i]; if (e > 0 && g < 1.1) { const f = q => -2.1 * Math.max(0, 1 - q / 0.9) ** 2; d[o + 3] += f(g - DT); d[o + 7] += f(g); } } // 從橋緣的雲裡爬上來
     }
     if (w.hyT > 0) { const u = this.hy.pos(w, 0, w.hyT, HA); if (u) { const v = this.hy.pos(w, 0, w.hyT - DT, HB), L = w.axis, sg = u[2] === 0 || u[2] > 0 && u[2] < 3 ? -1 : 1, P = hyFront(w, w.hyT), Q = v && Math.abs(v[2] - u[2]) < 0.1 ? hyFront(w, w.hyT - DT) : P; // 巨燈籠領頭
       const o = this.put(this.b.lantern_l, 0, w, 0.3, 4.6, PAL.gold.r, PAL.gold.g, PAL.gold.b, 1.0, 9, -9, 0.22, 0, C.WALK, 0, 255, 0, -9); if (o !== undefined) { const d = this.b.lantern_l.data; d[o] = L ? w.sx : w.sx + Q; d[o + 1] = L ? w.sz + Q : w.sz; d[o + 4] = L ? w.sx : w.sx + P; d[o + 5] = L ? w.sz + P : w.sz; d[o + 2] = d[o + 6] = u[2]; d[o + 3] = d[o + 7] = 0.6; } } }

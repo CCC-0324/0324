@@ -38,7 +38,9 @@ export function spawnPoint(w, out) {
   const lx = b.hw + 1.5, lz = b.hl + 1.5;
   // 超出場地就換到另一端，避免敵人從空氣中冒出來
   if (long && Math.abs(z) > lz) z = w.sz + (z > w.sz ? -1 : 1) * Math.max(9, 23 * k) + (w.rnd() - 0.5) * 3;
-  if (!long && Math.abs(x) > lx) x = w.sx + (x > w.sx ? -1 : 1) * Math.max(9, 19 * k);
+  if (!long && lx < 12) { // 窄橋橫看：多數從畫面上下兩端的橋面來，少數從橋緣的雲裡爬上來
+    if (w.rnd() < 0.68) { x = (w.rnd() - 0.5) * 2 * (lx - 1); z = w.sz + (up ? -1 : 1) * Math.max(9, 15 * k) + (w.rnd() - 0.5) * 3; if (Math.abs(z) > lz) z = 2 * w.sz - z; } else x = (x > w.sx ? 1 : -1) * lx;
+  } else if (!long && Math.abs(x) > lx) x = w.sx + (x > w.sx ? -1 : 1) * Math.max(9, 19 * k);
   out[0] = Math.max(-lx, Math.min(lx, x)); out[1] = Math.max(-lz, Math.min(lz, z));
 }
 const pt = [0, 0];

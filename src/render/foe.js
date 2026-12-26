@@ -2,18 +2,23 @@
 import { Skin } from './skin.js';
 import { FRAG } from './units.js';
 import { G, PAL } from './glsl.js';
+import { D } from './fx.js';
 import * as THREE from 'three';
 import { BOSS, S, C, T, DT } from '../sim/const.js';
-const NAMES = ['colossus', 'splitter', 'devourer'], SC = [2.35, 2.25, 2.25], N8 = 40;
-const BELLY = FRAG.replace('c=fogMix(c,vW);', `
+const NAMES = ['colossus', 'splitter', 'devourer'], SC = [2.72, 3.25, 2.62], N8 = 40;
+// Boss 專用打光：比小怪多一道左上方的月光輪廓、一道由地面往上的怨火；明暗拉到整個身高
+const BIG = FRAG.replace('if(uFoe>.5&&uBz.w>0.)', 'if(false)').replace('c*=mix(.42,1.18,smoothstep(.05,1.25,vW.y));', '{ float lu=dot(c,vec3(.3,.55,.15)); c=mix(c,c*c*2.6,.35); c*=mix(.40,1.28,smoothstep(.1,4.6,vW.y)); }').replace('c=fogMix(c,vW);', `
+  { float f=1.-sat(dot(N,V)); float mr=pow(f,2.2)*smoothstep(-.15,.75,dot(N,normalize(vec3(-.55,.62,-.56)))); c+=vec3(.50,.70,.98)*mr*.50; float gr=pow(f,1.6)*smoothstep(.35,-.65,N.y)+.22*smoothstep(1.6,.0,vW.y)*sat(.4-N.y); c+=uEm2*gr*.42*(.85+.15*sin(uT*5.+vW.y*3.)); c*=1.+.10*uWd; c+=uEm2*uWd*(.48*pow(f,3.)+.34*smoothstep(1.8,.0,vW.y)*(.4+.6*sat(-N.y+.4))); float hi=max(c.r,max(c.g,c.b)); if(hi>.62) c*=(.62+(hi-.62)*.42)/hi; }
+  c=fogMix(c,vW);`).replace('uniform float uFoe;', 'uniform float uFoe,uWd; uniform vec3 uEm2;');
+const BELLY = BIG.replace('c=fogMix(c,vW);', `
   { vec4 ta=texture(tTex,vec2(vUv.x*.5,vUv.y)), tb=texture(tTex,vec2(vUv.x*.5+.5,vUv.y)); float th=ta.a*smoothstep(.115,.14,tb.a)*(1.-smoothstep(.21,.27,tb.a)); // 半透肚皮：沿視線往肚裡找被吞的光點
     if(uBel.w>0.&&th>.02){ vec3 acc=vec3(0.); for(int i=0;i<7;i++){ float f=float(i); vec3 s=uBel.xyz+uBR*vec3(sin(uT*.9+f*2.1)*.52,sin(uT*.7+f*1.3)*.34-.12,cos(uT*.8+f*1.7)*.52); vec3 q=s-vW; float b=max(0.,dot(q,-V)); float d2=dot(q,q)-b*b; acc+=(f>4.5?vec3(1.,.55,.12):vec3(.06,.75,.62))*.10/(d2*1.1+.05)*exp(-b*.32); }
       float vein=smoothstep(.13,.36,dot(ta.rgb,vec3(.4,.4,.2))); c=mix(c,c*.40,th)+acc*uBel.w*smoothstep(.02,.45,th)*(.12+.88*vein)*sat(dot(N,V)*1.25)+vec3(.04,.42,.38)*uBel.w*th*vein*.30; } }
-  c=fogMix(c,vW);`).replace('uniform float uFoe;', 'uniform float uFoe; uniform vec4 uBel; uniform float uBR;');
+  c=fogMix(c,vW);`).replace('uniform float uFoe,uWd;', 'uniform float uFoe,uWd; uniform vec4 uBel; uniform float uBR;');
 export class Foe {
   constructor(R) {
-    this.R = R; this.bel = { uBel: { value: new THREE.Vector4() }, uBR: { value: 2 } };
-    this.s = NAMES.map((n, i) => { const k = new Skin(R.models[n], R.scene, 1, i === 2 ? this.bel : {}, i === 2 ? BELLY : FRAG); k.mesh.visible = false; k.play('idle'); k.cen = this.centroids(k); k.order = this.breakOrder(k); return k; });
+    this.R = R; this.wd = { value: 0 }; this.bel = { uBel: { value: new THREE.Vector4() }, uBR: { value: 2 } };
+    this.s = NAMES.map((n, i) => { const c = i === 2 ? PAL.poison : PAL.blood, k = new Skin(R.models[n], R.scene, 1, { uWd: this.wd, uEm2: { value: new THREE.Vector3(c.r, c.g, c.b) }, ...(i === 2 ? this.bel : {}) }, i === 2 ? BELLY : BIG); k.mesh.visible = false; k.play('idle'); k.cen = this.centroids(k); k.order = this.breakOrder(k); return k; });
     this.on_ = -1; this.t = 0; this.sh = new Float32Array(N8 * 13); this.det = new Float32Array(N8).fill(-1); this.shT = -1; this.o = new Float32Array(3); this.lastClip = -1; this.lastT = 0; this.step = 0; this.mk = new Float32Array(9).fill(1); this.pos = new Float32Array(4); this.bk = 0.35;
   }
   centroids(k) { const g = k.g, n = k.n, c = new Float32Array(n * 3), q = new Float32Array(n); for (let v = 0; v < g.nv; v++) { const b = g.ji[v * 4]; for (let a = 0; a < 3; a++) c[b * 3 + a] += g.position[v * 3 + a]; q[b]++; } for (let b = 0; b < n; b++) for (let a = 0; a < 3; a++) c[b * 3 + a] = q[b] ? c[b * 3 + a] / q[b] : k.hd[b * 3 + a]; k.has = q; return c; }
@@ -21,7 +26,7 @@ export class Foe {
   on(t, a, b, c) { if (t === T.BOSSIN) { this.shT = -1; this.det.fill(-1); this.mk.fill(1); this.lastClip = -1; } }
   update(R, w, dt, a) {
     if (this.bossKind !== w.bossKind) this.bossKind = w.bossKind; const k = this.s[w.bossKind]; for (const s of this.s) if (s !== k) s.mesh.visible = false; if (!k) return; const i = BOSS, live = w.alive[i];
-    if (!live && this.shT < 0) { k.mesh.visible = false; return; } if (live) { this.pos[0] = w.px[i] + (w.x[i] - w.px[i]) * a; this.pos[1] = w.pz[i] + (w.z[i] - w.pz[i]) * a; let dy = w.yaw[i] - w.pyaw[i]; while (dy > Math.PI) dy -= 6.2832; while (dy < -Math.PI) dy += 6.2832; this.pos[2] = w.pyaw[i] + dy * a; }
+    if (!live && this.shT < 0) { k.mesh.visible = false; G.uBz.value.w = 0; return; } if (live) { this.pos[0] = w.px[i] + (w.x[i] - w.px[i]) * a; this.pos[1] = w.pz[i] + (w.z[i] - w.pz[i]) * a; let dy = w.yaw[i] - w.pyaw[i]; while (dy > Math.PI) dy -= 6.2832; while (dy < -Math.PI) dy += 6.2832; this.pos[2] = w.pyaw[i] + dy * a; }
     k.mesh.visible = true; const x = this.pos[0], z = this.pos[1], sc = SC[w.bossKind]; const st = live ? w.state[i] : S.DIE;
     // 動作
     const alt = w.bossKind === 0 ? w.lk[i] > 2.2 : w.bossKind === 1 ? w.bossHold === 2 : w.bossT === -1; let cl = 'idle'; if (st === S.DIE) cl = 'die'; else if (st === S.RISE) cl = 'rise'; else if (w.bossStun > 0) cl = 'hit'; else if (st === S.SPECIAL) cl = alt ? 'alt' : 'atk'; else if (w.clip[i] === C.WALK) cl = 'walk';
@@ -30,6 +35,9 @@ export class Foe {
     if (w.bossKind === 1) { const n = Math.floor((1 - w.hp[i] / w.maxhp[i]) * 9.01); for (let m = 0; m < 9; m++) { const id = k.id[`m${m}`]; if (live && 8 - m < n && this.mk[m] === 1) { this.mk[m] = 0; this.detach(k, id, x, z, 3.4); } } }
     if (w.bossKind === 2) { this.bk += ((live ? (w.bellyN > 0 ? 0.75 + w.bellyN * 0.06 : 0.34) : 0) - this.bk) * (1 - Math.exp(-dt * 4)); this.bel.uBel.value.set(x, 0.95 * sc, z, this.bk); this.bel.uBR.value = 0.9 * sc; }
     k.world(x, 0, z, this.pos[2], sc); k.update(live || this.shT >= 0 ? dt : 0);
+    { const wu = st === S.SPECIAL && live ? Math.min(1, w.stT[i] / 0.55) * (1 - Math.max(0, Math.min(1, (w.stT[i] - 1.15) / 0.3))) : 0; this.wd.value += (wu * (0.8 + 0.2 * Math.sin(w.time * 26)) - this.wd.value) * (1 - Math.exp(-dt * 14)); const bz = G.uBz.value; bz.set(x, z, w.r[i] * 1.25 + 0.5, bz.w + ((live ? 1 : 0) - bz.w) * (1 - Math.exp(-dt * 3))); }
+    // 腳下的怨墨與裂縫：Boss 站的地方一直是黑的
+    if (live && dt > 0 && (this.pool = (this.pool || 0) - dt) < 0) { this.pool = 0.55; const r = w.r[i] * 1.5 + 0.9; R.decal.put(x, z, w.time * 0.7, r * 0.94, r * 1.06, 1.5, D.INK, PAL.ink, 1.0, 0, 0, 0.4, 1); if ((this.pn = (this.pn || 0) + 1) % 3 === 0) R.decal.put(x, z, w.time * 2.3, r * 1.1, r * 1.25, 1.9, D.CRACK, col, 0.42, 1, 0, 0.35, 1); R.part.burst(3, x, 0.3, z, r * 0.7, 1.4, 1.5, 0.5, 2, PAL.ink, 1.4, 0, -0.6, 1, 0.6, 0); }
     // 重踏
     if (live && w.bossKind !== 1 && cl === 'walk') { const p = (k.t / k.g.clips.walk[1] * 2 + 0.35) | 0; if (p !== this.step) { this.step = p; R.cam.shake(0.07); const s = p % 2 ? 1 : -1, c = Math.cos(this.pos[2]), n = Math.sin(this.pos[2]); R.part.burst(5, x + c * s * 0.8 * sc * 0.45, 0.1, z - n * s * 0.8 * sc * 0.45, 1.8, 0.9, 0.9, 0.5, 13, PAL.fog, 0.6, 0, 0.2, 2, 1, 0); } }
     // 崩解：末端先掉，最後是軀幹

@@ -17,7 +17,7 @@ import { Bolts } from './bolts.js';
 import { Quality } from './quality.js';
 import { loadBaked, BossTex, loadRG, redoRG } from './baked.js';
 import { Parade } from './parade.js';
-import { MZ, PH } from '../sim/const.js';
+import { MZ, PH, BOSS, S } from '../sim/const.js';
 
 export class Renderer {
   constructor(canvas, opt = {}) {
@@ -44,12 +44,12 @@ export class Renderer {
     // 召喚師：直接跟著搖桿走，再慢慢修正到邏輯位置
     const tx = w.sx + vx * acc, tz = w.sz + vz * acc; this.rx += vx * dt; this.rz += vz * dt; const kc = 1 - Math.exp(-dt * 22); this.rx += (tx - this.rx) * kc; this.rz += (tz - this.rz) * kc; if (Math.hypot(tx - this.rx, tz - this.rz) > 3) { this.rx = tx; this.rz = tz; }
     let dy = w.syaw - this.ryaw; while (dy > Math.PI) dy -= 6.2832; while (dy < -Math.PI) dy += 6.2832; this.ryaw += dy * (1 - Math.exp(-dt * 18)); this.vx = vx; this.vz = vz;
-    if (this.riseT > 0) { this.riseT = Math.max(0, this.riseT - dt / 1.6); this.cam.fk = this.riseT; if (this.riseT === 0) this.parade.sky.mesh.visible = false; } const D = this.dir; D.run(w); D.update(dt); G.uDim.value = D.dim; this.cam.pull = w.chargeT > 0 ? 0.08 : this.hy.pull(w); this.cam.update(dt, this.rx, this.rz, vx, vz, w.span, this.cw, this.ch);
+    if (this.riseT > 0) { this.riseT = Math.max(0, this.riseT - dt / 1.6); this.cam.fk = this.riseT; if (this.riseT === 0) this.parade.sky.mesh.visible = false; } const D = this.dir; D.run(w); D.update(dt); G.uDim.value = D.dim; const bo = w.bossOn && w.alive[BOSS] && this.cam.fk < 0.02 && w.hyT <= 0, ba = w.time - w.bossStart; this.cam.pull = Math.max(w.chargeT > 0 ? 0.08 : this.hy.pull(w), bo ? (this.ch > this.cw ? 0.07 : 0.22) : 0); this.cam.aim(dt, bo, this.rx, this.rz, w.x[BOSS], w.z[BOSS], ba < 1.9 || w.state[BOSS] === S.DIE ? 1 : 0, this.cw, this.ch); this.cam.update(dt, this.rx, this.rz, vx, vz, w.span, this.cw, this.ch);
     this.hero?.update(this, w, dt); this.foe?.update(this, w, dt, a); this.hy.update(w, dt, a); this.stage.update(dt, w); this.fdt = (this.fdt || 0) + dt; this.field.fill(this, w, dt, a);
     // 杖頭燈：亮度就是魂量表
     const need = w.need(), sf = Math.min(1, w.souls / need); this.lampK += (0.55 + 0.45 * sf - this.lampK) * (1 - Math.exp(-dt * 8)); const li = this.lampK * (0.92 + 0.08 * Math.sin(G.uT.value * 9)) + D.lampPulse * 0.9; if (!this.hero) G.uLamp.value.set(this.rx + 0.45, 1.9, this.rz, li); else G.uLamp.value.w = li;
     const L = this.lm, B = this.cam.box, m = 3; L.begin((B.x0 + B.x1) / 2, (B.z0 + B.z1) / 2, B.x1 - B.x0 + m * 2, B.z1 - B.z0 + m * 2); L.units(w, a, w.hyT > 0.9); L.add(this.rx, this.rz, 1.2, PAL.lamp, 0, 0.62); D.lights(L); this.stage.lights?.(L, w); this.foe?.lights(L, w); this.hy.lights(L, w);
-    const W = this.warn; W.begin(); for (let i = 0; i < MZ; i++) if (w.zAlive[i]) W.add(w.zX[i], w.zZ[i], w.zYaw[i], w.zR[i], Math.min(1, (w.zT[i] + a / 30) / w.zDur[i]), w.zLen[i], w.zType[i]); this.extraWarn?.(W, w); W.end();
+    const W = this.warn; W.begin(); W.me.value.set(this.rx, this.rz); for (let i = 0; i < MZ; i++) if (w.zAlive[i]) W.add(w.zX[i], w.zZ[i], w.zYaw[i], w.zR[i], Math.min(1, (w.zT[i] + a / 30) / w.zDur[i]), w.zLen[i], w.zType[i], w.zSrc[i] === BOSS ? 1 : 0); this.extraWarn?.(W, w); W.end();
     const t = G.uT.value; HOLD.on = !!this.skip; this.part.r.flush(t, 4); this.decal.r.flush(t, 7); this.ribbon.r.flush(t, 3); this.digits.update(TIERC, this.digitSize());
     if (!this.skip) this.draw(); else { this.field.render(this.gl, this.fdt, this.cam.x, this.cam.z - this.cam.span * 0.12, 46); this.fdt = 0; }
   }

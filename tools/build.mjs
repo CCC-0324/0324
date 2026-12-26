@@ -14,4 +14,4 @@ ${Object.entries(assets).map(([k, f]) => `<script type="text/plain" id="a-${k}">
 <script>${js}</script></body></html>`;
   fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, html); return { bytes: Buffer.byteLength(html), js: js.length };
 }
-if (process.argv[1]?.endsWith('build.mjs')) { const t = Date.now(), r = await build(); console.log(`dist/index.html ${(r.bytes / 1048576).toFixed(2)} MB（JS ${(r.js / 1024).toFixed(0)} KB） ${Date.now() - t} ms`); }
+if (process.argv[1]?.endsWith('build.mjs')) { const t = Date.now(), out = process.argv[2] || 'dist/index.html', r = await build({ out }); console.log(`${out} ${(r.bytes / 1048576).toFixed(2)} MB（JS ${(r.js / 1024).toFixed(0)} KB） ${Date.now() - t} ms`); }

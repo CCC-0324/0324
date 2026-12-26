@@ -59,6 +59,7 @@ void main(){
   if(uFoe>.5) c*=mix(.42,1.18,smoothstep(.05,1.25,vW.y)); /* 敵人：頭亮腳暗 */ if(uFoe>.5&&vX.w<-.1){ float q=smoothstep(-.1,-.5,vX.w); c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.9,.85,1.),.55*q)*(1.-.58*q)+vE*q*.10*pow(1.-nv,2.); } /* 屍體：褪色、壓暗 */ if(uFoe<.5) c*=mix(.58,1.,smoothstep(.8,2.6,length(vW.xz-uLamp.xz))); /* 貼近召喚師的靈體壓暗，讓出主角 */ c=mix(c+(c*1.5+vE*.30*pow(1.-nv,2.5)+vec3(.42,.38,.36)*pow(1.-nv,2.5))*vX.z,vec3(1.,.97,.95)*1.05,vX.z*vX.z*vX.z*.16);                                                            // 命中白閃
   float wk=smoothstep(1.,2.,vX.z); if(vHy>.5) c=mix(c*(1.-wk*.75),vE*(.13+.85*pow(1.-nv,1.5))+vec3(.55,.88,1.)*pow(1.-nv,4.)*.42+(vE*.7+vec3(.2))*smoothstep(.75,1.,wk)*.34,min(1.,wk*3.)); /* 百鬼夜行：身體溶成光，只剩輪廓與臉 */ else c=mix(c,vE*.9+vec3(1.),wk); /* 閃光值超過 1 變成整隻發白的剪影 */
   float bn=.05+.16*noi(vW.xz*.9+vW.y*.7).r, burn=max(vX.x,smoothstep(bn,bn*.35,vX.y)); if(vX.y<2.){ if(uFoe>.5) c=mix(c,vec3(.012,.008,.010)+vec3(1.,.30,.05)*smoothstep(bn*2.6,bn,vX.y)*.8,smoothstep(bn*6.,bn*1.6,vX.y)); c=mix(c,uFoe>.5?vec3(2.6,1.7,.8):vE*1.6+vec3(1.1,.8,.4),burn); } /* 線上焦黑、線邊橘紅、線心白熱 */
+  if(uFoe>.5&&uBz.w>0.){ vec2 bd=vW.xz-uBz.xy; bd.y=bd.y<0.?bd.y*.55:bd.y*1.5; c*=1.-uBz.w*.62*smoothstep(uBz.z*2.7,uBz.z*1.3,length(bd)); }
   c=fogMix(c,vW); o=vec4(c*mix(uDim,1.,vHy),1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.);
 }`;
 

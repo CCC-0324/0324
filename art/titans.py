@@ -125,7 +125,7 @@ def colossus():
     s.ell((0, -.02, 1.52), (.30, .23, .36), k=.02, mat='core', bone='chest', disp=lambda P, t: .12 * (noise(P, 5, 2, 4) - .5))
     for k in range(9): a = k / 9 * TAU + .2; rr = .46 + .05 * S_(k * 3); beam((C_(a) * rr * .8, S_(a) * rr * .64, 1.10 + .05 * S_(k * 5)), (C_(a + .12) * rr * 1.14, S_(a + .12) * rr * .88, 2.00 + .08 * S_(k * 2.3)), .070 + .018 * S_(k * 7), 'chest', 'lacq' if k % 3 else 'timb')
     for z, sc, r in ((1.28, 1.02, 4), (1.66, 1.18, -5)): s.curve([rot(0, r, 0) @ np.array([C_(a) * .49 * sc, S_(a) * .41 * sc, 0]) + [0, 0, z + .02 * S_(a * 3)] for a in np.linspace(0, TAU, 23)], .050, k=.006, mat='rope', bone='chest', smooth=False)
-    bl((0, .04, 2.03), (1.12, .78, .27), (6, -4, 3), 'chest', 'step'); bl((.06, .09, 2.23), (.76, .56, .20), (4, 5, 12), 'chest'); bl((-.22, .18, 2.36), (.34, .36, .16), (10, -8, 30), 'chest', 'step'); bl((0, .02, 1.05), (.66, .54, .30), (0, 4, 8), 'hip', 'step'); bl((0, .0, .89), (.80, .60, .17), (0, -3, -4), 'hip')
+    bl((0, .04, 2.03), (1.34, .82, .27), (6, -4, 3), 'chest', 'step'); bl((.06, .09, 2.23), (.76, .56, .20), (4, 5, 12), 'chest'); bl((-.22, .18, 2.36), (.34, .36, .16), (10, -8, 30), 'chest', 'step'); bl((0, .02, 1.05), (.66, .54, .30), (0, 4, 8), 'hip', 'step'); bl((0, .0, .89), (.80, .60, .17), (0, -3, -4), 'hip')
     # 匾額
     pr = rot(-10, 9, 0); pc = np.array([.03, -.52, 1.66]); s.box(pc, (.80, .085, .40), R=pr, r=.016, k=.006, mat='lacq', bone='chest'); s.box(pc + pr @ np.array([0, -.045, 0]), (.66, .04, .27), R=pr, r=.008, k=.004, mat='plaq', bone='chest'); s.box(pc + pr @ np.array([.36, 0, .19]), (.22, .3, .16), R=pr @ rot(0, 35, 0), op='s', r=.01, k=.01, mat='timb')
     for x0, x1, z0, z1 in ((-.21, -.05, .07, .075), (-.13, -.13, .10, -.09), (-.21, -.06, .0, -.01), (-.20, -.09, -.08, -.04), (.07, .22, .08, .07), (.09, .08, .06, -.09), (.14, .20, .03, -.09), (.07, .21, -.01, -.005)): s.curve([pc + pr @ np.array([x0, -.066, z0]), pc + pr @ np.array([x1, -.066, z1])], [.014, .009], .6, up=(0, -1, 0), k=.004, mat='word', bone='chest', smooth=False)
@@ -147,6 +147,10 @@ def colossus():
     for sg in (-1, 1): c = rf(-.05, .60 * sg) + [0, 0, .20]; s.spiral(c, .140, 1.25 * sg, .046, look((-1, 0, .1)), a0=1.6 if sg > 0 else 1.4, rise=0, k=.02, mat='step', bone='armL0')
     for k in range(7): y = -.54 + k * .18; beam(rf(-.54, y) + [.02, 0, -.075], rf(-.12, y) + [0, 0, -.09], .034, 'armL0', 'lacq')
     b0 = rf(-.55, -.57) + [0, 0, -.03]; s.curve([b0, b0 + [0, 0, -.12]], .011, k=.004, mat='gold', bone='bell', smooth=False); bell(s, b0 + [0, 0, -.21], .085, 'bell', mat='gold')
+    # 右肩：半片斷簷，斷口露出椽子
+    r2 = np.array([.90, -.06, 2.12]); R2 = rot(6, 30, -12); rw2 = lambda Q: np.stack([Q[:, 0], Q[:, 1], Q[:, 2] - (.10 - .34 * np.maximum(0, Q[:, 0] + .1) + .16 * (np.abs(Q[:, 1] / .84) * 2) ** 4 * np.maximum(0, Q[:, 0] * 2) ** 2)], 1); rib2 = lambda P, t: .018 * np.maximum(0, np.cos(((P - r2.astype(F32)) @ np.asarray(R2, F32))[:, 1] * TAU / .125))
+    s.ext([(-.30, -.42), (.40, -.42), (.40, .42), (-.12, .42), (-.26, .20), (-.16, .02), (-.34, -.14)], .058, r2, R2, r=.014, warpf=rw2, k=.01, mat='tile', bone='armR0', disp=rib2)
+    for k in range(5): y = -.34 + k * .17; beam(r2 + R2 @ np.array([-.10, y, .02]), r2 + R2 @ np.array([.40, y, -.13]), .030, 'armR0', 'lacq')
     # 左臂：盤雲石柱 → 銅鐘巨拳
     bl((-.80, .02, 1.86), (.46, .48, .40), (0, 14, 0), 'armL0'); beam((-.82, .03, 1.78), (-.98, -.02, 1.20), .185, 'armL', 'stone', (.2, .85))
     s.curve([np.array([-.82, .03, 1.74]) + np.array([-.16, -.05, -.50]) * t + np.array([C_(t * 9), S_(t * 9), .15 * C_(t * 9)]) * .195 for t in np.linspace(0, 1, 17)], .036, k=.018, mat='step', bone='armL'); bl((-1.00, -.04, 1.12), (.48, .50, .24), (0, 8, 10), 'foreL', 'step'); beam((-1.0, -.05, 1.10), (-1.06, -.17, .74), .200, 'foreL', 'stone', (.5,)); s.curve([(-1.06 + C_(a) * .22, -.17 + S_(a) * .22, .80 + .01 * S_(a * 3)) for a in np.linspace(0, TAU, 15)], .038, k=.006, mat='rope', bone='foreL', smooth=False)
@@ -196,9 +200,9 @@ def noh(s, k, c, n, up, sz, ty, bone):
     if ty == 2:
         s.curve([T((-.33, .14, -.26)), T((-.18, .27, -.42)), T((0, .30, -.47)), T((.18, .27, -.42)), T((.33, .14, -.26))], [.030 * sz, .075 * sz, .090 * sz, .075 * sz, .030 * sz], op='s', k=.03 * sz, mat=dk)
         for q in range(6): xx = (q - 2.5) * .085; s.curve([T((xx, .20, -.33 - .035 * (3 - abs(q - 2.5)))), T((xx, .21, -.43 - .03 * (3 - abs(q - 2.5))))], [.034 * sz, .024 * sz], k=.004, mat='tooth', bone=bone, smooth=False)
-    base = M.mask([(.46, .43, .38), (.27, .030, .030), (.40, .37, .34)][ty], seed=k * 3, gloss=.52)
+    base = M.mask([(.62, .58, .50), (.34, .028, .030), (.56, .52, .46)][ty], seed=k * 3, gloss=.26)
     def q(P, N, ao, cav, t):
-        o = base(P, N, ao, cav, t); L = loc(P); f = L[:, 1] > .0; a = np.abs(L[:, 0]); g = o['glow']; ch = ss(.56, .64, noise(P, 7, 3, k)); o['rgb'] = o['rgb'] * (1 - ch)[:, None] + np.array([[.085, .055, .045]]) * ch[:, None]; ink = np.zeros(len(P))
+        o = base(P, N, ao, cav, t); L = loc(P); f = L[:, 1] > .0; a = np.abs(L[:, 0]); g = o['glow']; ch = ss(.54, .60, noise(P, 7, 3, k)); ck = crack(P, 3.4, .016, k + 40, .3) * ss(.40, .55, noise(P, 2.6, 2, k + 7)); ch = np.maximum(ch, ck); o['h'] = o['h'] - .012 * ch; o['rgb'] = o['rgb'] * (1 - ch)[:, None] + np.array([[.085, .055, .045]]) * ch[:, None]; ink = np.zeros(len(P))
         if ty == 0: ink = np.maximum(M.line(np.stack([a, a, L[:, 2]], 1), [(.10, .40), (.26, .50), (.46, .42)], .045, .02), 0); ink = np.maximum(ink, M.line(np.stack([a, a, L[:, 2]], 1), [(.14, .62), (.0, .66)], .014, .012, smooth=False) + M.line(np.stack([a, a, L[:, 2]], 1), [(.18, .72), (.0, .76)], .014, .012, smooth=False))
         if ty == 1: ink = M.line(np.stack([a, a, L[:, 2]], 1), [(.10, .26), (.28, .44), (.48, .58)], .055, .02)
         if ty == 2: ink = np.maximum(ss(.075, .055, np.hypot(a - .24, L[:, 2] - .56)), 0); rd = ss(.12, .08, np.hypot(a - .40, L[:, 2] + .08)) * f; o['rgb'] = o['rgb'] * (1 - .8 * rd)[:, None] + np.array([[.42, .02, .03]]) * (.8 * rd)[:, None]
@@ -208,7 +212,7 @@ def noh(s, k, c, n, up, sz, ty, bone):
 @model('splitter', tris=7900, size=640, split=True)
 def splitter():
     s = Sculpt(202, .0115); R = random.Random(11); O = np.array([0, 0, .98])
-    s.mats = dict(core=M.fire(0, 0, 1., .85, seed=3, con=.5, axis=lambda P, t: 0 * t), root=bk((.066, .046, .050), .95, 5, st=(4, 4, 1.6), hf=1.7), eye=M.glowm((1, .5, .4), 1.), tooth=M.flat((.42, .38, .30), .5, bump=.002), horn=bk((.10, .075, .065), .6, 9, st=(3, 3, 2)))
+    s.mats = dict(core=M.fire(0, 0, 1., .85, seed=3, con=.5, axis=lambda P, t: 0 * t), root=bk((.044, .031, .036), .95, 5, st=(4, 4, 1.6), hf=1.7), eye=M.glowm((1, .5, .4), 1.), tooth=M.flat((.42, .38, .30), .5, bump=.002), horn=bk((.10, .075, .065), .6, 9, st=(3, 3, 2)))
     s.ell(O, (.50, .47, .45), k=.02, mat='core', bone='core', disp=lambda P, t: .14 * (noise(P, 4, 2, 4) - .5)); kn_ = lambda P, t: .026 * (noise(P, 7, 2, 6) - .5) + .005 * np.sin(t * 44)
     for k in range(17):
         ax = np.array([R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(-.7, .7)]); ax /= np.linalg.norm(ax); e1 = np.cross(ax, [.3, .1, 1.]); e1 /= np.linalg.norm(e1); e2 = np.cross(ax, e1); r0 = .52 + .13 * (k % 3) / 2; a0 = R.uniform(0, TAU); sp = R.uniform(3.4, 5.2); w = [.125, .092, .070][k % 3] * R.uniform(.9, 1.15); pts = []
@@ -223,7 +227,7 @@ def splitter():
     for k in range(7):
         a = k / 7 * TAU + .3; b0 = O + [C_(a) * .30, S_(a) * .30, .46]; L = .54 + .22 * S_(k * 2.7); tp = b0 + [C_(a) * .38, S_(a) * .38, L]; md = (b0 + tp) / 2 + np.array([-S_(a), C_(a), 0]) * .10; s.curve([b0, md, tp], [.082, .054, .005], k=.03, mat='horn', bone='crown', disp=kn_)
         for q in (.45, .72): c0 = b0 * (1 - q) + tp * q + (md - (b0 + tp) / 2) * (1 - abs(q - .5) * 2); g = a + 1.9 * (1 if q < .6 else -1); s.curve([c0, c0 + [C_(g) * .12, S_(g) * .12, .07], c0 + [C_(g) * .20, S_(g) * .20, .22]], [.036, .024, .003], k=.015, mat='horn', bone='crown')
-    MK = [(-1.57, .52, .42, 1), (-.62, .62, .31, 0), (-2.50, .58, .33, 2), (.30, .46, .31, 0), (2.85, .42, .30, 2), (1.25, .55, .31, 1), (2.05, .30, .28, 0), (-1.45, 1.10, .27, 2), (-2.05, -.10, .25, 0)]
+    MK = [(-1.57, .60, .60, 1), (-.50, .60, .40, 0), (-2.64, .56, .42, 2), (.42, .46, .36, 0), (2.95, .42, .35, 2), (1.25, .55, .31, 1), (2.05, .30, .28, 0), (-1.45, 1.10, .27, 2), (-2.05, -.10, .25, 0)]
     for k, (a, el, sz, ty) in enumerate(MK): s.cur = 1 + k; s.lw[1 + k] = 1.6; n = np.array([C_(a) * C_(el), S_(a) * C_(el), S_(el)]); c = O + n * [1.06, 1, .96] * .82; r = .35 * S_(k * 2.6) if k else .06; sd = np.array([-S_(a), C_(a), 0]); noh(s, k, c, n, np.array([0, 0, 1.]) + sd * r, sz * 1.04, ty, f'm{k}')
     return s
 
@@ -237,11 +241,11 @@ def devourer():
     def belly(P, N, ao, cav, t):   # 半透的肚皮：前面薄、四周厚，分枝血管
         x, y, z = P[:, 0], P[:, 1], P[:, 2] - .92; th = ss(.95, .30, np.hypot(x * 1.0, z * 1.05)) * ss(-.15, -.55, y); q = warp(P, .22, 2.4, 3); v = vor(q, 3.0, 5); ve = ss(.11, .02, v[:, 1] - v[:, 0]) + .6 * ss(.09, .02, (lambda u: u[:, 1] - u[:, 0])(vor(q, 7.0, 9))); n = noise(P, 5, 3, 4); a = np.array([[.16, .055, .13]]) * (.6 + .7 * n)[:, None]; a = a * (1 - .75 * cl(ve))[:, None] * (.5 + .5 * ao)[:, None]; return dict(rgb=a, glow=cl(th), gloss=.18, h=.014 * cl(ve) + .006 * (n - .5))
     belly.reg = 'paper'
-    s.mats = dict(hide=hide, belly=belly, bark=bk((.070, .045, .072), .9, 7, st=(3.2, 3.2, 1.6), pale=(.22, .16, .24)), gum=M.flat((.30, .030, .070), .72, var=.5, f=7, bump=.010), tooth=M.flat((.62, .55, .42), .55, bump=.003, var=.4), eye=M.glowm((.85, .6, 1.), 1.), throat=M.fire(0, 0, 1., .7, seed=3, con=.5, axis=lambda P, t: ss(.2, .8, np.hypot(P[:, 0], P[:, 1]))), tongue=M.flat((.36, .045, .13), .78, var=.45, f=9, bump=.012), rope=M.flat((.30, .24, .18), .1, var=.5, f=26, bump=.014, reg='rope'), dark=M.flat((.03, .008, .03), .4), bone=M.flat((.44, .40, .36), .4, var=.4, bump=.004), claw=M.flat((.060, .045, .060), .8, bump=.003), gold=M.gold(tarn=.9))
+    s.mats = dict(hide=hide, belly=belly, bark=bk((.070, .045, .072), .9, 7, st=(3.2, 3.2, 1.6), pale=(.22, .16, .24)), gum=M.flat((.20, .026, .050), .66, var=.5, f=7, bump=.010), tooth=M.flat((.62, .55, .42), .55, bump=.003, var=.4), eye=M.glowm((.85, .6, 1.), 1.), throat=M.fire(0, 0, .0, .62, seed=3, con=.8, axis=lambda P, t: ss(.18, .56, np.hypot(P[:, 0], P[:, 1] - .05))), tongue=M.flat((.25, .036, .085), .72, var=.45, f=9, bump=.012), rope=M.flat((.30, .24, .18), .1, var=.5, f=26, bump=.014, reg='rope'), dark=M.flat((.03, .008, .03), .4), bone=M.flat((.44, .40, .36), .4, var=.4, bump=.004), claw=M.flat((.060, .045, .060), .8, bump=.003), gold=M.gold(tarn=.9))
     # 肚子：下垂、不對稱
     s.ell(O + [0, 0, -.05], (.985, .905, .80), k=.05, mat='hide', bone='belly', disp=lambda P, t: .07 * (noise(P, 1.8, 2, 3) - .5)); s.ell((.05, -.10, .66), (.90, .86, .56), k=.16, mat='hide', bone='belly'); s.ell((.02, -.26, .86), (.80, .76, .70), k=.06, mat='belly', bone='belly', kc=.05, disp=lambda P, t: .05 * (noise(P, 2.2, 2, 5) - .5))
     s.curve([(S_(a) * .82, -.02 - C_(a) * .83, 1.32 + .03 * S_(a * 5)) for a in np.linspace(-2.2, 2.2, 23)], lambda t: .105 + .02 * S_(t * 40), k=.05, mat='gum', bone='body')   # 下唇
-    s.ell((0, .02, 1.66), (.76, .74, .40), op='s', k=.04, mat='gum'); s.ell((0, .02, 1.38), (.56, .55, .10), k=.02, mat='throat', bone='body')
+    s.ell((0, .02, 1.66), (.76, .74, .40), op='s', k=.04, mat='gum'); s.ell((0, .02, 1.38), (.56, .55, .10), k=.02, mat='throat', bone='body'); s.ell((0, .06, 1.44), (.30, .29, .16), op='s', k=.06, mat='dark')
     # 上顎與頭丘（獨立一層，張嘴時不會黏住下唇）
     s.cur = 1; sk = lambda P, t: .10 * (noise(P, 2.6, 3, 7) - .5) + .035 * np.sin(np.hypot(P[:, 0], P[:, 2] - 1.6) * 30 + 2 * P[:, 0]) * ss(-.1, .4, P[:, 1])
     s.ell((0, .20, 1.74), (.86, .80, .46), k=.02, mat='bark', bone='jaw', disp=sk); s.ell((0, .02, 1.50), (.74, .74, .20), op='s', k=.03, mat='gum'); s.box((0, .2, 1.36), (2.4, 2.4, .20), op='s', r=.01, k=.05, mat='gum'); s.curve([(S_(a) * .82, .13 - C_(a) * .80, 1.66 + .035 * S_(a * 4)) for a in np.linspace(-2.0, 2.0, 21)], lambda t: .085 + .018 * S_(t * 37), k=.04, mat='gum', bone='jaw'); s.curve([(-.42, -.52, 1.92), (-.10, -.64, 2.02), (.24, -.60, 1.99), (.52, -.40, 1.96)], [.07, .10, .10, .06], k=.06, mat='bark', bone='jaw')
@@ -250,9 +254,15 @@ def devourer():
         n = 15 if up else 13
         for k in range(n):
             a = LP(-1.85, 1.85, (k + .5) / n) + .04 * S_(k * 5 + up); big = 1 + .85 * (k % 4 == 1) + .28 * S_(k * 3.3); r = .80 if up else .82; b0 = np.array([S_(a) * r, -C_(a) * r * (.97 if up else 1.0) + (.13 if up else -.02), 1.64 if up else 1.34]); L = (.30 if up else .27) * big; d = np.array([S_(a) * -.10 + .16 * S_(k * 2), C_(a) * .10 - .12, -1 if up else 1]); w = .070 * big ** .4; s.curve([b0 - d * .06, b0 + d * L * .5 + [S_(a) * .04, -C_(a) * .04, 0], b0 + d * L], [w, w * .72, .004], k=.012, mat='tooth', bone='jaw' if up else 'body')
+    s.cur = 0
+    for k in range(11): a = k / 11 * TAU + .2; q = np.array([S_(a) * .53, .02 - C_(a) * .52, 1.37]); L = .15 + .09 * S_(k * 2.9); s.curve([q - [0, 0, .05], q + [-S_(a) * .05, C_(a) * .05, L * .55], q + [-S_(a) * .17, C_(a) * .17, L]], [.050, .036, .004], k=.012, mat='tooth', bone='body')
     s.cur = 1
     for x, y, z, r in ((-.36, -.56, 1.85, .092), (-.12, -.655, 1.965, .058), (.20, -.63, 1.88, .118), (.46, -.44, 1.93, .054), (-.55, -.34, 1.93, .050), (.05, -.52, 2.09, .042), (.60, -.20, 1.86, .040)):   # 眼
         e = np.array([x, y, z]); s.ell(e, (r * 1.45, r * 1.2, r * 1.35), k=.04, mat='bark', bone='jaw'); s.ell(e + [0, -r * .75, 0], (r * 1.05, r * .9, r * .78), R=rot(0, 20 * S_(x * 9), 0), op='s', k=.012, mat='dark'); s.ell(e + [0, -r * .42, 0], (r * .84, r * .84, r * .84), k=.004, mat='eye', bone='jaw', kc=.004); s.curve([e + [-r * 1.3, -r * .75, r * .45], e + [0, -r * 1.3, r * .95], e + [r * 1.3, -r * .75, r * .40]], [r * .22, r * .40, r * .22], k=.012, mat='bark', bone='jaw')
+    # 嘴角的皮肉：上下顎之間拉開的筋膜，張口時頭不會像飄在空中
+    s.cur = 3; CK = lambda P: {'jaw': ss(1.38, 1.62, P[:, 2]), 'body': 1 - ss(1.38, 1.62, P[:, 2])}
+    for sx in (-1, 1):
+        for j, (y, w) in enumerate(((.34, .17), (.10, .13), (-.12, .085), (.56, .20))): s.curve([(sx * (.80 - .10 * (y > .5)), y - .02, 1.24), (sx * (.74 - .10 * (y > .5)), y + .04, 1.50), (sx * (.78 - .10 * (y > .5)), y + .08, 1.76)], [w, w * .62, w], k=.05, mat='gum' if j in (1, 2) else 'hide', bone=CK)
     # 舌
     s.cur = 2; TB = lambda P: {'t0': ss(-.85, -.45, P[:, 1]), 't1': (1 - ss(-.85, -.45, P[:, 1])) * ss(1.0, 1.25, P[:, 2]), 't2': (1 - ss(-.85, -.45, P[:, 1])) * (1 - ss(1.0, 1.25, P[:, 2]))}
     s.curve([(0, -.05, 1.46), (.04, -.48, 1.52), (.08, -.90, 1.44), (.02, -1.14, 1.18), (-.08, -1.22, .86), (.02, -1.18, .60)], [.20, .20, .165, .130, .095, .012], .42, up=(0, 0, 1), k=.02, n=22, mat='tongue', bone=TB, disp=lambda P, t: .014 * np.sin(t * 70) - .020 * ss(.03, .0, np.abs(P[:, 0] - .04)))

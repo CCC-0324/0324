@@ -5,11 +5,16 @@ import { G } from './glsl.js';
 const TILT = 0.34, M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4();
 const PITCH = 52 * Math.PI / 180, FOV = 32, TAN = Math.tan(FOV * Math.PI / 360);
 export class Cam {
-  constructor() { this.c = new THREE.PerspectiveCamera(FOV, 1, 1, 300); this.x = 0; this.z = 0; this.lx = 0; this.lz = 0; this.span = 8.6; this.kick = 0; this.sh = 0; this.sx = this.sz = 0; this.asp = 1; this.box = { x0: 0, x1: 0, z0: 0, z1: 0 }; this.zoom = 1; this.t = 0; this.pull = 0; this.v = new THREE.Vector3(); this.fk = 0; this.free = { p: new THREE.Vector3(1.5, 1.8, 7), l: new THREE.Vector3(0, 2.4, -4), fov: 46 }; this.fv = new THREE.Vector3(); }
-  snap(x, z, span) { this.x = x; this.z = z; this.lx = this.lz = 0; this.span = span; }
+  constructor() { this.c = new THREE.PerspectiveCamera(FOV, 1, 1, 300); this.x = 0; this.z = 0; this.lx = 0; this.lz = 0; this.span = 8.6; this.kick = 0; this.sh = 0; this.sx = this.sz = 0; this.asp = 1; this.box = { x0: 0, x1: 0, z0: 0, z1: 0 }; this.zoom = 1; this.t = 0; this.pull = 0; this.v = new THREE.Vector3(); this.ox = this.oz = 0; this.fk = 0; this.free = { p: new THREE.Vector3(1.5, 1.8, 7), l: new THREE.Vector3(0, 2.4, -4), fov: 46 }; this.fv = new THREE.Vector3(); }
+  snap(x, z, span) { this.ox = this.oz = 0; this.x = x; this.z = z; this.lx = this.lz = 0; this.span = span; }
   shake(a) { this.sh = Math.min(0.5, Math.max(this.sh, a)); }
+  // 焦點偏移：on 時往 (bx,bz) 靠，lead 0–1 是登場特寫；畫面上緣要多留一個 Boss 的高度
+  aim(dt, on, x, z, bx, bz, lead, w, h) {
+    let tx = 0, tz = 0; if (on) { const s = this.span, asp = w / h, half = s * 0.63 / Math.min(1, asp), dx = bx - x, dz = bz - z, k = 0.44 + 0.30 * lead, up = dz < 0 ? 6.6 : 0; tx = Math.max(-s * 0.26, Math.min(s * 0.26, dx * k)); tz = Math.max(-half * 0.74, Math.min(half * 0.34, (dz - up) * k)); if (asp < 1) tz *= 0.72; }
+    const e = 1 - Math.exp(-dt * (lead > 0.01 ? 3.2 : 1.9)); this.ox += (tx - this.ox) * e; this.oz += (tz - this.oz) * e;
+  }
   update(dt, x, z, vx, vz, span, w, h) {
-    this.t += dt; const k = 1 - Math.exp(-dt * 2.6), kp = 1 - Math.exp(-dt * 9); this.lx += (vx * 0.34 - this.lx) * k; this.lz += (vz * 0.34 - this.lz) * k; this.x += (x - this.x) * kp; this.z += (z - this.z) * kp; this.span += (span * (1 + this.pull) - this.span) * (1 - Math.exp(-dt * 3.2)); this.sh *= Math.exp(-dt * 7); if (this.fix) { this.x = this.fix.x; this.z = this.fix.z; this.lx = this.lz = 0; this.span = this.fix.span; }
+    this.t += dt; const k = 1 - Math.exp(-dt * 2.6), kp = 1 - Math.exp(-dt * 9); this.lx += (vx * 0.34 - this.lx) * k; this.lz += (vz * 0.34 - this.lz) * k; this.x += (x + this.ox - this.x) * kp; this.z += (z + this.oz - this.z) * kp; this.span += (span * (1 + this.pull) - this.span) * (1 - Math.exp(-dt * 3.2)); this.sh *= Math.exp(-dt * 7); if (this.fix) { this.x = this.fix.x; this.z = this.fix.z; this.lx = this.lz = 0; this.span = this.fix.span; }
     this.place(w, h);
   }
   place(w, h) {

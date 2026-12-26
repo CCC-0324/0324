@@ -4,21 +4,22 @@
 
 ## 已完成
 - 階段 A–D 的內容：模擬核心、三關流程、召喚物與敵人、轉化、合成、獻祭、衝鋒、百鬼夜行、祝福、三個 Boss、結算、暫停、三選一、操作引導、背景分頁暫停、WebGL context 還原
-- 平衡：`node tools/sim.mjs 20` 在第 9 輪後的結果是滿編 173.3 s、名額全滿 577.9 s、Boss 37.5／41.3／44.6 s、通關率 70%，都在目標內
+- 平衡：`node tools/sim.mjs 20` 在第 13 輪後的結果是滿編 173.3 s、名額全滿 587.1 s、Boss 37.6／36.4／41.9 s、通關率 45%，都在目標內
 - 驗證：`tools/verify.mjs`（可用 `--only budget,same,logic` 分段）；含「逐層關掉特效，畫面真的會變」的檢查
 - 角色：全部單位、召喚師、三個 Boss 改成雕塑烘焙版（`art/sculpt.py`、`art/spirits.py`、`art/titans.py`、`art/mats.py`），動作庫 `art/moves.py`、`art/moves_ally.py`
 - 聲音：29 種合成音色、分層鼓樂、50 ms 合併、16 聲部上限
-- 美術第 1–11 輪（見 `ART_LOG.md`）
+- 美術第 1–13 輪（見 `ART_LOG.md`）；第 12 輪版本完整驗證 ALL PASS（83 項）並已更新 artifact
 - 工具：shots（標準鏡頭）、scene（不含介面看場景）、strip／seqsheet（連續格）、ab（盲比拼圖）、oldbuild（重建舊版比對）、err（查錯）、turn、portraits、play、audio、sim、verify
 
 ## 進行中
-- 階段 E 第 12 輪：斷橋雲海
+- 階段 E 第 14 輪：整體光影、霧、調色
 
 ## 下一步
-1. 第 12 輪 → 完整 `npm run verify` → 更新 artifact
-2. 第 13 輪三個 Boss（質感偏塑膠、需要留白）、第 14 輪整體光影（角色也吃場景影子）、第 15 輪介面與轉場（數字太小、傷害數字難讀、標題重疊、卡片下半空白）、第 16 輪鏡頭與音畫同步
-3. 重拍卡片肖像（`node tools/portraits.mjs`），我方造型已改過
-4. 更新 `ARCHITECTURE.md`；最後寫 `README.md`、`REPORT.md`、`docs/shots/`、`DONE`
+1. 第 14 輪整體光影（我方發光 −25%、召喚師外圈暗環、金塔縮小降飽和、單位吃場景影子）
+2. 第 15 輪介面與轉場（數字太小、傷害數字合併、標題重疊、卡片下半空白、畫面外預警提示、兩顆按鈕的光圈重疊）→ 完整 `npm run verify` → 更新 artifact
+3. 第 16 輪鏡頭與音畫同步，之後繼續自選主題（每輪仍要盲比）
+4. 重拍卡片肖像（`node tools/portraits.mjs`），我方造型已改過
+5. 更新 `ARCHITECTURE.md`；最後寫 `README.md`、`REPORT.md`、`docs/shots/`、`DONE`
 
 ## 決策
 - repo 根目錄原有的 HTML 與圖檔不屬於這個專案，全部不動；遊戲只輸出到 `dist/index.html`。
@@ -44,6 +45,8 @@
 - 接觸陰影放在光照圖的 alpha；物件的月光投影每關開場烘一次（512×1024），不逐幀算。
 - 物件不做碰撞，改成擋住軍團時變網點透明；玩家不會被場景卡住。
 - 動作貼圖用 RGBA16UI；三個 Boss 共用一張貼圖大小；特效圖用雙通道，壓在 60 MB 內。
+- Boss 周圍 1.5 m 小怪自動讓開（寫在模擬裡）；2.3 m 會讓通關率掉到 30%，所以縮小。
+- 建置可指定輸出路徑（`node tools/build.mjs .tmp/next/index.html`），驗證進行中也能看新版。
 - 交戰時場景明度最多降 46%，角色與警示圈不受影響。
 
 ## 已知問題

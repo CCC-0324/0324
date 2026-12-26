@@ -328,6 +328,8 @@ export function separate(w) {
       }
     }
   }
+  // Boss 四周留一圈空地：小怪自己讓開，Boss 的輪廓才看得清楚
+  if (w.bossOn && w.alive[BOSS]) { const R = w.r[BOSS] + 1.5, bx = w.x[BOSS], bz = w.z[BOSS]; for (let i = MA; i < BOSS; i++) { if (!w.alive[i]) continue; const dx = w.x[i] - bx, dz = w.z[i] - bz, d2 = dx * dx + dz * dz; if (d2 < R * R) { const d = Math.sqrt(d2) || 0.01, k = Math.min(0.10, (R - d) * 0.08) / d; w.x[i] += dx * k; w.z[i] += dz * k; } } }
   // 不要踩到召喚師
   for (let i = 0; i < NU; i++) {
     if (!w.alive[i] || w.y[i] > 0.8 || w.state[i] === S.HY) continue; const R = w.r[i] + 0.42, dx = w.x[i] - w.sx, dz = w.z[i] - w.sz, d2 = dx * dx + dz * dz;

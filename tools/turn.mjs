@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'; import path from 'node:path'; impor
 fs.mkdirSync('.tmp/turn', { recursive: true }); const b = await chromium.launch({ args: ARGS }), list = process.argv.slice(2), files = [];
 await Promise.all(list.map(async (it, i) => {
   const [f, k, clip = 'idle', T = '0.3'] = it.split(':'), p = await b.newPage({ viewport: { width: 380, height: 400 }, deviceScaleFactor: 1 }); p.on('pageerror', e => console.log(String(e.stack).slice(0, 400))); p.on('console', m => { if (m.type() === 'error' && !p.er) { p.er = 1; console.log(m.text().slice(0, 700)); } });
-  await p.goto(`file://${path.resolve('dist/index.html')}?shot=S10&q=0&debug=1`); await p.waitForFunction('window.__ready', null, { timeout: 60000 }); await p.evaluate(() => { document.getElementById('ui').style.display = 'none'; });
+  await p.goto(`file://${path.resolve(process.env.HTML || 'dist/index.html')}?shot=S10&q=0&debug=1`); await p.waitForFunction('window.__ready', null, { timeout: 60000 }); await p.evaluate(() => { document.getElementById('ui').style.display = 'none'; });
   let n = 0; const snap = async () => { const o = `.tmp/turn/${i}_${n++}.png`; files.push(o); await p.screenshot({ path: o }); };
   const big = +k, names = ['lantern', 'fox', 'lion', 'crow', 'bell'], nm = isNaN(+f) ? f : names[+f];
   if (!isNaN(+f)) for (const yaw of [0.45, -0.7, 2.6]) { await p.evaluate(([f, k, yaw]) => window.__X.portrait(f, k, { yaw, d: k ? 6.6 : 6.0, h: k ? 1.15 : 1.1 }), [+f, big, yaw]); await snap(); }

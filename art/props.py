@@ -378,7 +378,7 @@ def dragon():   # 斷落的石雕龍首：橋頭的螭首，枕在崩口邊，�
     s.ell((0, -.12, .800), (.062, .062, .062), k=.004, **K); m = Mesh(470); T = rot(9, -13, 0); SCL = 2.9; at = (0, 0, -.02)
     eye = np.array([.172, -.212, .612]); prl = np.array([0, -.12, .800])
     def gl(v): d = np.linalg.norm([abs(v[0]) - eye[0], v[1] - eye[1], v[2] - eye[2]]); return max(.95 * float(smooth(.066, .050, d)) * (v[1] < -.20), .95 * float(smooth(.075, .060, np.linalg.norm(v - prl))))
-    def cf(v, n, ao, cav): w = WHITE * .92 * (.20 + .86 * ao ** 1.3) * (.45 + .55 * cav) * (.88 + .24 * noise.noise(Vector(map(float, v)) * 4)); w = mix(w, MOSS * .9, .55 * smooth(.55, .15, ao) + .35 * smooth(.1, .5, noise.noise(Vector(map(float, v)) * 2.3)) * max(0, n[2])); g = gl(v); return mix(w, P['frost'], g)
+    def cf(v, n, ao, cav): w = WHITE * .92 * (.20 + .86 * ao ** 1.3) * (.45 + .55 * cav) * (.88 + .24 * noise.noise(Vector(map(float, v)) * 4)); w = mix(w, MOSS * .9, .55 * smooth(.55, .15, ao) + .35 * smooth(.1, .5, noise.noise(Vector(map(float, v)) * 2.3)) * max(0, n[2])); g = gl(v); return mix(w, mix(P['frost'], P['moon'], .8), g)
     from_sculpt(m, s, 3000, SCL, T, at, cf, glow=gl)
     for k in range(7): a = k * .9; ws(m, (.6 + .3 * S(k * 2), .5, .45), (.2 + Cc(a) * 1.1, 4.6 + S(a) * .7, .2 + .25 * (k % 2)), (20 * S(k * 3), 15, k * 50), lo=k > 3)
     m.ao_dist = .5; return m

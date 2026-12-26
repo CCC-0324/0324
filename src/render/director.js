@@ -14,6 +14,7 @@ export class Director {
   }
   on(w, t, a, b, c, d, e, f) {
     const R = this.R, p = R.part, dc = R.decal, rb = R.ribbon, q = p.k; this.sfx?.(t, a, b, c, d, e, f, w); R.hero?.on(t); R.foe?.on(t, a, b, c, d, e, f, w);
+    this.stir(t, a, b, c, d, e, w);
     switch (t) {
       case T.HIT: { if (f >= MA) { if (d > 0 && w.hyT <= 0) R.digits.hit(a, b, c, d); if (Math.random() < 0.5 * q) p.burst(d > 2 ? 3 : 2, a, 0.5, b, 2.4, 2.6, 0.34, 0.10 + d * 0.02, P.SPARK, TIERC[Math.max(0, d - 1)], 1.5, 1, 9, 1, 0, 1, e * 2); if (Math.random() < 0.3 * q) p.burst(1, a, 0.5, b, 1.6, 2.4, 0.5, 0.08, P.SHARD, PAL.ink, 1.6, 0, 9, 0.5, 8, 0); } else if (Math.random() < 0.4) p.burst(1, a, 0.4, b, 1.4, 1.8, 0.3, 0.09, P.SPARK, PAL.blood, 1.5, 1, 8, 1, 0, 1); break; }
       case T.KILL: { p.burst(3, a, 0.55, b, 2.2, 3.0, 0.75, 0.13, P.SHARD, PAL.ink, 2.2, 0, 10, 0.6, 9, 0, d * 2, e * 2); if (Math.random() < q) p.burst(1, a, 0.3, b, 0.8, 0.9, 0.6, 0.42, P.SMOKE, PAL.ink, 1.3, 0, -0.6, 2, 1.5, 0); dc.put(a + d * 0.5, b + e * 0.5, Math.random() * 6.28, 0.25, 0.62 + Math.random() * 0.35, 5.5, D.INK, PAL.ink, 0.5, 0, 0, 0.015, 6); break; }
@@ -53,6 +54,14 @@ export class Director {
       case T.UNCHARM: dc.put(a, b, 0, 0.3, 1.4, 0.4, D.SHOCK, PAL.cyan, 1.2); break;
       case T.STAGE: if (c || d) { R.onShift(c, d); } R.setStage(w.stage); break;
       case T.DEAD: this.slow = 2.5; this.slowK = 0.25; this.dimT = 0.45; this.flash(a, b, 9, PAL.lamp, 1.4, 1.6); break;
+    }
+  }
+  // 衝擊推開霧、震起水面、掀動落葉
+  stir(t, a, b, c, d, e, w) {
+    const F2 = this.R.field; if (!F2) return; switch (t) {
+      case T.KILL: F2.hit(a, b, 0.9, 0.28); break; case T.RISE: F2.hit(a, b, 1.3, 0.5); break; case T.MERGED: F2.hit(a, b, 1.2 + c * 0.7, 0.35 + c * 0.15); break;
+      case T.BOOM: if (c > 0.6) F2.hit(a, b, c * 1.4, 0.4); break; case T.ZONE: F2.hit(a, b, c * 1.6, d === 1 ? 1.4 : 0.9); break; case T.SACBOOM: F2.hit(a, b, c ? 8 : 3, c ? 1.6 : 0.7); break; case T.SIG: F2.hit(a, b, 6, 1); break;
+      case T.CHARGE: F2.hit(a, b, w.armyR * 1.8, 0.7); break; case T.FULL: case T.HY: case T.HYEND: F2.hit(a, b, 13, 1.4); break; case T.BOSSIN: case T.BOSSDIE: F2.hit(a, b, 11, 2); break; case T.SPLIT: F2.hit(a, b, 6, 1.2); break;
     }
   }
   update(dt) { this.hurt *= Math.exp(-dt * 4); this.dim += (this.dimT - this.dim) * (1 - Math.exp(-dt * 3)); this.lampPulse *= Math.exp(-dt * 6); this.fullFx *= Math.exp(-dt * 0.8); }

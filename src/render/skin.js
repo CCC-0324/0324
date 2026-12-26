@@ -6,8 +6,8 @@ import { FRAG } from './units.js';
 
 export const VERT = N => /* glsl */`
 uniform vec4 uBone[${N * 3}]; uniform vec4 uFx; uniform vec4 uEm; uniform mat4 viewMatrix,projectionMatrix;
-in vec3 position,normal; in vec2 uv; in vec4 aCol,aMisc,aJ,aW; out vec2 vUv; out vec4 vCol; out vec3 vN,vW; out vec4 vM; out vec4 vX; out vec3 vE; flat out float vHy,vSd,vSq;
-void main(){ vHy=0.; vSd=.5; vSq=0.;
+in vec3 position,normal; in vec2 uv; in vec4 aCol,aMisc,aJ,aW; out vec2 vUv; out vec4 vCol; out vec3 vN,vW; out vec4 vM; out vec4 vX; out vec3 vE; flat out float vHy,vSd,vSq,vWn;
+void main(){ vHy=0.; vSd=.5; vSq=0.; vWn=0.;
   vec4 bw=uFx.y>.5?vec4(1.,0.,0.,0.):aW; ivec4 j=ivec4(aJ+.5)*3; vec4 r0=uBone[j.x]*bw.x+uBone[j.y]*bw.y+uBone[j.z]*bw.z+uBone[j.w]*bw.w, r1=uBone[j.x+1]*bw.x+uBone[j.y+1]*bw.y+uBone[j.z+1]*bw.z+uBone[j.w+1]*bw.w, r2=uBone[j.x+2]*bw.x+uBone[j.y+2]*bw.y+uBone[j.z+2]*bw.z+uBone[j.w+2]*bw.w;
   float fl=aMisc.y,T=uT*2.2; vec4 p=vec4(position+fl*fl*vec3(sin(T*1.7+position.y*7.),.35*sin(T*2.3+position.x*5.),cos(T*1.3+position.y*6.))*.06,1.);
   vec3 w=vec3(dot(r0,p),dot(r1,p),dot(r2,p)); vN=vec3(dot(r0.xyz,normal),dot(r1.xyz,normal),dot(r2.xyz,normal)); vUv=uv; vCol=aCol; vM=aMisc; vW=w; vE=uEm.rgb; vX=vec4(0.,99.,uFx.x,uEm.a); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
@@ -17,7 +17,7 @@ export class Skin {
     this.g = g; const n = this.n = g.bones.length; this.par = g.bones.map(b => b[2]); this.id = Object.fromEntries(g.bones.map((b, i) => [b[0], i])); this.hd = new Float32Array(n * 3); g.bones.forEach((b, i) => this.hd.set(b[1], i * 3));
     const geo = this.geo = staticAttrs(new THREE.BufferGeometry(), g); geo.setAttribute('position', new THREE.BufferAttribute(g.position, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(g.normal, 4, true)); geo.setAttribute('aJ', new THREE.BufferAttribute(g.ji, 4)); geo.setAttribute('aW', new THREE.BufferAttribute(g.jw, 4, true));
     this.up = new Float32Array(n * 12); this.L = new Float32Array(n * 8); this.L2 = new Float32Array(n * 8); this.M = new Float32Array(n * 12); // 世界矩陣 3x4，列優先
-    this.u = { uBone: { value: this.up }, uFx: { value: new THREE.Vector4() }, uEm: { value: new THREE.Vector4(1, 1, 1, 0) }, uFoe: { value: foe ? 1 : 0 }, uHd: { value: new THREE.Vector3(0, 1, 1) }, tTex: { value: g.tex || null }, ...uni };
+    this.u = { uBone: { value: this.up }, uFx: { value: new THREE.Vector4() }, uEm: { value: new THREE.Vector4(1, 1, 1, 0) }, uFoe: { value: foe ? 1 : 0 }, uHd: { value: new THREE.Vector3(0, 1, 1) }, uLb: { value: -0.7 }, tTex: { value: g.tex || null }, ...uni };
     this.mesh = new THREE.Mesh(geo, mat({ vertexShader: VERT(n), fragmentShader: frag, baked: !!g.tex, side: THREE.DoubleSide, uniforms: this.u })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 0; scene.add(this.mesh);
     this.clip = null; this.t = 0; this.prev = null; this.pt = 0; this.bl = 1; this.blT = 0.12; this.W = new Float32Array(12); this.sc = new Float32Array(n).fill(1);
   }

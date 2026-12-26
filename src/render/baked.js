@@ -32,10 +32,10 @@ async function drawRG(gl, p) {
 // 光滑通道兼存材質類別：<.11 火、.12~.25 透光的紙、>=.3 一般（.3~1 → 光滑 0~1，.72 以上當金屬）
 export const BAKED = /* glsl */`
 uniform sampler2D tTex;
-float gFire=0.,gPaper=0.,gEye=0.,gAl=0.; float lum3(vec3 c){ return dot(c,vec3(.21,.72,.07)); }
+float gLod=-.7; float gFire=0.,gPaper=0.,gEye=0.,gAl=0.; float lum3(vec3 c){ return dot(c,vec3(.21,.72,.07)); }
 vec3 tnorm(vec3 N,vec3 W,vec2 uv,vec2 m){ vec3 q0=dFdx(W),q1=dFdy(W); vec2 a=dFdx(uv),b=dFdy(uv); vec3 p1=cross(q1,N),p0=cross(N,q0); vec3 T=p1*a.x+p0*b.x,B=p1*a.y+p0*b.y; float d=max(dot(T,T),dot(B,B)); float s=d>0.?inversesqrt(d):0.; float z=sqrt(max(0.,1.-dot(m,m))); return normalize(T*(m.x*s)+B*(m.y*s)+N*z); }
 vec3 bakedShade(out vec3 N,vec3 V,vec3 Ng,vec3 W,vec2 uv,vec3 E,float flare,float ph,float foe,float fx){
-  vec4 ta=texture(tTex,vec2(uv.x*.5,uv.y),-.7), tb=texture(tTex,vec2(uv.x*.5+.5,uv.y),-.7); N=tnorm(Ng,W,uv,tb.xy*2.-1.); float nv=sat(dot(N,V)), ao=tb.b, g=ta.a; vec3 alb=pow(ta.rgb,vec3(2.2));
+  vec4 ta=texture(tTex,vec2(uv.x*.5,uv.y),gLod), tb=texture(tTex,vec2(uv.x*.5+.5,uv.y),gLod); N=tnorm(Ng,W,uv,tb.xy*2.-1.); float nv=sat(dot(N,V)), ao=tb.b, g=ta.a; vec3 alb=pow(ta.rgb,vec3(2.2));
   float fl=1.-smoothstep(.07,.115,tb.a), pa=smoothstep(.115,.14,tb.a)*(1.-smoothstep(.21,.27,tb.a)), gs=sat((tb.a-.3)/.7), me=smoothstep(.68,.76,gs);
   gFire=fl; gPaper=pa; gEye=g*(1.-fl)*(1.-pa); gAl=dot(alb,vec3(.32,.55,.13)); float pulse=(.86+.14*sin(uT*3.1+W.x*.7+W.z*.9))*(1.+flare), fk=.86+.14*sin(uT*7.3+ph+W.x*3.1)*sin(uT*4.1+W.z*2.7);
   vec3 c=shade(alb,vec3(.667,1.,.5),N,W,V,ao,g*(1.-fl)*(1.-pa),E,pulse,1.-gs*.9,E*(foe>.5?.27:.34),foe);

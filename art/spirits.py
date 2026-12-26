@@ -23,7 +23,7 @@ def paw(s, c, w, l, h, mat, bone, sym=True, toes=3, claw=None, k=.02):
 def curlm(base):
     """渦卷：捲心發光，往外收回石頭"""
     def q(P, N, ao, cav, t): o = base(P, N, ao, cav, t); g = ss(.50, .92, t) * (.55 + .45 * ao); o['glow'] = np.maximum(o['glow'], g * .95); o['rgb'] = o['rgb'] * (1 - .6 * g)[:, None]; return o
-    q.reg = 'stone'; return q
+    q.reg = base.reg; return q
 
 @model('lion_s', tris=796, size=256)
 def lion_s():
@@ -258,7 +258,7 @@ def lantern_l():
 def lion_l():
     s = Sculpt(33, .0095); BK = lambda P: ss(.66, .80, P[:, 2]) * ss(-.12, .0, P[:, 1])
     carve = lambda P: M.line(np.stack([P[:, 1], P[:, 1], P[:, 2]], 1), [(-.02, .50), (.10, .42), (.22, .50), (.34, .43)], .012, .006) * (np.abs(P[:, 0]) > .22)
-    s.mats = dict(stone=M.stone(mix(STONE, C['moon'], .10), cr=.95, cf=1.7, cw=.014, moss=.16, seed=3, carve=carve), mane=M.stone(mix(STONE, C['moon'], .20), cr=0, moss=.16, seed=8), tile=M.stone((.085, .125, .175), cr=0, moss=.45, seed=9, reg='tile'), mouth=M.glowm((.25, .9, .8), .95), curl=curlm(M.stone(mix(STONE, C['moon'], .20), cr=0, moss=.12, seed=8)), eye=M.glowm((.9, 1, 1), 1.), ivory=M.flat((.80, .80, .72), .5, bump=.001), gold=M.gold(), cord=M.flat((.075, .10, .30), .2, var=.4, f=60, bump=.004, reg='rope'), dark=M.flat((.03, .04, .05), .5), core=M.fire(0, 0, 1., .7, seed=3, axis=lambda P, t: 0 * t))
+    s.mats = dict(stone=M.stone(mix(STONE, C['moon'], .10), cr=.95, cf=1.7, cw=.014, moss=.16, seed=3, carve=carve), mane=M.stone(mix(STONE, C['moon'], .20), cr=0, moss=.16, seed=8, reg='fur'), tile=M.stone((.085, .125, .175), cr=0, moss=.45, seed=9, reg='tile'), mouth=M.glowm((.25, .9, .8), .95), curl=curlm(M.stone(mix(STONE, C['moon'], .20), cr=0, moss=.12, seed=8, reg='fur')), eye=M.glowm((.9, 1, 1), 1.), ivory=M.flat((.80, .80, .72), .5, bump=.001), gold=M.gold(), cord=M.flat((.075, .10, .30), .2, var=.4, f=60, bump=.004, reg='rope'), dark=M.flat((.03, .04, .05), .5), core=M.fire(0, 0, 1., .7, seed=3, axis=lambda P, t: 0 * t))
     CH = lambda P: {'chest': 1 - ss(.08, .26, P[:, 1]), 'hip': ss(.08, .26, P[:, 1])}; st = dict(mat='stone')
     s.ell((0, -.08, .56), (.330, .340, .320), k=.05, bone='chest', **st); s.ell((0, .20, .53), (.290, .34, .270), k=.12, bone=CH, **st); s.ell((0, .38, .52), (.285, .22, .270), k=.10, bone='hip', **st); s.ell((0, -.30, .50), (.240, .17, .230), k=.08, bone='chest', **st)
     # 頭

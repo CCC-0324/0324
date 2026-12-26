@@ -46,6 +46,7 @@ export function fuse(w, a, b, c, t, fam) {
   let s = -1; for (let m = 0; m < MM; m++) if (!w.mAlive[m]) { s = m; break; } if (s < 0) return false;
   w.mAlive[s] = 1; w.mTier[s] = t + 1; w.mFam[s] = fam; w.mA[s] = a; w.mB[s] = b; w.mC[s] = c; w.mT[s] = 0;
   w.mX[s] = (w.x[a] + w.x[b] + w.x[c]) / 3; w.mZ[s] = (w.z[a] + w.z[b] + w.z[c]) / 3;
+  if (t === 3) { const dx = w.mX[s] - w.sx, dz = w.mZ[s] - w.sz, d = Math.hypot(dx, dz) || 1, m = 3.4 + 2.2 * Math.max(0, dz / d); if (d < m) { w.mX[s] = w.sx + dx / d * m; w.mZ[s] = w.sz + dz / d * m; } } // 4 階體型大，登場離召喚師遠一點才不會蓋住主角
   for (const i of [a, b, c]) { w.state[i] = S.MERGE; w.stT[i] = 0; w.y[i] = 0; }
   w.emit(T.MERGE, w.mX[s], w.mZ[s], t + 1, fam, s, 0); w.merges++;
   return true;

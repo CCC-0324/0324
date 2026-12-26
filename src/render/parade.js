@@ -45,14 +45,14 @@ export class Parade {
   leave() { if (!this.on) return; this.on = null; this.sky.u.uDawn.value = 0; if (this.dawn0) { G.uAmbT.value.copy(this.dawn0[0]); G.uFogCol.value.copy(this.dawn0[1]); } this.R.stage.gu.uMoonP.value.w = 0; }
   px(z) { return Math.sin(z * 0.16 + 0.5) * 1.15 + Math.sin(z * 0.37) * 0.25; }
   place(w, dt) {
-    const head = this.z0 + this.d, t = w.time; w.sx = w.spx = this.px(head); w.sz = w.spz = head; w.syaw = w.spyaw = Math.atan(this.px(head + 0.5) - this.px(head - 0.5)); w.svx = 0; w.svz = 0.9;
+    const head = this.z0 + this.d, t = w.time; w.sx = w.spx = this.px(head); w.sz = w.spz = head; w.syaw = w.spyaw = Math.atan(this.px(head + 0.5) - this.px(head - 0.5)) + 0.50; /* 臉朝鏡頭，燈才不會擋住斗笠 */ w.svx = 0; w.svz = 0.9;
     for (let i = 0; i < MA; i++) { if (!w.alive[i]) continue; const o = i * 4, s = this.slot, sd = s[o + 3], z = head - s[o + 1] + Math.sin(t * 0.8 + sd * 20) * 0.10, fly = s[o + 2], x = this.px(z) + s[o] + Math.sin(t * 0.55 + sd * 30) * 0.12; w.px[i] = w.x[i]; w.pz[i] = w.z[i]; w.x[i] = w.px[i] = x; w.z[i] = w.pz[i] = z; w.yaw[i] = w.pyaw[i] = Math.atan(this.px(z + 0.5) - this.px(z - 0.5)) + Math.sin(t * 0.9 + sd * 17) * 0.22; const hop = w.tier[i] < 2 && w.kind[i] === F.LANTERN ? Math.abs(Math.sin(t * 5 + sd * 9)) * 0.10 : 0; w.y[i] = w.py[i] = fly ? fly + Math.sin(t * 1.4 + sd * 12) * 0.22 : hop; }
   }
   // 鏡頭與隊伍每幀推進。mode：title / win
   update(w, dt, mode) {
     if (this.on !== mode) this.enter(w, mode); const R = this.R, port = R.cw < R.ch, v = 0.62; this.t += dt; w.time += dt; this.d += dt * v; const end = mode === 'title' ? 27 : 24; if (this.d > end) { R.dir.dimT = 0; if (R.dir.dim < 0.04) { this.d = 0; this.place(w, dt); R.rx = w.sx; R.rz = w.sz; R.cam.snap(w.sx, w.sz, 10); R.hero.fresh = true; R.field.first = true; R.dir.dimT = 1; } }
     this.place(w, dt); R.sync(w); const s = Math.sin(this.t * 0.11), c = R.cam; c.fk = 1; const f = c.free;
-    if (port) { f.p.set(1.5 + s * 0.5, 1.75, 7.4); f.l.set(-0.35, 2.55, -4.5); f.fov = 50; this.sky.u.uM.value.set(-0.23 - s * 0.02, 0.235, 0.135, 0); } else { f.p.set(3.1 + s * 0.8, 1.55, 7.0); f.l.set(0.7, 2.05, -5); f.fov = 38; this.sky.u.uM.value.set(-0.20 - s * 0.03, 0.225, 0.15, 0); }
+    if (port) { f.p.set(1.5 + s * 0.5, 1.75, 7.4); f.l.set(0.35, 2.55, -4.5); f.fov = 50; this.sky.u.uM.value.set(-0.23 - s * 0.02, 0.235, 0.135, 0); } else { f.p.set(3.1 + s * 0.8, 1.55, 7.0); f.l.set(0.7, 2.05, -5); f.fov = 38; this.sky.u.uM.value.set(-0.20 - s * 0.03, 0.225, 0.15, 0); }
     if (mode === 'win') { const k = Math.min(1, this.t / 7), e = k * k * (3 - 2 * k); this.sky.u.uDawn.value = e; G.uAmbT.value.copy(this.dawn0[0]).lerp(DAWN_A, e); G.uFogCol.value.copy(this.dawn0[1]).lerp(DAWN_F, e); }
     if (Math.random() < dt * 9) { const z = R.rz - Math.random() * 16, a = Math.random() * 6.28, r = 1.5 + Math.random() * 2.5; R.part.put(this.px(z) + Math.cos(a) * r, 0.2, z, 0.15, 0.35 + Math.random() * 0.4, 0.1, 3 + Math.random() * 2, 0.07, 0.03, P.STAR, TIERC[Math.floor(Math.random() * 3)], 1.0, 1, -0.03, 0.2, 0, 2); }
     R.frame(w, dt, 1, 0, v, 0);

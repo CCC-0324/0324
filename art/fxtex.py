@@ -39,31 +39,47 @@ def crack(d, s):
         t = k / 9 * T + R.uniform(-.2, .2); p = C(s, t, .06); w = .020
         for j in range(1, 7): t += R.uniform(-.28, .28); q = C(s, t, .06 + j * .15 * R.uniform(.85, 1.1)); L(d, s, p, q, w * (1 - j / 8)); (j in (2, 4)) and L(d, s, q, C(s, t + R.uniform(-.5, .5), .2 + j * .16), w * .4); p = q
 ck = draw(crack, N); D[1] = (cl(ck + .5 * draw(crack, N, blur=5) * 1.6), ck)
-# 2 術士符陣：雙環、七角星、環帶咒字（自創筆畫）
-def glyph(d, s, t, R, h, seed):
-    g = np.random.default_rng(seed); c = np.array(C(s, t, R)); e = np.array([math.cos(t), math.sin(t)]); f = np.array([-e[1], e[0]]); H = s * h; pt = lambda i, j: tuple(c + e * (j - .5) * H + f * (i - .5) * H * .8)
-    d.line((*pt(.5, .0), *pt(.5, 1)), fill=255, width=max(1, int(s * .006)))
-    for _ in range(3): j = g.uniform(.1, .9); d.line((*pt(g.uniform(0, .4), j), *pt(g.uniform(.6, 1), j + g.uniform(-.12, .12))), fill=255, width=max(1, int(s * .006)))
-    if g.random() < .5: q = pt(.5, g.uniform(.2, .8)); k = H * .18; d.ellipse((q[0] - k, q[1] - k, q[0] + k, q[1] + k), outline=255, width=max(1, int(s * .005)))
-def rune(n, st, seed, inner):
-    def f(d, s):
-        arc(d, s, .97, .012); arc(d, s, .92, .005); arc(d, s, .70, .008)
-        for k in range(n): glyph(d, s, k / n * T, .81, .072, seed + k)
-        for k in range(st): L(d, s, C(s, k / st * T - T / 4, .69), C(s, (k + inner) / st * T - T / 4, .69), .007)
-        arc(d, s, .30, .008); arc(d, s, .12, .012)
-        for k in range(st): t = (k + .5) / st * T - T / 4; q = C(s, t, .52); d.ellipse((q[0] - s * .012, q[1] - s * .012, q[0] + s * .012, q[1] + s * .012), fill=255)
-    return f
-v = draw(rune(18, 7, 200, 3), N); D[2] = (v, cl(sm(1, .95, r) * (.35 + .65 * sm(.2, 1, r)))); v = draw(rune(24, 8, 300, 3), N)
+# 毛筆：線條沿圓周拖出飛白，邊緣咬得不齊
+_g = fbm(N, 26, seed=160); _g2 = fbm(N, 9, seed=161)
+def brushed(v, dry=.55, k=1.0): p = _g[((r * N * 1.9).astype(int)) % N, ((a / T + .5) * N * .8).astype(int) % N] * .65 + _g2 * .35; lo, hi = p.min(), p.max(); p = (p - lo) / (hi - lo); return cl(sm(.18, .62, v * k - dry * sm(.46, .74, p) * .8) * (.72 + .5 * p))
+def enso(d, s, R, w0, w1, t0, span=.93):   # 一筆圓：起筆重、收筆輕，留一個缺口
+    for j in range(520): t = j / 519; q = C(s, t0 + t * span * T, R + .012 * math.sin(t * 9 + t0)); w = s * .5 * (w0 + (w1 - w0) * t) * min(1, t * 26 + .35) * min(1, (1 - t) * 14 + .15); d.ellipse((q[0] - w, q[1] - w, q[0] + w, q[1] + w), fill=255)
+def stroke(d, s, p, q, w0, w1):   # 直的一筆：頭重尾輕
+    p, q = np.array(p), np.array(q)
+    for j in range(60): t = j / 59; c = p + (q - p) * t; w = s * .5 * (w0 + (w1 - w0) * t) * min(1, .55 + t * 5) * min(1, .4 + (1 - t) * 6); d.ellipse((c[0] - w, c[1] - w, c[0] + w, c[1] + w), fill=255)
+def tangent(s, t, R, h): c = np.array(C(s, t, R)); f = np.array([-math.sin(t), math.cos(t)]) * s * .5 * h; return c - f, c + f
+TRI = (0b111, 0b110, 0b101, 0b100, 0b011, 0b010, 0b001, 0b000)
+# 2 術士的卦陣：一筆圓相，裡面一圈八卦爻，中間一朵火
+def gua(d, s):
+    enso(d, s, .90, .050, .020, .6); enso(d, s, .47, .020, .010, 3.4)
+    for k in range(8):
+        t = k / 8 * T + .2
+        for j in range(3):
+            A_, B_ = tangent(s, t, .60 + .072 * j, .155)
+            if TRI[k] >> j & 1: stroke(d, s, A_, B_, .022, .017)
+            else: stroke(d, s, A_, A_ + (B_ - A_) * .40, .022, .017); stroke(d, s, A_ + (B_ - A_) * .60, B_, .021, .015)
+    for k in range(2):   # 中間兩尾相追的墨（太極）
+        for j in range(90): u_ = j / 89; t = k * math.pi + .4 + u_ * 2.9; q = C(s, t, .135 + .175 * u_ ** .85); w_ = s * .5 * (.105 * (1 - u_) ** .7 + .005); d.ellipse((q[0] - w_, q[1] - w_, q[0] + w_, q[1] + w_), fill=255)
+v = draw(gua, N); D[2] = (brushed(v, .5), cl(sm(.96, .90, r) * (.30 + .55 * sm(.2, .9, r)) * (.7 + .5 * n1)))
+# 3 Boss 重擊：一筆圓，十二道往外甩的墨
 def slam(d, s):
-    arc(d, s, .97, .022); arc(d, s, .60, .010)
-    for k in range(12): t = k / 12 * T; d.polygon([C(s, t - .10, .90), C(s, t + .10, .90), C(s, t, .66)], fill=255)
-    for k in range(4): t = k / 4 * T + T / 8; L(d, s, C(s, t, .16), C(s, t, .56), .016); arc(d, s, .32, .012, math.degrees(t) - 28, math.degrees(t) + 28)
-D[3] = (draw(slam, N), cl(sm(1, .96, r) * (.4 + .6 * sm(.1, 1, r))))
-sp = (u * 3 + np.log(r + .05) * .55) % 1; D[4] = (cl(sm(.45, .75, r) * sm(1, .9, r) * (.35 + sm(.55, .0, sp) * 1.0) * (.55 + n2)), cl(ring(.90, .045) * (.5 + n1)))
+    enso(d, s, .92, .040, .062, 2.2); enso(d, s, .30, .030, .012, 5.0, .86)
+    for k in range(12): t = k / 12 * T + .06 * math.sin(k * 5.1); stroke(d, s, C(s, t, .42 + .05 * math.sin(k * 3.3)), C(s, t + .05, .84), .012, .060)
+D[3] = (brushed(draw(slam, N), .5), cl(sm(.98, .92, r) * (.35 + .6 * sm(.1, 1, r)) * (.7 + .5 * n1)))
+def swirl(d, s):   # 4 漩渦：三筆往裡捲的墨
+    for k in range(3):
+        for j in range(260): t = j / 259; q = C(s, k / 3 * T + t * 2.5, .90 - .46 * t ** 1.25); w = s * .5 * (.085 * (1 - t) ** .75 + .004) * min(1, t * 9 + .12); d.ellipse((q[0] - w, q[1] - w, q[0] + w, q[1] + w), fill=255)
+v = draw(swirl, N); D[4] = (brushed(v, .75), cl(v * ring(.88, .10)))
 D[5] = (sm(.80, .62, r + (warp(fbm(N, 4, seed=130), .2, 131) - .5) * 1.0 + .06 * np.sin(a * 9)) * sm(1, .9, r), n1)
-D[6] = (cl(ring(.92, .02) + .7 * ring(.76, .015) + .45 * ring(.60, .012) + .28 * ring(.44, .01)) * (.75 + .25 * np.sin(a * 24)), 0 * x)
+D[6] = (brushed(cl(ring(.91, .030) + .85 * ring(.75, .022) + .65 * ring(.60, .018) + .5 * ring(.46, .014)), .62), 0 * x)
 D[7] = (cl(np.exp(-r * r * 4) * sm(1, .8, r) * .8 + ring(.7, .05) * .5), np.exp(-r * r * 12))
-v = draw(rune(12, 5, 400, 2), N); D[8] = (cl(v + draw(rune(12, 5, 400, 2), N, blur=3) * .6), cl(sm(1, .9, r) * .4))
+def bind(d, s):   # 8 退靈師的縛陣：桔梗印（五芒）外圍一圈符紙
+    enso(d, s, .93, .034, .016, 1.0); enso(d, s, .60, .018, .010, 4.0)
+    for k in range(5): stroke(d, s, C(s, k / 5 * T - T / 4, .58), C(s, (k + 2) / 5 * T - T / 4, .58), .026, .014)
+    for k in range(10):
+        t = k / 10 * T + .1; e = np.array([math.cos(t), math.sin(t)]); f = np.array([-e[1], e[0]]); c = lambda i, j: tuple(np.array(C(s, t, .765)) + (e * j + f * i) * s * .5); d.polygon([c(-.055, -.105), c(.05, -.10), c(.055, .10), c(-.05, .105)], outline=255, width=max(1, int(s * .008))); stroke(d, s, c(0, -.07), c(.004, .07), .013, .009)
+        for j in (-.035, .02): stroke(d, s, c(-.03, j), c(.03, j + .01 * (-1) ** k), .011, .007)
+v = draw(bind, N); D[8] = (brushed(v, .42), cl(sm(.98, .9, r) * .4))
 ar = (y * 4 + abs(x) * 1.2) % 1; D[9] = (cl(sm(.86, .94, abs(x)) * sm(1, .97, abs(x)) + sm(.0, .12, ar) * sm(.34, .2, ar) * sm(.9, .7, abs(x)) * .8), sm(1, .9, abs(x)))
 rp = np.hypot(x, y); D[10] = (cl((((rp * 7) % 1) < .22) * .6 + ring(.96, .02)) * sm(.95, .8, abs(np.arctan2(x, -y)) / .92), sm(1, .9, abs(np.arctan2(x, -y)) / .92) * sm(1, .97, rp))
 D[11] = (cl(ring(.90, .018) * (np.sin(a * 40) > -.4) + ring(.82, .01)), 0 * x)
@@ -77,7 +93,7 @@ def tomoe(d, s):
         for j in (-.035, .005, .04): d.line((*c(-.028, j), *c(.028, j + .012 * (-1) ** k)), fill=255, width=max(1, int(s * .006)))
     for k in range(3):    # 三巴紋
         for j in range(60): u_ = j / 59; t = k / 3 * T + u_ * 2.25; q = C(s, t, .255 + .235 * u_ ** .8); w_ = s * .5 * (.165 * (1 - u_) ** .85 + .004); d.ellipse((q[0] - w_, q[1] - w_, q[0] + w_, q[1] + w_), fill=255)
-tm = draw(tomoe, N); D[13] = (cl(sm(.95, .2, r + (n1 - .5) * .8)) * .9, cl(sm(.6, .72, n2) * sm(.8, .2, r)))
+tm = brushed(draw(tomoe, N), .38); D[13] = (cl(sm(.95, .2, r + (n1 - .5) * .8)) * .9, cl(sm(.6, .72, n2) * sm(.8, .2, r)))
 c = [np.exp(-((np.hypot(x + .55, y) - (.75 + k * .17)) / (.030 * sm(1, .2, abs(y)) + .002)) ** 2) * sm(.85, .3, abs(y)) for k in range(3)]; D[14] = (cl(sum(c)), 0 * x); D[15] = (tm, cl(draw(tomoe, N, blur=4) * 1.4))
 A = np.zeros((1024, 1024, 3))
 for k, (p, q) in D.items(): X, Y = (k % 4) * N, (k // 4) * N; A[Y:Y + N, X:X + N] = np.dstack([cl(p), cl(q), .5 * np.ones((N, N))])

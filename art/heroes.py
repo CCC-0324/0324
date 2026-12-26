@@ -78,7 +78,7 @@ def summoner():
     for z in (1.10, 1.13, 1.80): m.lathe([(.034, z), (.041, z + .010), (.034, z + .02)], 8, center=(gx + .005, gy + .005, 0), close=(False, False), col=GOLD * .7, region='metal', bone='staff')
     m.tube([Vector((gx + .02 + Cc(k / 10 * TAU) * .075, gy + .02, 1.90 + S(k / 10 * TAU) * .075)) for k in range(11)], .009, 4, cap=False, col=GOLD * .8, region='metal', bone='staff'); m.sheet(lambda u, v: Vector((gx + .10 + .035 * (u - .5) + .01 * S(v * 4), gy + .02 + .01 * v, 1.86 - .20 * v)), 1, 3, col=P['paper'] * .8, region='talisman', flut=lambda p, uv: uv[1], bone='staff')
     # 杖頭燈：六角紙燈、木框、瓦頂、火心、流蘇
-    lx, ly, lz = gx - .01, gy - .35, 2.13; m.tube([(lx, ly, lz), (lx + .004, ly, lz - .05), (lx, ly, lz - .10)], .007, 4, col=GOLD * .7, region='metal', bone='lamp')
+    lx, ly, lz = gx + .20, gy - .33, 2.13; m.tube([(lx, ly, lz), (lx + .004, ly, lz - .05), (lx, ly, lz - .10)], .007, 4, col=GOLD * .7, region='metal', bone='lamp')
     t0 = lz - .16; hexr = lambda a: 1 / max(.866, Cc((a % (TAU / 6)) - TAU / 12))
     hx = lambda p, u, v: Vector((p.x * hexr(u * TAU) * .92, p.y * hexr(u * TAU) * .92, p.z))
     m.lathe([(.016, .075), (.045, .055), (.105, .02), (.150, -.012), (.146, -.026), (.085, -.018)], 12, center=(lx, ly, t0), fn=lambda p, u, v: Vector((p.x, p.y, p.z + (.030 * (abs((u * 6) % 1 - .5) * 2) ** 3 if .3 < v < .9 else 0))), col=WOODD * 1.2, region='tile', bone='lamp', sharp=30)
@@ -95,7 +95,7 @@ def summoner():
     for c in range(CC):
         a = lerp(CA0, CA1, c / (CC - 1))
         for r in range(CR): B[f'c{c}{r}'] = (tuple(cloak_pt(a, r / CR)), 'chest' if r == 0 else f'c{c}{r-1}')
-    for r in range(3): B[f's{r}'] = ((0, .15 + .08 * r, 1.28 - .28 * r), 'chest' if r == 0 else f's{r-1}')
+    for r in range(3): B[f's{r}'] = ((0, .27 + .15 * r, 1.28 - .28 * r), 'chest' if r == 0 else f's{r-1}')
     from export import Rig
     rig = Rig(B)
     def base(): return dict(chest=dict(r=(6, 0, 0)), head=dict(r=(-4, 0, 0)), staff=dict(r=(0, 0, 0)))

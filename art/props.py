@@ -55,15 +55,16 @@ def yukimi():   # 雪見燈籠：三足、矮身、大笠
     for k in range(4): a = k / 4 * TAU + .5; m.tube([(Cc(a) * .26, S(a) * .26, .62), (Cc(a) * .50, S(a) * .50, .50), (Cc(a) * .58, S(a) * .58, .26), (Cc(a) * .50, S(a) * .50, .0)], [.12, .11, .08, .11], 5, col=mossy(STONE, .6), region='stone', sharp=30)
     hexl(m, [(.30, .54), (.46, .60), (.46, .68), (.34, .71)], k=.4); firebox(m, L, .36, .71, 1.12); cap(m, L, .80, 1.12, .32, None, 1.0); return m
 def shide(m, at, d, L=.9, w=.20):   # 紙垂：之字折的白紙，隨風擺
-    at = Vector(at); d = Vector(d).normalized(); n = 4
-    for k in range(n): z0 = -L * k / n; z1 = -L * (k + 1) / n - .03; o = d * (w * .55 * (k % 2) + .05 * k); m.add([at + o + Vector((0, 0, z0)), at + o + d * w + Vector((0, 0, z0 - .05)), at + o + d * w + Vector((0, 0, z1 - .05)), at + o + Vector((0, 0, z1))], [(0, 1, 2, 3)], [(0, 0), (1, 0), (1, 1), (0, 1)], col=PAPER * 1.25, flut=lambda p, uv, k=k: min(1, (k + uv[1]) / n * .85), region='paper')
+    at = Vector(at); d = Vector(d).normalized(); f = Vector((0, 0, 1)).cross(d).normalized(); n = 4; h = L / (n - .4)   # 兩條紙從中間往外一階一階摺出去，摺面一深一淺
+    for s in (-1, 1):
+        for k in range(n): o = d * s * (w * .10 + w * .52 * k) + f * (.035 * (k % 2) + .02 * s); zt = -h * .74 * k; sl = .13 * w; q = d * s * w * .72; m.add([at + o + Vector((0, 0, zt)), at + o + q + Vector((0, 0, zt - sl)), at + o + q * 1.04 + f * .03 + Vector((0, 0, zt - h - sl)), at + o + f * .03 + Vector((0, 0, zt - h))], [(0, 1, 2, 3)], [(0, 0), (1, 0), (1, 1), (0, 1)], col=PAPER * (2.3 if k % 2 == 0 else 1.55), flut=lambda p, uv, k=k: min(1, (k + uv[1]) / n * .85), region='paper')
 def rope(m, pts, r, tassels=(), sh=()):   # 注連繩：中段粗、兩股絞
     pts = [Vector(p) for p in pts]; n = len(pts) - 1; at = lambda t: pts[min(n - 1, int(t * n))].lerp(pts[min(n - 1, int(t * n)) + 1], t * n - min(n - 1, int(t * n)))
     for ph in (0, math.pi):
         c = []; N = 26
         for k in range(N + 1): t = k / N; q = at(t); d = (at(min(1, t + .02)) - at(max(0, t - .02))).normalized(); sd = d.cross(Vector((0, 0, 1))).normalized(); up = sd.cross(d); a = t * TAU * 5.5 + ph; rr = r * (.55 + .75 * S(math.pi * t)); c.append(q + (sd * Cc(a) + up * S(a)) * rr * .55)
-        m.tube(c, lambda t: r * (.50 + .55 * S(math.pi * t)), 5, col=lambda p, uv: mix(P['paper'], P['gold'], .25) * (.34 + .16 * noise.noise(p * 5)), region='rope', rep=(1, 6), sharp=60)
-    for t in tassels: q = at(t); m.lathe([(.05, 0), (.10, -.10), (.17, -.52), (.03, -.50)], 7, center=q, col=mix(P['paper'], P['gold'], .25) * .42, region='rope', flut=lambda p, uv: uv[1] * .5, close=(False, False))
+        m.tube(c, lambda t: r * (.50 + .55 * S(math.pi * t)), 5, col=lambda p, uv: mix(P['paper'], P['gold'], .35) * (.56 + .26 * noise.noise(p * 5)), region='rope', rep=(1, 6), sharp=60)
+    for t in tassels: q = at(t); m.lathe([(.05, 0), (.10, -.10), (.17, -.52), (.03, -.50)], 7, center=q, col=mix(P['paper'], P['gold'], .35) * .66, region='rope', flut=lambda p, uv: uv[1] * .5, close=(False, False))
     for t in sh: q = at(t); shide(m, q + Vector((0, 0, -r)), at(min(1, t + .05)) - at(max(0, t - .05)))
 def gate():   # 倒塌的牌樓：左柱立、右柱斷、橫樑斜搭，掛著粗注連繩與紙垂
     m = Mesh(310); LAC = mix(P['slate'], P['paper'], .16) * 1.15
@@ -72,7 +73,10 @@ def gate():   # 倒塌的牌樓：左柱立、右柱斷、橫樑斜搭，掛著�
         for sy in (-1, 1): st(m, (.34, .30, 1.7), (x, sy * .74, 1.15), (sy * 13, 0, 0), STONEL, k=.5); m.cloud((x, sy * .98, .75), .30, 1.2, .08, lambda q, sy=sy: Vector((0, q.x * sy, q.y)), seg=9, sides=4, col=mossy(STONEL, .3), region='stone')
     for k in range(7): a = k / 7 * TAU; m.tube([(4.7 + Cc(a) * .30, S(a) * .30, 2.9), (4.72 + Cc(a) * .33, S(a) * .33, 3.25 + .35 * S(k * 3))], [.15, .01], 4, col=TIMBER * 1.5, region='wood')
     beam(m, (-6.3, 0, 4.95), (-.9, .02, 4.78), .30, LAC, 8, bands=(.06, .26), bc=mix(BRONZE, P['gold'], .35)); beam(m, (-5.7, 0, 3.95), (1.7, -.10, 3.25), .25, LAC, 8, bands=(.10,)); beam(m, (-1.0, .02, 4.78), (3.4, -.45, 1.2), .29, LAC, 8, bands=(.5,)); beam(m, (3.0, -1.9, .28), (7.6, -.8, .32), .30, LAC, 8, bands=(.4,))
-    m.slab((2.0, .16, 1.05), (-1.5, -.16, 4.10), rot(-6, 9, 0), bevel=.3, col=LAC * 1.1, region='wood'); m.slab((1.66, .10, .74), (-1.5, -.24, 4.10), rot(-6, 9, 0), bevel=.2, lo=True, col=mix(P['gold'], P['ink'], .55), region='crack')
+    m.slab((2.0, .16, 1.05), (-1.5, -.16, 4.10), rot(-6, 9, 0), bevel=.3, col=LAC * 1.1, region='wood'); m.slab((1.66, .10, .74), (-1.5, -.24, 4.10), rot(-6, 9, 0), bevel=.2, lo=True, col=mix(P['ink'], P['lamp'], .10) * 1.2, region='wood')
+    G2 = (((( .50, 1.0), (.55, .89)), ((.06, .83), (.94, .86)), ((.36, .80), (.22, .55), (.05, .38)), ((.23, .56), (.22, .02)), ((.60, .80), (.49, .60), (.34, .44)), ((.54, .66), (.85, .67), (.74, .40), (.36, .02)), ((.52, .50), (.62, .41)), ((.50, .38), (.70, .18), (.98, .01))), (((.34, .98), (.08, .74)), ((.37, .72), (.05, .42)), ((.24, .56), (.24, .0)), ((.50, .87), (.93, .88)), ((.43, .61), (.98, .62)), ((.75, .61), (.74, .05), (.61, .11))))   # 匾額上的「夜行」兩字，金漆
+    for q, ch in enumerate(G2):
+        for sk in ch: m.tube([Vector((-1.5, -.24, 4.10)) + rot(-6, 9, 0) @ Vector((-.74 + .78 * q + .66 * x, -.075, -.31 + .62 * y)) for x, y in sk], lambda t: .040 - .016 * t, 4, .45, up=(0, 1, 0), col=mix(P['gold'], P['paper'], .15) * .95, region='metal', sharp=80)
     for k in range(8): x = -5.9 + k * .64; st(m, (.36, .74, .18), (x, 0, 5.32), (0, 0, 0), LAC * 1.2, 'wood', lo=True, k=.1); st(m, (.22, 1.1, .15), (x, 0, 5.48), (0, 0, 0), LAC * 1.1, 'wood', lo=True, k=.1)
     roof(m, 6.6, 2.9, 1.05, (-4.0, 0, 5.55), rot(0, 2.5, 0), 14, 8, .75, .12, cut=lambda u, v: u > .78 and S(v * 9) > -.3); roof(m, 3.0, 2.2, .7, (6.4, 1.9, .65), rot(24, -20, 35), 7, 6, .5, cut=lambda u, v: u < .3 and v > .6)
     R = random.Random(4)

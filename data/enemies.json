@@ -1,19 +1,19 @@
 {
   "growth": 1.45,
-  "dmgGrowth": 1.13,
+  "dmgGrowth": 1.05,
   "types": [
-    { "id": "grunt", "name": "雜兵", "hp": 2, "atk": 0.16, "cd": 1.2, "range": 0.45, "speed": 2.7, "r": 0.34 },
+    { "id": "grunt", "name": "雜兵", "hp": 2, "atk": 0.15, "cd": 1.2, "range": 0.45, "speed": 2.7, "r": 0.34 },
     { "id": "shield", "name": "盾兵", "hp": 8, "atk": 0.35, "cd": 1.5, "range": 0.5, "speed": 1.9, "r": 0.5, "block": 0.75 },
-    { "id": "caster", "name": "術士", "hp": 5, "atk": 1.5, "cd": 4.2, "range": 9, "speed": 2.1, "r": 0.38, "blast": 2.1, "tele": 1.3 },
-    { "id": "assassin", "name": "刺客", "hp": 4, "atk": 0.9, "cd": 1.1, "range": 0.5, "speed": 5.6, "r": 0.34 },
-    { "id": "bomber", "name": "自爆者", "hp": 6, "atk": 1.6, "cd": 1, "range": 0.9, "speed": 3, "r": 0.5, "blast": 2.7, "tele": 0.8 },
+    { "id": "caster", "name": "術士", "hp": 5, "atk": 1, "cd": 4.2, "range": 9, "speed": 2.1, "r": 0.38, "blast": 2.1, "tele": 1.3 },
+    { "id": "assassin", "name": "刺客", "hp": 4, "atk": 0.6, "cd": 1.1, "range": 0.5, "speed": 5.6, "r": 0.34 },
+    { "id": "bomber", "name": "自爆者", "hp": 6, "atk": 1, "cd": 1, "range": 0.9, "speed": 3, "r": 0.5, "blast": 2.7, "tele": 0.8 },
     { "id": "exorcist", "name": "退靈師", "hp": 14, "atk": 0, "cd": 7, "range": 7.5, "speed": 1.8, "r": 0.42, "tele": 1.8, "grab": 4, "charm": 8 }
   ],
   "bosses": [
-    { "id": "colossus", "name": "巨像", "title": "荒寺之骸", "hp": 4200, "atk": 2.5, "speed": 1.5, "r": 2.3, "cd": 3.6 },
-    { "id": "splitter", "name": "分裂體", "title": "千面之根", "hp": 60000, "atk": 2.5, "speed": 2.6, "r": 1.9, "cd": 3.2, "splits": 8, "brood": 9 },
-    { "id": "devourer", "name": "吞魂者", "title": "無底之腹", "hp": 300000, "atk": 2.5, "speed": 1.8, "r": 2.5, "cd": 3.8, "gulp": 16, "belly": 0.14, "digest": 12 }
+    { "id": "colossus", "name": "巨像", "title": "荒寺之骸", "hp": 4200, "atk": 2.4, "speed": 1.5, "r": 2.3, "cd": 3.6 },
+    { "id": "splitter", "name": "分裂體", "title": "千面之根", "hp": 15000, "atk": 2.2, "speed": 2.6, "r": 1.9, "cd": 3.2, "splits": 8, "brood": 9 },
+    { "id": "devourer", "name": "吞魂者", "title": "無底之腹", "hp": 70000, "atk": 2.2, "speed": 1.8, "r": 2.5, "cd": 3.8, "gulp": 16, "belly": 0.14, "digest": 12 }
   ],
-  "summonerDmg": [1, 1.6, 5, 5, 7, 0],
+  "summonerDmg": [1.4, 2.4, 7, 8, 9, 0],
   "bossSummonerDmg": 14
 }

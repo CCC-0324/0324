@@ -1,0 +1,32 @@
+// 後製：HDR 場景 → 半解析度起算的 bloom → 色調映射＋調色＋暗角＋噪點一次畫完
+import * as THREE from 'three';
+import { QUAD, fsMat, G } from './glsl.js';
+export class Post {
+  constructor(r) {
+    this.r = r; this.cam = new THREE.Camera(); this.scene = new THREE.Scene(); this.q = new THREE.Mesh(QUAD, null); this.q.frustumCulled = false; this.scene.add(this.q); this.levels = 5; this.w = this.h = 0; this.type = THREE.HalfFloatType; this.fmt = THREE.RGBAFormat;
+    const gl = r.getContext(); this.hdr = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float'); if (!this.hdr) this.type = THREE.UnsignedByteType;
+    this.maxS = 0; if (this.hdr) { const s = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES); this.maxS = s && s.length ? s[0] : 0; } else this.maxS = 4;
+    const u = () => ({ t: { value: null }, px: { value: new THREE.Vector2() } });
+    this.pre = fsMat({ uniforms: { ...u(), th: { value: 0.92 } }, fragmentShader: `precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D t; uniform vec2 px; uniform float th; vec3 f(vec2 d){ vec3 c=min(texture(t,vUv+d*px).rgb,vec3(14.)); float l=max(max(c.r,c.g),c.b); float k=max(0.,l-th); k=k*k/(k+.55); return c*(k/max(l,1e-4))/(1.+l*.12); } void main(){ o=vec4((f(vec2(-1.,-1.))+f(vec2(1.,-1.))+f(vec2(-1.,1.))+f(vec2(1.,1.)))*.25,1.); }` });
+    this.down = fsMat({ uniforms: u(), fragmentShader: `precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D t; uniform vec2 px; void main(){ vec3 c=texture(t,vUv).rgb*4.; c+=texture(t,vUv+px*vec2(-1.,-1.)).rgb+texture(t,vUv+px*vec2(1.,-1.)).rgb+texture(t,vUv+px*vec2(-1.,1.)).rgb+texture(t,vUv+px).rgb; o=vec4(c/8.,1.); }` });
+    this.up = fsMat({ uniforms: { ...u(), k: { value: 1 } }, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, fragmentShader: `precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D t; uniform vec2 px; uniform float k; void main(){ vec3 c=texture(t,vUv+px*vec2(-1.,0.)).rgb*2.+texture(t,vUv+px*vec2(1.,0.)).rgb*2.+texture(t,vUv+px*vec2(0.,1.)).rgb*2.+texture(t,vUv+px*vec2(0.,-1.)).rgb*2.+texture(t,vUv+px*vec2(-.5,.5)).rgb+texture(t,vUv+px*vec2(.5,.5)).rgb+texture(t,vUv+px*vec2(.5,-.5)).rgb+texture(t,vUv+px*vec2(-.5,-.5)).rgb; o=vec4(c/12.*k,1.); }` });
+    this.fin = fsMat({ uniforms: { t: { value: null }, b: { value: null }, uT: G.uT, uBloom: { value: 0.72 }, uVig: { value: 0.42 }, uExp: { value: 1.0 }, uTint: { value: new THREE.Vector4(0, 0, 0, 0) }, uDes: { value: 0 }, uAsp: { value: 1 }, uRaw: { value: 0 }, uHurt: { value: 0 } }, fragmentShader: `precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D t,b; uniform float uT,uBloom,uVig,uExp,uDes,uAsp,uRaw,uHurt; uniform vec4 uTint;
+      vec3 tm(vec3 x){ return clamp((x*(2.35*x+.06))/(x*(2.20*x+.62)+.13),0.,1.); }
+      void main(){ vec3 c=texture(t,vUv).rgb; if(uRaw>.5){ o=vec4(c,1.); return; } c+=texture(b,vUv).rgb*uBloom; c*=uExp; vec2 q=vUv-.5; q.x*=mix(1.,uAsp,.5); q.y*=mix(1.,1./uAsp,.5); float v=dot(q,q); c*=1.-uVig*smoothstep(.10,.62,v);
+        // 分離色調：暗部偏石青、亮部偏月白
+        float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(c,c*vec3(.82,.96,1.22),(1.-smoothstep(0.,.35,l))*.55); c=mix(c,vec3(l)*vec3(.75,.9,1.15),uDes); c=tm(c); c=mix(c,uTint.rgb,uTint.a); c+=vec3(.35,.02,.05)*uHurt*smoothstep(.12,.55,v);
+        c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c)); float n=fract(sin(dot(gl_FragCoord.xy+fract(uT)*61.,vec2(12.9898,78.233)))*43758.5453); o=vec4(c+(n-.5)*.018,1.); }` });
+  }
+  resize(w, h, samples, levels) {
+    this.w = w; this.h = h; this.levels = levels; this.rt?.dispose(); this.bl?.forEach(t => t.dispose()); const s = Math.min(samples, this.maxS);
+    this.rt = new THREE.WebGLRenderTarget(w, h, { type: this.type, format: this.fmt, samples: s, depthBuffer: true, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); this.bl = []; let a = w, b = h;
+    for (let i = 0; i < levels; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); this.bl.push(new THREE.WebGLRenderTarget(a, b, { type: this.type, format: this.fmt, depthBuffer: false })); } this.fin.uniforms.uAsp.value = w / h;
+  }
+  pass(m, src, dst, pw, ph) { this.q.material = m; m.uniforms.t.value = src; if (m.uniforms.px) m.uniforms.px.value.set(pw, ph); this.r.setRenderTarget(dst); this.r.render(this.scene, this.cam); }
+  render(out = null) {
+    const B = this.bl, r = this.r, ac = r.autoClear; r.autoClear = false; this.pass(this.pre, this.rt.texture, B[0], 0.5 / B[0].width, 0.5 / B[0].height);
+    for (let i = 1; i < B.length; i++) this.pass(this.down, B[i - 1].texture, B[i], 1 / B[i - 1].width, 1 / B[i - 1].height);
+    for (let i = B.length - 1; i > 0; i--) { this.up.uniforms.k.value = 0.86; this.pass(this.up, B[i].texture, B[i - 1], 1 / B[i].width, 1 / B[i].height); }
+    this.fin.uniforms.b.value = B[0].texture; this.pass(this.fin, this.rt.texture, out); r.autoClear = ac;
+  }
+}

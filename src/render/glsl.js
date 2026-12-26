@@ -1,0 +1,32 @@
+// 共用 GLSL。所有材質都讀同一組全域 uniform（G）。
+import * as THREE from 'three';
+export const srgb = h => new THREE.Color(h);
+export const PAL = {
+  night: srgb('#070B14'), slate: srgb('#1B2735'), fog: srgb('#2F4560'), moon: srgb('#C9DAE8'), cyan: srgb('#3FE0D0'), blue: srgb('#3A8DFF'), frost: srgb('#E6FBFF'), gold: srgb('#FFC24A'),
+  ink: srgb('#120A12'), blood: srgb('#C4243A'), poison: srgb('#7A2BD6'), lamp: srgb('#FF9A3D'), paper: srgb('#EFE6D2'),
+};
+const v3 = () => ({ value: new THREE.Vector3() }), v4 = () => ({ value: new THREE.Vector4() });
+export const G = {
+  uT: { value: 0 }, uSim: { value: 0 }, uA: { value: 0 }, tAtlas: { value: null }, tLm: { value: null }, uLm: v4(), tField: { value: null }, uField: v4(), tNoise: { value: null },
+  uMoonDir: { value: new THREE.Vector3(-0.42, 0.72, -0.55).normalize() }, uMoonCol: { value: new THREE.Color(0.62, 0.76, 0.98) }, uAmbT: { value: new THREE.Color(0.10, 0.15, 0.24) }, uAmbB: { value: new THREE.Color(0.020, 0.028, 0.045) },
+  uLamp: v4(), uLampCol: { value: PAL.lamp.clone() }, uCam: v3(), uFocus: v3(), uFogCol: { value: new THREE.Color(0.030, 0.050, 0.085) }, uFogP: { value: new THREE.Vector4(26, 60, 0.0, 1) }, uWind: { value: new THREE.Vector2(0.8, 0.35) }, uDim: { value: 1 }, uB: v4(), uDebug: { value: 0 },
+};
+export const COMMON = /* glsl */`
+precision highp float; precision highp int; precision highp sampler2D;
+uniform float uT, uSim, uA, uDim, uDebug; uniform sampler2D tAtlas, tLm, tField, tNoise; uniform vec4 uLm, uField, uLamp, uFogP, uB; uniform vec3 uMoonDir, uMoonCol, uAmbT, uAmbB, uLampCol, uCam, uFocus, uFogCol; uniform vec2 uWind;
+#define sat(x) clamp(x,0.,1.)
+float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float lum(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }
+// 地面光照圖：疊加後壓縮，避免軍團腳下變成一片白
+vec3 lmRaw(vec2 xz){ return texture(tLm,(xz-uLm.xy)*uLm.zw+.5).rgb; }
+vec3 lmC(vec3 c){ float l=max(max(c.r,c.g),c.b)+1e-4; return c*((1.-exp(-l*.85))/l); }
+vec3 light(vec2 xz){ return lmC(lmRaw(xz)); }
+vec4 field(vec2 xz){ return texture(tField,(xz-uField.xy)*uField.zw+.5); }
+vec4 noi(vec2 p){ return texture(tNoise,p); }
+// 貼地霧與遠霧。d: 與焦點的水平距離
+vec3 fogMix(vec3 c, vec3 w){ float d=length((w.xz-uFocus.xz)*vec2(1.,.82)); float f=smoothstep(uFogP.x,uFogP.y,d); vec3 fc=uFogCol+light(w.xz)*.10; return mix(c,fc,f*uFogP.w); }
+vec3 lampLight(vec3 w, vec3 n){ vec3 L=uLamp.xyz-w; float d=length(L); float a=uLamp.w*sat(1.-d/7.5); a*=a; return uLampCol*a*(sat(dot(n,L/d))*.8+.2); }
+`;
+export const mat = (o) => { const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, ...o, uniforms: Object.assign({}, G, o.uniforms || {}), vertexShader: COMMON + o.vertexShader, fragmentShader: COMMON + o.fragmentShader }); return m; };
+export const QUAD = new THREE.BufferGeometry(); QUAD.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+export const fsMat = o => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, ...o, vertexShader: 'in vec3 position; out vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }' });

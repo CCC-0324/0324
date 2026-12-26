@@ -1,0 +1,55 @@
+// 繪圖總管：一幀的順序、資源、畫質
+import * as THREE from 'three';
+import { G, PAL } from './glsl.js';
+import { b64, loadImage, unpack } from './assets.js';
+import { Units, TIERC } from './units.js';
+import { LightMap } from './lightmap.js';
+import { Post } from './post.js';
+import { Cam } from './camera.js';
+import { Particles, Decals, Warnings, Ribbons, Digits } from './fx.js';
+import { Director } from './director.js';
+import { Stage } from './scene.js';
+import { Quality } from './quality.js';
+import { MZ, PH } from '../sim/const.js';
+
+export class Renderer {
+  constructor(canvas, opt = {}) {
+    this.cv = canvas; this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.keep }); this.gl.outputColorSpace = THREE.LinearSRGBColorSpace; this.gl.toneMapping = THREE.NoToneMapping; this.gl.info.autoReset = false; this.gl.autoClear = false; this.gl.debug.checkShaderErrors = !!opt.debug;
+    this.scene = new THREE.Scene(); this.cam = new Cam(); this.q = new Quality(opt.q ?? 2, opt.lock); this.q.onChange = () => this.resize(); this.rx = 0; this.rz = 0; this.ryaw = Math.PI; this.stats = { calls: 0, tris: 0 }; this.cw = this.ch = 0; this.lampK = 0.4; this.timeScale = 1; this.shift = [0, 0];
+  }
+  async load(onP = () => {}) {
+    const img = async (id, r) => loadImage(id, { repeat: r }); onP(0.1); G.tAtlas.value = await img('a-atlas'); const sp = await img('a-sprites'), dc = await img('a-decals'); G.tNoise.value = await img('a-noise', true); onP(0.3); await tick();
+    this.models = unpack(b64('a-models')); onP(0.6); await tick();
+    this.post = new Post(this.gl); this.lm = new LightMap(this.post.type); this.units = new Units(this.models, this.scene); this.decal = new Decals(dc, this.scene); this.part = new Particles(sp, this.scene); this.ribbon = new Ribbons(this.scene); this.warn = new Warnings(dc, this.scene); this.digits = new Digits(this.scene, 'HY'); this.stage = new Stage(this); this.dir = new Director(this); onP(0.8); await tick();
+    const z = new THREE.DataTexture(new Uint8Array(4), 1, 1); z.needsUpdate = true; G.tField.value = z;
+  }
+  setStage(i) { this.stage.set(i); }
+  onShift(dx, dz) { this.rx += dx; this.rz += dz; this.cam.x += dx; this.cam.z += dz; }
+  resize(cw = this.cw, ch = this.ch) {
+    this.cw = cw; this.ch = ch; const [w, h] = this.q.size(cw, ch, this.dpr || Math.min(3, devicePixelRatio || 1)); this.w = w; this.h = h; this.gl.setPixelRatio(1); this.gl.setSize(w, h, false); this.post.resize(w, h, this.q.L.msaa, this.q.L.bloom); this.part.r.setLimit(this.q.L.parts); this.part.k = this.q.L.parts >= 2000 ? 1 : 0.5;
+  }
+  snap(w) { this.rx = w.sx; this.rz = w.sz; this.ryaw = w.syaw; this.cam.snap(w.sx, w.sz, w.span); }
+  sync(w) { this.units.sync(w); } // 每個邏輯步一次
+  // dt 為畫面時間（已乘時間縮放），a 為內插係數，vx/vz 為搖桿即時速度
+  frame(w, dt, a, vx, vz, acc) {
+    G.uT.value += dt; G.uA.value = a; G.uSim.value = w.time - (1 - a) / 30;
+    // 召喚師：直接跟著搖桿走，再慢慢修正到邏輯位置
+    const tx = w.sx + vx * acc, tz = w.sz + vz * acc; this.rx += vx * dt; this.rz += vz * dt; const kc = 1 - Math.exp(-dt * 22); this.rx += (tx - this.rx) * kc; this.rz += (tz - this.rz) * kc; if (Math.hypot(tx - this.rx, tz - this.rz) > 3) { this.rx = tx; this.rz = tz; }
+    let dy = w.syaw - this.ryaw; while (dy > Math.PI) dy -= 6.2832; while (dy < -Math.PI) dy += 6.2832; this.ryaw += dy * (1 - Math.exp(-dt * 18)); this.vx = vx; this.vz = vz;
+    const D = this.dir; D.run(w); D.update(dt); G.uDim.value = D.dim; this.cam.pull = w.chargeT > 0 ? 0.08 : w.hyT > 0 ? 0.12 : 0; this.cam.update(dt, this.rx, this.rz, vx, vz, w.span, this.cw, this.ch);
+    this.hero?.update(this, w, dt); this.stage.update(dt, w);
+    // 杖頭燈：亮度就是魂量表
+    const need = w.need(), sf = Math.min(1, w.souls / need); this.lampK += (0.30 + 0.70 * sf - this.lampK) * (1 - Math.exp(-dt * 8)); const li = this.lampK * (0.92 + 0.08 * Math.sin(G.uT.value * 9)) + D.lampPulse * 0.9; if (!this.hero) G.uLamp.value.set(this.rx + 0.45, 1.9, this.rz, li); else G.uLamp.value.w = li;
+    const L = this.lm, B = this.cam.box, m = 3; L.begin((B.x0 + B.x1) / 2, (B.z0 + B.z1) / 2, B.x1 - B.x0 + m * 2, B.z1 - B.z0 + m * 2); L.units(w, a, w.hyT > 0.9); L.add(this.rx, this.rz, 5.2, PAL.lamp, 0.75 * li); D.lights(L); this.stage.lights?.(L, w); this.hero?.lights?.(L, w, a);
+    const W = this.warn; W.begin(); for (let i = 0; i < MZ; i++) if (w.zAlive[i]) W.add(w.zX[i], w.zZ[i], w.zYaw[i], w.zR[i], Math.min(1, (w.zT[i] + a / 30) / w.zDur[i]), w.zLen[i], w.zType[i]); this.extraWarn?.(W, w); W.end();
+    const t = G.uT.value; this.part.r.flush(t, 4); this.decal.r.flush(t, 7); this.ribbon.r.flush(t, 3); this.digits.update(TIERC, this.digitSize());
+    if (!this.skip) this.draw();
+  }
+  digitSize() { return this.cam.d * 0.0052; }
+  draw() {
+    const r = this.gl; r.info.reset(); this.stage.pre?.(r); this.lm.render(r); r.setRenderTarget(this.post.rt); r.setClearColor(0x03060c, 1); r.clear(true, true, false); r.render(this.scene, this.cam.c); const f = this.post.fin.uniforms; f.uHurt.value = this.dir.hurt; f.uDes.value = this.des || 0; this.post.render(null); this.stats.calls = r.info.render.calls; this.stats.tris = r.info.render.triangles;
+  }
+  // 開場前把每個 shader 編譯、每種特效畫一次，避免第一次出現時卡頓
+  async warm(w) { const v = []; this.scene.traverse(o => { if (o.isMesh) { v.push([o, o.visible, o.geometry.instanceCount]); o.visible = true; if (o.geometry.isInstancedBufferGeometry) o.geometry.instanceCount = 1; } }); this.cam.place(this.cw, this.ch); await this.gl.compileAsync?.(this.scene, this.cam.c); this.draw(); for (const [o, a, n] of v) { o.visible = a; if (o.geometry.isInstancedBufferGeometry) o.geometry.instanceCount = n; } }
+}
+const tick = () => new Promise(r => setTimeout(r));

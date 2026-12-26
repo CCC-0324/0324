@@ -1,0 +1,9 @@
+// 單張／多張截圖：node tools/shot1.mjs S03:402x874 S03:1180x820 → .tmp/s/*.png
+import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; const require = createRequire(import.meta.url); const { chromium } = require('playwright');
+export const ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+export async function shoot(list, { dir = '.tmp/s', url = 'file://' + path.resolve('dist/index.html'), par = 3, js = null, q = 2 } = {}) {
+  fs.mkdirSync(dir, { recursive: true }); const b = await chromium.launch({ args: ARGS }), out = []; let i = 0;
+  await Promise.all(Array.from({ length: Math.min(par, list.length) }, async () => { while (i < list.length) { const it = list[i++], [id, sz] = it.split(':'), [W, H] = (sz || '402x874').split('x').map(Number); const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: W < 600 ? 2 : 1.6 }); const errs = []; p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.text().slice(0, 900)); }); p.on('pageerror', e => errs.push(String(e.stack).slice(0, 600))); const t = Date.now();
+    try { await p.goto(`${url}?shot=${id}&q=${q}&debug=1`); await p.waitForFunction('window.__ready', null, { timeout: 100000 }); if (js) await p.evaluate(js); const f = `${dir}/${id}_${W}x${H}.png`; await p.screenshot({ path: f }); const s = await p.evaluate(() => ({ ...window.__hy.R.stats, w: window.__hy.R.w, h: window.__hy.R.h })); out.push(f); console.log(`${f} ${JSON.stringify(s)} ${((Date.now() - t) / 1000).toFixed(1)}s`); } catch (e) { console.log(it, 'FAIL', String(e).slice(0, 200)); } if (errs.length) console.log([...new Set(errs)].slice(0, 6).join('\n')); await p.close(); } })); await b.close(); return out;
+}
+if (process.argv[1]?.endsWith('shot1.mjs')) await shoot(process.argv.slice(2));

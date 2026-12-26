@@ -1,0 +1,101 @@
+// 單位批次：每個模型一次 instanced 繪製，動作讀頂點貼圖，前後兩步位置在 GPU 內插。
+import * as THREE from 'three';
+import { mat, PAL } from './glsl.js';
+import { staticAttrs } from './assets.js';
+import { MA, MC, NU, BOSS, S, C, CONV_T, F } from '../sim/const.js';
+
+const STRIDE = 28, SMALL = ['lantern_s', 'fox_s', 'lion_s', 'crow_s', 'bell_s'], LARGE = ['lantern_l', 'fox_l', 'lion_l', 'crow_l', 'bell_l'], FOES = ['grunt', 'shield', 'caster', 'assassin', 'bomber', 'exorcist'];
+export const FOE_SCALE = [1.02, 1.3, 1.12, 1.12, 1.25, 1.18];
+export const SHADE = /* glsl */`
+// 共用上色：底色×圖集、月光、半球光、光照圖染色、邊緣光、自發光
+vec3 shade(vec3 alb, vec3 atl, vec3 N, vec3 W, vec3 V, float ao, float glow, vec3 emC, float pulse, float rough, vec3 rimC, float foe){
+  vec3 A=alb*(.30+1.05*atl.r); float ndl=dot(N,uMoonDir); vec3 lm=light(W.xz+N.xz*.55); float hgt=sat(1.-W.y*.38);
+  vec3 c=A*(uMoonCol*(sat(ndl*.75+.25)*sat(ndl*.75+.25)*1.05)*mix(.45,1.,ao)+mix(uAmbB,uAmbT,N.y*.5+.5)*1.7*ao);
+  c+=A*lm*(1.15*(.55-.45*N.y)*hgt+.18)*mix(.35,1.,ao);                                  // 從地面往上打的光
+  c+=A*lampLight(W,N)*2.2*ao;
+  float fr=1.-sat(dot(N,V)); float f3=fr*fr*fr; vec3 H=normalize(uMoonDir+V); float sp=pow(sat(dot(N,H)),mix(60.,8.,rough))*(1.-rough)*1.5;
+  c+=uMoonCol*(sp*ao+f3*sat(N.y*.5+.55)*sat(dot(N,uMoonDir)*.6+.55)*.62*mix(.4,1.,ao));       // 月光細亮邊
+  c+=rimC*f3*(.55+.45*ao);
+  float crack=atl.g; float e=glow*(.22+1.05*crack)+smoothstep(.72,1.,glow)*.75; vec3 core=mix(emC,vec3(1.,.98,.95),smoothstep(.82,1.,glow)*.55+smoothstep(.75,1.,crack*glow)*.25);
+  c+=core*e*pulse; return c;
+}
+`;
+const VERT = /* glsl */`
+uniform sampler2D tPos,tNor; in vec2 uv; in vec4 aCol,aMisc; in vec4 iA,iB,iC,iD,iE,iF,iG; uniform mat4 viewMatrix,projectionMatrix;
+out vec2 vUv; out vec4 vCol; out vec3 vN,vW; out vec4 vM; out vec4 vX; out vec3 vE;
+void clip(vec4 c,out vec3 p,out vec3 n){ int v=gl_VertexID; float cnt=c.y, dur=abs(c.z), t=(uSim-c.w)/dur; float f; int a,b; if(c.z>0.){ f=fract(t)*cnt; a=int(f); b=(a+1)%int(cnt); } else { f=clamp(t,0.,1.)*(cnt-1.); a=int(f); b=min(a+1,int(cnt)-1); } float k=fract(f); int r=int(c.x);
+  p=mix(texelFetch(tPos,ivec2(v,r+a),0).xyz,texelFetch(tPos,ivec2(v,r+b),0).xyz,k); n=mix(texelFetch(tNor,ivec2(v,r+a),0).xyz,texelFetch(tNor,ivec2(v,r+b),0).xyz,k)*2.-1.; }
+void main(){
+  vec3 p,n; clip(iC,p,n); float bl=sat((uSim-iD.w)/.09); if(bl<1.&&iD.y>0.){ vec3 q,m; clip(vec4(iD.xyz,iD.w-iG.w),q,m); p=mix(q,p,bl); n=mix(m,n,bl); }
+  float seed=iE.w, fl=aMisc.y; float T=uT*2.2+seed*40.;                                          // 尾、符紙、流蘇各自飄動
+  p+=fl*fl*vec3(sin(T*1.7+p.y*7.),.35*sin(T*2.3+p.x*5.),cos(T*1.3+p.y*6.))*.075;
+  vec4 P=mix(iA,iB,uA); float yaw=iA.z+(iB.z-iA.z)*uA; 
+  float top=iF.x, bot=iF.y;                                                                      // 燃燒線：把頂點壓到線上，不用 discard
+  float h=p.y; vX=vec4(0.); if(h>top){ vX.x=1.; p.y=top; p.xz*=.86; } if(h<bot){ vX.x=1.; p.y=bot; p.xz*=.86; } vX.y=min(abs(h-top),abs(h-bot));
+  p*=iE.x; float lean=iF.z; float cy=cos(yaw), sy=sin(yaw); p.z+=p.y*lean; vec3 w=vec3(p.x*cy+p.z*sy,p.y,-p.x*sy+p.z*cy); vN=vec3(n.x*cy+n.z*sy,n.y,-n.x*sy+n.z*cy); w+=vec3(P.x,P.w,P.y);
+  vUv=uv; vCol=aCol; vM=aMisc; vW=w; vE=iG.rgb; vX.z=iE.y; vX.w=iF.w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
+}`;
+const FRAG = SHADE + /* glsl */`
+uniform float uFoe; in vec2 vUv; in vec4 vCol; in vec3 vN,vW; in vec4 vM; in vec4 vX; in vec3 vE; out vec4 o;
+void main(){
+  vec3 at=texture(tAtlas,vUv,-.6).rgb; vec3 V=normalize(uCam-vW), N=normalize(vN); if(!gl_FrontFacing) N=-N;
+  vec3 dx=dFdx(vW),dy=dFdy(vW); float hx=dFdx(at.b),hy=dFdy(at.b); vec3 r1=cross(dy,N),r2=cross(N,dx); float det=dot(dx,r1); vec3 gr=sign(det)*(hx*r1+hy*r2); N=normalize(abs(det)*N-gr*.035);   // 由高度導出的凹凸
+  float reg=floor(vM.z*255./16.+.5); float rough=reg==7.?.25:reg==2.||reg==14.?.55:reg==11.?.35:.8;
+  float pulse=(.86+.14*sin(uT*3.1+vX.w*0.+vW.x*.7+vW.z*.9))*(1.+vX.w);
+  vec3 alb=vCol.rgb; alb=pow(alb,vec3(2.2));
+  vec3 c=shade(alb,at,N,vW,V,vM.x,vCol.a,vE,pulse,rough,vE*(uFoe>.5?.16:.34),uFoe);
+  c=mix(c,vec3(1.,.97,.95)*1.15,vX.z);                                                            // 命中白閃
+  float burn=max(vX.x,smoothstep(.10,.0,vX.y)); c=mix(c,vE*2.6+.35,burn*step(vX.y,2.));
+  c=fogMix(c,vW); o=vec4(c*uDim,1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.);
+}`;
+
+class Batch {
+  constructor(g, cap, foe) {
+    this.g = g; this.cap = cap; this.data = new Float32Array(cap * STRIDE); this.n = 0; const geo = staticAttrs(new THREE.InstancedBufferGeometry(), g); this.ib = new THREE.InstancedInterleavedBuffer(this.data, STRIDE, 1).setUsage(THREE.DynamicDrawUsage);
+    ['iA', 'iB', 'iC', 'iD', 'iE', 'iF', 'iG'].forEach((k, i) => geo.setAttribute(k, new THREE.InterleavedBufferAttribute(this.ib, 4, i * 4))); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3)); geo.instanceCount = 0;
+    this.mesh = new THREE.Mesh(geo, mat({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: { tPos: { value: g.posTex }, tNor: { value: g.norTex }, uFoe: { value: foe ? 1 : 0 } } })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 0; this.geo = geo;
+  }
+  flush() { this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0; if (this.n) { this.ib.clearUpdateRanges(); this.ib.addUpdateRange(0, this.n * STRIDE); this.ib.needsUpdate = true; } }
+}
+export const TIERC = [PAL.cyan, PAL.blue, PAL.frost, PAL.gold];
+export class Units {
+  constructor(models, scene) {
+    this.b = {}; for (const n of SMALL) this.b[n] = new Batch(models[n], 100, false); for (const n of LARGE) this.b[n] = new Batch(models[n], 20, false); for (const n of FOES) this.b[n] = new Batch(models[n], 264, true);
+    this.list = Object.values(this.b); for (const b of this.list) scene.add(b.mesh);
+    this.pc = new Uint8Array(NU); this.pcT = new Float32Array(NU); this.lc = new Uint8Array(NU).fill(255); this.lcT = new Float32Array(NU); this.gen = new Uint16Array(NU); this.hide = 0;
+  }
+  put(b, i, w, seed, sc, r, g, bl, glow, top, bot, lean, flash, clip, clipT, pc, pcT, bT) {
+    if (b.n >= b.cap) return; const d = b.data, o = b.n++ * STRIDE, cs = b.g.clips, c = cs[clip], q = pc < 6 ? cs[pc] : c, loop = c[3], ph = loop ? seed * c[2] : 0;
+    d[o + 8] = c[0]; d[o + 9] = c[1]; d[o + 10] = loop ? c[2] : -c[2]; d[o + 11] = clipT - ph; d[o + 12] = q[0]; d[o + 13] = pc < 6 ? q[1] : 0; d[o + 14] = q[3] ? q[2] : -q[2]; d[o + 15] = bT;
+    d[o + 16] = sc; d[o + 17] = flash; d[o + 18] = 0; d[o + 19] = seed; d[o + 20] = top; d[o + 21] = bot; d[o + 22] = lean; d[o + 23] = glow; d[o + 24] = r; d[o + 25] = g; d[o + 26] = bl; d[o + 27] = pcT; return o;
+  }
+  sync(w) {
+    for (const b of this.list) b.n = 0;
+    const rush = w.chargeT > 0;
+    for (let i = 0; i < BOSS; i++) {
+      if (!w.alive[i]) continue; const st = w.state[i]; if (st === S.GONE || (st === S.HY && this.hide)) continue;
+      // 動作切換時留下前一個動作做 0.09 秒過渡
+      if (this.gen[i] !== w.gen[i]) { this.gen[i] = w.gen[i]; this.pc[i] = 255; this.lc[i] = w.clip[i]; this.lcT[i] = w.clipT[i]; }
+      else if (this.lc[i] !== w.clip[i] || this.lcT[i] !== w.clipT[i]) { this.pc[i] = this.lc[i]; this.pcT[i] = w.time - this.lcT[i]; this.lc[i] = w.clip[i]; this.lcT[i] = w.clipT[i]; }
+      const ally = i < MA, k = w.kind[i], seed = w.spin[i]; let b, sc, col, glow = 0, lean = 0, top = 9, bot = -9, flash = Math.max(0, 1 - (w.time - w.flash[i]) / 0.08);
+      if (ally) {
+        const t = w.tier[i]; b = this.b[(t > 2 ? LARGE : SMALL)[k]]; sc = w.r[i] * 2 * (t === 1 ? 1.06 : 1); col = TIERC[t - 1]; glow = t > 2 ? 0.35 : 0; if (rush) lean = 0.32; if (w.charm[i] > 0) { col = PAL.poison; glow = 0.4; } if (w.lk[i] > 0 && st === S.ROOT) { col = PAL.poison; } flash *= 0.5;
+        if (st === S.RISE) { glow += 1.2 * (1 - w.stT[i] / 0.55); } if (st === S.SAC) { glow += 1.6; flash = 0.35 + 0.3 * Math.sin(w.time * 50); } if (st === S.MERGE) { sc *= 1 - w.stT[i] * 0.9; glow += 1.5; }
+      } else {
+        b = this.b[FOES[k]]; sc = FOE_SCALE[k]; col = PAL.blood; if (k === 5 || k === 2) col = k === 5 ? PAL.poison : PAL.blood;
+        // 攻擊前裂縫變亮，兼作警示
+        glow = st === S.ATK ? Math.max(0, 1 - Math.abs(w.stT[i] - 0.2) / 0.2) * 1.8 : st === S.FUSE ? 1.2 + 2 * (Math.sin(w.stT[i] * w.stT[i] * 60) > 0 ? 1 : 0) : st === S.CAST ? 0.6 + w.stT[i] : 0; if (st === S.FUSE) flash = Math.max(flash, Math.sin(w.stT[i] * w.stT[i] * 60) > 0.3 ? 0.45 : 0);
+      }
+      const o = this.put(b, i, w, seed, sc, col.r, col.g, col.b, glow, top, bot, lean, flash, w.clip[i], w.clipT[i], this.pc[i], this.pcT[i], w.clipT[i]); if (o === undefined) continue; const d = b.data;
+      d[o] = w.px[i]; d[o + 1] = w.pz[i]; d[o + 2] = w.pyaw[i]; d[o + 3] = w.py[i]; d[o + 4] = w.x[i]; d[o + 5] = w.z[i]; d[o + 6] = w.yaw[i]; d[o + 7] = w.y[i];
+    }
+    // 屍體與轉化：敵人外殼由腳往上燒掉，我方由腳往上長出來
+    for (let c = 0; c < MC; c++) {
+      if (!w.cAlive[c]) continue; const k = w.cKind[c], b = this.b[FOES[k]], cv = w.cState[c] ? w.cConv[c] : -1; let bot = -9, sc = FOE_SCALE[k], glow = -0.75, flash = 0, col = PAL.blood; const h = b.g.h;
+      if (cv >= 0) { col = TIERC[0]; const u = Math.max(0, (cv - 0.42) / (CONV_T - 0.42)); glow = cv < 0.15 ? -0.5 : 0.4 + cv; if (u > 0) bot = u * 1.1 - 0.05; } else { const f = w.cT[c]; if (f > 5) sc *= Math.max(0.01, 1 - (f - 5)); }
+      const o = this.put(b, c, w, 0.5, sc, col.r, col.g, col.b, glow, 9, bot, 0, flash, cv >= 0.12 ? C.HIT : C.DIE, cv >= 0.12 ? w.time - cv + 0.12 - 0.0 : w.time - w.cT[c], cv >= 0.12 ? C.DIE : 255, 9, cv >= 0.12 ? w.time - cv + 0.12 : -99); if (o === undefined) continue; const d = b.data;
+      d[o] = d[o + 4] = w.cX[c]; d[o + 1] = d[o + 5] = w.cZ[c]; d[o + 2] = d[o + 6] = w.cYaw[c]; d[o + 3] = d[o + 7] = cv > 0.12 ? Math.min(0.25, (cv - 0.12) * 0.6) : 0;
+    }
+    for (const b of this.list) b.flush();
+  }
+}

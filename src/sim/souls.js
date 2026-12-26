@@ -60,6 +60,7 @@ function tryMerge(w) {
   }
   return false;
 }
+const merging = w => { for (let m = 0; m < MM; m++) if (w.mAlive[m]) return true; return false; };
 const free = (w, i) => (w.state[i] === S.FREE || w.state[i] === S.ATK) && w.charm[i] <= 0;
 export function quotasFull(w) { return tierCount(w, 2) >= Q[1] && tierCount(w, 3) >= Q[2] && tierCount(w, 4) >= Q[3]; }
 function pickFamily(w) {
@@ -97,7 +98,8 @@ export function stepSouls(w) {
       if (best < 0) break;
       w.souls -= w.need(); w.cState[best] = 1; w.cConv[best] = 0; w.cFam[best] = pickFamily(w); w.pending++;
       w.emit(T.BEAM, w.cX[best], w.cZ[best], w.cFam[best], best, 0, 0);
-    } else if (tryMerge(w)) w.souls -= w.need();
+    } else if (merging(w)) break; // 等合成落地，空出位置再補兵
+    else if (tryMerge(w)) break;
     else {
       if (!w.quotaT && w.time > 60 && quotasFull(w)) w.quotaT = w.time;
       if (quotasFull(w)) { w.gauge = Math.min(units.gauge, w.gauge + w.souls); w.souls = 0; }

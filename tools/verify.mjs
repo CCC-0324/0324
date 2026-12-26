@@ -9,6 +9,7 @@ const inR = (v, a, b) => v >= a && v <= b, f1 = v => (+v).toFixed(1), sec = () =
 const run = async (k, fn) => { if (!on(k)) return; try { await fn(); } catch (e) { ok(`${k} 執行完成`, false, String(e.stack || e).slice(0, 400)); } };
 
 // ---- 打包 ----
+if (!on('build')) execFileSync('node', ['tools/build.mjs']); // 只跑部分項目時也要測現在的程式，不能測到舊檔
 await run('build', async () => {
   execFileSync('node', ['tools/build.mjs']); const html = fs.readFileSync('dist/index.html', 'utf8'), mb = fs.statSync('dist/index.html').size / 1048576;
   ok('打包成功，12 MB 以內', mb <= 12, `${mb.toFixed(2)} MB`);
@@ -84,7 +85,7 @@ const touch = () => run('touch', async () => {
   const { World, Bot } = await import(pathToFileURL(path.resolve(await loadSim('.tmp/sim_t.mjs')))), sw = new World(3, { axis: 1 }), sb = new Bot(3); let q = 0; while (q++ < 12000 && !(sw.nA >= 60 && sw.phase < 2 && !sw.choosing && sw.time > 60)) { sb.act(sw); sw.step(); }
   await p.evaluate(s => { const { w, R } = __hy; w.restore(s); w.gauge = 300; w.sacCd = 0; w.chargeCd = 0; w.chargeT = 0; w.shp = w.shpMax; w.upNext = 1e9; R.dir.tail = w.evHead; R.snap(w); R.sync(w); }, sw.snapshot()); await p.waitForTimeout(500);
   for (const [sel, name, test] of [['.b1', '衝鋒', 'chargeT>0||window.__hy.w.chargeCd>0'], ['.b3', '百鬼夜行', 'hyT>0'], ['.b2', '獻祭', 'sacCd>0']]) {
-    if (sel === '.b2') { await p.waitForFunction('window.__hy.w.hyT<=0', null, { timeout: 90000 }); await p.evaluate(() => { __hy.w.sacCd = 0; }); await p.waitForTimeout(400); }
+    if (sel === '.b2') { await p.waitForFunction('window.__hy.w.hyT<=0', null, { timeout: 90000 }).catch(async e => { throw new Error('大招沒有結束：' + await p.evaluate(() => JSON.stringify({ hyT: __hy.w.hyT, time: __hy.w.time, mode: __hy.st.mode, ts: __hy.st.ts, stop: __hy.R.dir.stop, frames: __hy.st.frames, vis: document.visibilityState, phase: __hy.w.phase, choosing: __hy.w.choosing })) + ' ' + p.err.slice(0, 2).join(' | ')); }); await p.evaluate(() => { __hy.w.sacCd = 0; }); await p.waitForTimeout(400); }
     const b = await p.locator(sel).boundingBox(); if (!b) { ok(`按鈕「${name}」`, false, '看不到'); continue; } ok(`按鈕「${name}」至少 64 pt`, b.width >= 64 && b.height >= 64, `${b.width.toFixed(0)}×${b.height.toFixed(0)}`); await T('touchStart', [[b.x + b.width / 2, b.y + b.height / 2, 2]]); await T('touchEnd', []); const r = await p.waitForFunction(`window.__hy.w.${test}`, null, { timeout: 12000 }).then(() => true, () => false); ok(`按下「${name}」有作用`, r);
   }
   ok('觸控沒有錯誤', !p.err.length, p.err.slice(0, 2).join(' | ')); await p.context().close();

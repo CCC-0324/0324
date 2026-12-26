@@ -8,17 +8,18 @@
 - 驗證：`tools/verify.mjs`（可用 `--only budget,same,logic` 分段）；含「逐層關掉特效，畫面真的會變」的檢查
 - 角色：全部單位、召喚師、三個 Boss 改成雕塑烘焙版（`art/sculpt.py`、`art/spirits.py`、`art/titans.py`、`art/mats.py`），動作庫 `art/moves.py`、`art/moves_ally.py`
 - 聲音：29 種合成音色、分層鼓樂、50 ms 合併、16 聲部上限
-- 美術第 1–16 輪（見 `ART_LOG.md`）；第 12 輪版本完整驗證 ALL PASS（83 項）並已更新 artifact
+- 美術第 1–19 輪（見 `ART_LOG.md`）；第 12 輪版本完整驗證 ALL PASS（83 項）並已更新 artifact
 - 各輪對照圖：`docs/shots/rounds/`（`.tmp/hist*.sh` 重建、`art/rounds.py` 拼圖）
 - 工具：shots（標準鏡頭）、scene（不含介面看場景）、strip／seqsheet（連續格）、ab（盲比拼圖）、oldbuild（重建舊版比對）、err（查錯）、turn、portraits、play、audio、sim、verify
 
 ## 進行中
-- 階段 E 第 17 輪：大招與 Boss 倒下的分量（評審在第 16 輪點名的前三件）
+- 階段 E 第 20 輪：生命感（待命小動作、夜鴉傾身已寫好，還沒盲比）
+- 第 19 輪後的完整驗證
 
 ## 下一步
-1. 第 17 輪：光河繞開召喚師、三掃遞進的重擊（墨紙反轉）、Boss 僵住→砸落→化灰、登場時召喚師不能貼底、換場時留一盞燈
-2. 第 18 輪：滿編混戰（敵人改墨黑剪影加血朱重點、重疊的警示圈合併外框）→ 完整 `npm run verify` → 更新 artifact
-3. 之後每輪改分數最低的項目；仍要盲比
+1. 完整 `npm run verify` 全過 → 更新 artifact
+2. 第 20 輪：規格第 10 節細節清單逐項核對，缺的補上，再盲比
+3. 之後每輪改分數最低的項目：墨紙統一 2.5、警示清楚 3；一直盲比到時間用完
 4. 最後寫 `README.md`、`REPORT.md`、`docs/shots/`、`DONE`
 
 ## 決策
@@ -50,6 +51,10 @@
 - 建置可指定輸出路徑（`node tools/build.mjs .tmp/next/index.html`），驗證進行中也能看新版。
 - 換場用墨：`Post` 的 `uInk` 由四周往燈收，介面在墨超過 12% 時淡出。
 - 交戰時場景明度最多降 46%，角色與警示圈不受影響。
+
+- 大招與 Boss 倒下時不補怪，欠的之後補；為了讓名額全滿仍在 600 秒內，每隻召喚物需要的魂 25→26；分裂體血量 32000→33500，讓 Boss 戰落在 30–55 秒。
+- 停格期間遊戲時間幾乎不動，所有「時間往前才觸發」的演出要用 `<=` 判斷，不能把沒變當成重新開始。
+- 驗證的分段模式一律先打包，免得測到舊檔。
 
 ## 已知問題
 - 這個環境沒有 GPU，幀率一律未驗證，只能檢查預算。

@@ -122,11 +122,11 @@ function reslot(w) {
 function march(w) {
   let n = 0, m = 0;
   for (let i = 0; i < MA; i++) if (w.alive[i]) { key[i] = (w.tier[i] > 2 ? 0 : 1e4) + ((w.kind[i] * 2 + 3) % 5) * 1000 + w.tier[i] * 200 + (w.z[i] - w.sz); let k = n++; while (k > 0 && key[order[k - 1]] > key[i]) { order[k] = order[k - 1]; k--; } order[k] = i; if (w.tier[i] > 2) m++; }
-  const s = n - m, rows = Math.ceil(s / 6), gap = 1.12, top = -(rows - 1) * gap * 0.5, big = Math.ceil(m / 2);
+  const s = n - m, rows = Math.ceil(s / 6), gap = 1.2, top = -(rows - 1) * gap * 0.5, big = Math.ceil(m / 2);
   for (let k = 0; k < n; k++) {
     const i = order[k]; w.rank[i] = k;
-    if (k < m) { const r = k >> 1; w.slotx[i] = (k & 1 ? 1 : -1) * 5.3; w.slotz[i] = big > 1 ? top + (rows - 1) * gap * (r + 0.5) / big : 0; }
-    else { const q = k - m, f = q % 6; w.slotx[i] = (f & 1 ? 1 : -1) * (2.0 + (f >> 1) * 1.0); w.slotz[i] = top + ((q / 6) | 0) * gap; }
+    if (k < m) { const r = k >> 1; w.slotx[i] = (k & 1 ? 1 : -1) * 5.9; w.slotz[i] = big > 1 ? top + (rows - 1) * gap * (r + 0.5) / big : 0; }
+    else { const q = k - m, f = q % 6; w.slotx[i] = (f & 1 ? 1 : -1) * (2.5 + (f >> 1) * 1.05); w.slotz[i] = top + ((q / 6) | 0) * gap; }
   }
 }
 

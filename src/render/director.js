@@ -172,7 +172,7 @@ export class Director {
       case T.ROOT: rb.put(c, 1.6, d, (a + c) / 2, 2.4, (b + d) / 2, a, 1.5, b, a, 0.3, b, 1.8, 0.07, 1, PAL.poison, 0.6, 1, 0, 0.3); break;
       case T.CHARM: dc.put(a, b, 0, 1, 7.5, 0.5, D.BIND, PAL.poison, 0.38); this.flash(a, b, 8, PAL.poison, 1, 0.7); break;
       case T.UNCHARM: dc.put(a, b, 0, 0.3, 1.4, 0.4, D.SHOCK, PAL.cyan, 1.2); break;
-      case T.STAGE: if (c || d) { R.onShift(c, d); } R.setStage(w.stage); break;
+      case T.STAGE: if (b || c) { R.onShift(b, c); } R.setStage(w.stage); break;
       case T.DEAD: this.slow = 2.5; this.slowK = 0.25; this.dimT = 0.45; this.flash(a, b, 9, PAL.lamp, 1.4, 1.6); break;
     }
   }

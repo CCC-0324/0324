@@ -25,7 +25,7 @@ def oni(seed=0, c=(.40, .030, .040)):
     def q(P, N, ao, cav, t): n = noise(P, 4, 2, seed); a = np.array([c]) * (.75 + .5 * n)[:, None] * (.35 + .65 * ao)[:, None]; a = a * (1 - .7 * ss(-.05, -.5, cav))[:, None] + np.array([[.30, .09, .07]]) * (ss(.15, .7, cav) * .8)[:, None]; return dict(rgb=a, glow=0., gloss=.55, h=.003 * n)
     q.reg = 'wood'; return q
 def horn(seed=0):
-    def q(P, N, ao, cav, t): n = noise(P, 12, 2, seed); k = ss(.05, .55, t); a = lerp(np.array([[.10, .05, .05]]), np.array([HORN]), k[:, None]) * (.7 + .5 * n)[:, None]; return dict(rgb=a, glow=0., gloss=.5, h=.004 * np.sin(t * 40))
+    def q(P, N, ao, cav, t): n = noise(P, 12, 2, seed); k = ss(.05, .42, t); a = lerp(np.array([[.17, .016, .022]]), np.array([[.026, .015, .021]]), k[:, None]) * (.7 + .5 * n)[:, None]; a = lerp(a, np.array([HORN]) * .8, ss(.90, .97, t)[:, None]); return dict(rgb=a, glow=0., gloss=.22, h=.004 * np.sin(t * 40))
     q.reg = 'plain'; return q
 E_ = dict(k=.006)
 def eye(s, c, r, R=None, bone='head', sym=False): s.ell(c, np.array(r) * 1.5, R=R, op='s', k=.012, mat='dark', sym=sym); s.ell((c[0], c[1] + r[1] * .55, c[2]), r, R=R, k=.003, mat='eye', bone=bone, sym=sym, kc=.003)
@@ -38,7 +38,7 @@ def claws(s, h, d, L, w, bone, n=3, mat='bark', sp=.55):
 
 @model('grunt')
 def grunt():
-    s = Sculpt(51, .0095); s.mats = dict(bark=bk((.040, .028, .034), .40, 2), joint=M.flat((.115, .068, .060), .35, var=.5), core=M.glowm((.8, .1, .05), 1., reg='flame'), dark=M.flat((.012, .008, .012), .3), eye=M.glowm((1, .6, .5), 1.), oni=oni(7), horn=horn(3), fang=M.flat((.62, .58, .50), .4), hair=M.fur((.050, .040, .052), (.010, .007, .012), seed=5, st=(1, .3, 1), gloss=.35))
+    s = Sculpt(51, .0095); s.mats = dict(bark=bk((.040, .028, .034), .40, 2), joint=M.flat((.115, .068, .060), .35, var=.5), core=M.glowm((.8, .1, .05), 1., reg='flame'), dark=M.flat((.012, .008, .012), .3), eye=M.glowm((1, .6, .5), 1.), oni=oni(7), horn=horn(3), fang=M.flat((.62, .58, .50), .4), hair=M.fur((.21, .020, .028), (.030, .007, .011), seed=5, st=(1, .3, 1), gloss=.18))
     b = dict(mat='bark'); s.curve([(0, .02, .54), (.03, .05, .70), (-.02, .03, .88), (0, -.02, 1.06)], [.105, .100, .180, .100], k=.03, bone='torso', **b); s.ell((0, .02, .58), (.130, .110, .090), k=.04, bone='hip', **b)
     s.ell((-.005, -.13, .905), (.080, .080, .085), op='s', k=.02, mat='core')
     # 頭：一張大鬼面占滿正面，額上兩支長短角

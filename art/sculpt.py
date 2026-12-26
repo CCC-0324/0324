@@ -283,7 +283,7 @@ def bake(s, name, tris, size, rig, out_dir='.tmp/parts', ss_=2, pad=3):
         _, W, B, FL, _ = s.field(V[K] - Nn[K] * .004, True); lb = s.bones; Bf = np.zeros((len(K), len(bn)))
         for i, b in enumerate(lb): Bf[:, bn.index(b)] = B[:, i]
         if s.bone_fn: Bf = s.bone_fn(V[K], Bf, bn)
-        Bf = Bf / Bf.max(1, keepdims=True); Bf[Bf < .06] = 0; o = np.argsort(-Bf, 1)[:, :4]; q = np.take_along_axis(Bf, o, 1); J[K] = o; Wt[K] = q / q.sum(1, keepdims=True); names = list(s.mats); rg = np.array([REG[getattr(s.mats[m], 'reg', 'plain')] for m in names]); reg[K] = rg[W.argmax(1)]; fl[K] = FL; A = np.zeros(len(K)); va[K] = 1
+        Bf = Bf / Bf.max(1, keepdims=True); Bf[Bf < .06] = 0; o = np.argsort(-Bf, 1)[:, :4]; q = np.take_along_axis(Bf, o, 1); J[K] = o; Wt[K] = q / q.sum(1, keepdims=True); names = list(s.mats); rg = np.array([REG.get(getattr(s.mats[m], 'reg', 'plain'), 15) for m in names]); reg[K] = rg[W.argmax(1)]; fl[K] = FL; A = np.zeros(len(K)); va[K] = 1
     K = np.flatnonzero(~isS)
     if len(K):
         e = src[K] - ns; es = np.array(ex['src'])[e]; reg[K] = np.array([u[2] for u in ex['uv']])[e]; fl[K] = np.array(s.x.flut)[es]

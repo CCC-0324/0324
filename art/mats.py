@@ -75,12 +75,12 @@ def feather(c=(.035, .045, .075), hi=(.10, .20, .30), tip=None, seed=0, glow=0.,
     @m('feather')
     def q(P, N, ao, cav, t): n = noise(P, 4, 2, seed); b = noise(P, 22, 2, seed + 3, (1, .3, 1)); a = mixc(c[None], hi[None], cl(.15 + .7 * (b - .35) + .5 * ss(0, .7, cav))) * (.55 + .45 * ao)[:, None]; k = tip(P, t) if tip else np.zeros(len(P)); return dict(rgb=a, glow=glow * k, gloss=gloss, h=.005 * (b - .5) + .002 * n)
     return q
-def bark(c=(.075, .055, .055), hot=.8, seed=0, st=(5, 5, 1.2), veins=None, pale=(.30, .235, .20), hf=2.1):
+def bark(c=(.075, .055, .055), hot=.8, seed=0, st=(5, 5, 1.2), veins=None, pale=(.20, .155, .15), hf=2.1):
     """怨墨枯木：深縱溝、溝底燒紅、節疤、凸處泛灰"""
     c = col(c)
     @m('bark')
     def q(P, N, ao, cav, t):
-        Q = warp(P, .10, 3.2, seed); g = noise(Q, 4.6, 3, seed, st); r = 1 - np.abs(g - .5) * 2; gr = ss(.80, .95, r); f = noise(P, 34, 2, seed + 5, (1, 1, .4)); n = noise(P, 3, 2, seed + 9); a = c[None] * (.8 + .7 * (f - .5) + .5 * (n - .5))[:, None] * (.5 + .5 * ao)[:, None]; a = mixc(a, col(pale)[None], cl(ss(.1, .8, cav) * .55 + .16 * ss(.55, .8, f) * (1 - gr))); a = a * (1 - .8 * gr)[:, None]; h = -.016 * gr + .006 * (f - .5); q = gr * ss(.50, .68, noise(P, hf, 2, seed + 13)) * hot
+        Q = warp(P, .10, 3.2, seed); g = noise(Q, 4.6, 3, seed, st); r = 1 - np.abs(g - .5) * 2; gr = ss(.84, .97, r); f = noise(P, 34, 2, seed + 5, (1, 1, .4)); n = noise(P, 3, 2, seed + 9); a = c[None] * (.8 + .7 * (f - .5) + .5 * (n - .5))[:, None] * (.5 + .5 * ao)[:, None]; a = mixc(a, col(pale)[None], cl(ss(.1, .8, cav) * .55 + .16 * ss(.55, .8, f) * (1 - gr))); a = a * (1 - .8 * gr)[:, None]; h = -.016 * gr + .006 * (f - .5); q = gr * gr * ss(.56, .72, noise(P, hf, 2, seed + 13)) * hot
         if veins is not None: q = np.maximum(q, veins(P) * hot)
         return dict(rgb=a, glow=cl(q), gloss=.22, h=h)
     return q

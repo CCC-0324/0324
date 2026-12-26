@@ -126,3 +126,8 @@ def _w(f):
     def g(): from export import Rig; m, r, c = f(); return m, Rig(r), c
     return g
 ALL = dict(grunt=_w(grunt), shield=_w(shield), caster=_w(caster), assassin=_w(assassin), bomber=_w(bomber), exorcist=_w(exorcist))
+import foes
+def _s(o, f):
+    def g(): r = o(); return f(), r[1], r[2], f.opt
+    return g
+for _n, _f in foes.FC.items(): ALL[_n] = _s(ALL[_n], _f)

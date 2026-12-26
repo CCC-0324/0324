@@ -9,11 +9,11 @@ const v3 = () => ({ value: new THREE.Vector3() }), v4 = () => ({ value: new THRE
 export const G = {
   uT: { value: 0 }, uSim: { value: 0 }, uA: { value: 0 }, tAtlas: { value: null }, tLm: { value: null }, uLm: v4(), tField: { value: null }, uField: v4(), tNoise: { value: null },
   uMoonDir: { value: new THREE.Vector3(-0.42, 0.72, -0.55).normalize() }, uMoonCol: { value: new THREE.Color(0.62, 0.76, 0.98) }, uAmbT: { value: new THREE.Color(0.10, 0.15, 0.24) }, uAmbB: { value: new THREE.Color(0.020, 0.028, 0.045) },
-  uLamp: v4(), uLampCol: { value: new THREE.Color(1, 0.36, 0.06) }, uCam: v3(), uFocus: v3(), uHp: { value: new THREE.Vector2() }, uFogCol: { value: new THREE.Color(0.030, 0.050, 0.085) }, uFogP: { value: new THREE.Vector4(26, 60, 0.0, 1) }, uWind: { value: new THREE.Vector2(0.8, 0.35) }, uDim: { value: 1 }, uB: v4(), uEdge: { value: new THREE.Vector4(18.5, 36, 0, 0) }, uDebug: { value: 0 }, uEnv: { value: 1 }, uHc: { value: 0 }, uFlip: { value: 0 }, uInkW: v4(), uQk: v4(), uSl: v4(), uBz: v4(), tShd: { value: null }, uMapS: { value: new THREE.Vector4(1 / 40, 1 / 80, 0, 0) },
+  uLamp: v4(), uLampCol: { value: new THREE.Color(1, 0.36, 0.06) }, uCam: v3(), uFocus: v3(), uHp: { value: new THREE.Vector2() }, uFogCol: { value: new THREE.Color(0.030, 0.050, 0.085) }, uFogP: { value: new THREE.Vector4(26, 60, 0.0, 1) }, uWind: { value: new THREE.Vector2(0.8, 0.35) }, uDim: { value: 1 }, uB: v4(), uEdge: { value: new THREE.Vector4(18.5, 36, 0, 0) }, uDebug: { value: 0 }, uEnv: { value: 1 }, uAr: { value: new THREE.Vector4(0, 0, 6, 0) }, uHc: { value: 0 }, uFlip: { value: 0 }, uInkW: v4(), uQk: v4(), uSl: v4(), uBz: v4(), tShd: { value: null }, uMapS: { value: new THREE.Vector4(1 / 40, 1 / 80, 0, 0) },
 };
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
-uniform float uT, uSim, uA, uDim, uDebug, uEnv,uHc,uFlip; uniform sampler2D tAtlas, tLm, tField, tNoise, tShd; uniform vec4 uLm, uField, uLamp, uFogP, uB, uEdge, uBz, uMapS, uQk, uSl, uInkW; float gInk=1.; uniform vec3 uMoonDir, uMoonCol, uAmbT, uAmbB, uLampCol, uCam, uFocus, uFogCol; uniform vec2 uWind, uHp;
+uniform float uT, uSim, uA, uDim, uDebug, uEnv,uHc,uFlip; uniform sampler2D tAtlas, tLm, tField, tNoise, tShd; uniform vec4 uAr, uLm, uField, uLamp, uFogP, uB, uEdge, uBz, uMapS, uQk, uSl, uInkW; float gInk=1.; uniform vec3 uMoonDir, uMoonCol, uAmbT, uAmbB, uLampCol, uCam, uFocus, uFogCol; uniform vec2 uWind, uHp;
 #define sat(x) clamp(x,0.,1.)
 /* 畫面上落在主角身上的特效要讓開：沿視線投到地面，再量離主角身形橢圓多遠。0 在身上，1 在外面 */
 float offHero(vec3 w){ vec2 g=uCam.xz+(w.xz-uCam.xz)*(uCam.y/max(1.,uCam.y-w.y)); return smoothstep(.80,1.25,length((g-uHp-vec2(0.,-1.05))/vec2(.85,1.55))); }
@@ -28,7 +28,8 @@ float lampQ(vec2 xz){ float q=sat(1.-length(xz-uLamp.xz)/7.8); return q*q*(3.-2.
 vec3 light(vec2 xz){ float q=lampQ(xz); return lmC(lmRaw(xz))*(1.-.80*sat(q))+uLampCol*q*.42; }
 vec4 field(vec2 xz){ return texture(tField,(xz-uField.xy)*uField.zw+.5); }
 // 場景明度：交戰時壓暗，越往外越暗，讓角色站得出來
-float env(vec2 p){ return mix(1.,uEnv,.55+.45*smoothstep(4.,15.,length((p-uFocus.xz)*vec2(1.,.8)))); }
+// uAr＝軍團中心、照亮半徑、人數比例：隊伍走到哪亮到哪，10 隻照亮腳邊、100 隻照亮半個畫面；圈外沉進夜裡。邊界用淡墨暈開，不是一條弧線
+float env(vec2 p){ vec4 n=texture(tNoise,p*.052); float d=length(p-uAr.xy)/uAr.z+(n.r-.5)*.34+(texture(tNoise,p*.23).g-.5)*.12, i=smoothstep(1.24,.62,d); return mix(mix(.86,.40,uAr.w)*mix(1.,uEnv,.6),mix(1.,1.85,uAr.w),i); }
 vec4 noi(vec2 p){ return texture(tNoise,p); }
 // 雲影：大片月光慢慢移動
 float cloudSh(vec2 p){ return smoothstep(.30,.62,noi(p*.011+uT*vec2(.0045,.0022)).r); }

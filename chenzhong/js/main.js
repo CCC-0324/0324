@@ -68,6 +68,7 @@
     size(); const bar = $('bar'), msg = $('msg');
     for (let i = 0; i < steps.length; i++) { msg.textContent = steps[i][0]; bar.style.width = (i / steps.length * 100) + '%'; await new Promise(r => setTimeout(r, 16)); try { steps[i][1](scene); } catch (e) { console.error('build', steps[i][0], e); } }
     bar.style.width = '100%'; msg.textContent = '對準母鐘的音高'; await new Promise(r => setTimeout(r, 16));
+    try { const wait = Promise.all([R.compileAsync(scene, cam), W.scene2 && R.compileAsync(W.scene2, cam)]); await Promise.race([wait, new Promise(r => setTimeout(r, 12000))]); } catch (e) { console.warn('compile', e); }
     W.place(0); W.initUI(); const s = W.saved; if (s && s.p) { P.p.fromArray(s.p); P.yaw = s.yaw; P.pitch = s.pitch; W.time.tau = s.tau; W.time.body = s.body; W.time.rimSpent = s.rim; W.setWalk(!!s.walk); }
     lastBell = Math.floor(W.time.tau / W.DAY - .405); document.body.classList.add('ready'); loop(performance.now());
   };
@@ -86,7 +87,7 @@
     U.uLamp.value += ((P.lamp ? 1 : 0) - U.uLamp.value) * Math.min(1, dt * 5);
     W.sea.uniforms.uRip.value = W.bellR;
     for (const s of W.systems) s(ld, T.tau, L, dt);
-    if ((lodT -= dt) < 0 || lodP.distanceToSquared(cam.position) > 400) { lodT = .3; lodP.copy(cam.position); for (const m of W.lod || []) { const c = m.boundingSphere; const d = c.center.distanceTo(cam.position) - c.radius, u = m.userData; m.visible = d < u.far; if (u.full) m.count = Math.ceil(u.full * (1 - .7 * W.ss(.25, 1, d / u.far))); } }
+    if ((lodT -= dt) < 0 || lodP.distanceToSquared(cam.position) > 400) { lodT = .3; lodP.copy(cam.position); for (const m of W.lod || []) { const c = m.boundingSphere; const d = c.center.distanceTo(cam.position) - c.radius, u = m.userData; m.visible = d < u.far; if (u.idx) { const w = u.idx[d > u.lodD ? 1 : 0]; if (m.geometry.index !== w) m.geometry.setIndex(w); } if (u.full) m.count = Math.ceil(u.full * (1 - .7 * W.ss(.25, 1, d / u.far))); } }
     if (W.deep) W.deepFrame(dt); W.uiFrame && W.uiFrame(dt, L); W.audio.frame(L, P.v.length(), dt);
   };
   const loop = t => {

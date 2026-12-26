@@ -15,7 +15,7 @@
     W.things.push({ id: 'well', p: [w[0], w[1] + 1.2, w[2]], r: 2, far: 120 }, { id: 'well', verb: '無聲井', n: '沿繩子下去', p: [w[0], w[1] + 1.3, w[2]], r: 2, far: 17, act: () => (W.dive10(), 1) });
   }]);
   W.late.push(() => {
-    scene2 = new THREE.Scene(); scene2.background = new THREE.Color(0, 0, 0);
+    scene2 = W.scene2 = new THREE.Scene(); scene2.background = new THREE.Color(0, 0, 0);
     floor = new THREE.Mesh(new THREE.CircleGeometry(70, 48).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: U, vertexShader: 'varying vec3 w; void main(){ w=(modelMatrix*vec4(position,1.0)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.0); }', fragmentShader: 'varying vec3 w; uniform float uBeat,uSync; ' + LIT + ' float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); } void main(){ float r=length(w.xz); float a=n(w.xz*.7)*.5+n(w.xz*3.0)*.3+n(w.xz*11.0)*.2; vec3 c=vec3(.20,.19,.21)*(.35+.9*a)*lampAt(w); float ring=exp(-pow((r-uBeat*16.0)*.55,2.0))*(1.0-uBeat)*uSync; c+=vec3(1.0,.45,.14)*ring*.10*(.5+a); gl_FragColor=vec4(c,1.0); }' })); floor.position.set(0, Y0, 0); scene2.add(floor);
     const F = W.folk[9], src = [8, 5, 3, 7, 9, 1, 6, 2, 0, 4, 8, 6]; body = [];
     for (let i = 0; i < N; i++) { const a = i / N * TAU + .13, r = 7.4 + .5 * S(i * 5), im = W.instances(W.folk[src[i]].im.geometry, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: Object.assign({ uP: { value: 0 }, uC: { value: new THREE.Color(...W.col(W.folk[src[i]].col[i % 3])) } }, U), vertexShader: `attribute vec3 color; attribute vec4 aux; varying vec3 w,nn,vc; varying float em;

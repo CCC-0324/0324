@@ -57,7 +57,7 @@
     if (W.tourEnd && $('say').classList.contains('on')) $('say').classList.remove('on'); $('book').classList.remove('on'); document.body.classList.remove('reading'); W.travel(to);
   };
   { const tr = W.travel; W.travel = (...a) => { W.riding && W.rideOff(1); tr(...a); }; }
-  W.uiFrame = (dt, L) => {
+  W.uiFrame = (dt, L) => { W.started && W.firstFrame && W.firstFrame(dt);
     if (W.me.sit) { W.sitT += dt; W.time.warp = W.deep ? 1 : W.riding ? 5 : Math.min(1200, 40 * Math.pow(1.16, Math.max(0, W.sitT - 4))); }
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('on');
     if ((pickT -= dt) < 0) { pickT = .12; const t = W.started && !W.tripping() ? pick() : null; if (t !== near) { near = t; const e = $('near'); if (t) { e.textContent = (t.verb === '' ? '' : (t.verb || '問這是什麼') + '：') + (typeof t.n === 'function' ? t.n() : t.n || find(t.id).n); e.classList.add('on'); } else e.classList.remove('on'); } }
@@ -73,7 +73,7 @@
     document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.lv) { if (!W.started) return; W.goLevel(+b.dataset.lv); } else if (b.dataset.ride) { if (!W.started) return; open_(false); W.ride(b.dataset.ride === '1'); } else if (b.dataset.see) { if (!W.started) return; W.seeThing(b.dataset.see); } else if (b.dataset.go) W.card(b.dataset.go); else if (b.dataset.g) { group = b.dataset.g; $('q').value = ''; list(); } else if (act[b.id]) act[b.id](); if (!e.target.closest('#book')) b.blur(); });
     $('close').onclick = () => open_(false); $('back').onclick = () => { $('book').classList.remove('one'); list(); };
     $('near').onclick = () => W.look();
-    $('enter').onclick = () => { W.started = true; document.body.classList.add('in'); try { W.audio.start(); $('snd').setAttribute('aria-pressed', true); $('snd').textContent = '聲音開'; } catch (e) { } W.toast(W.q.mobile ? '左下搖桿移動，拖曳畫面轉頭。點左側階尺可直接下潛。' : 'WASD 移動，拖曳轉頭，空白鍵升、C 降，Shift 加速。點左側階尺可直接下潛。', 9); W.onEnter && W.onEnter(); };
+    $('enter').onclick = () => { W.started = true; document.body.classList.add('in'); try { W.audio.start(); $('snd').setAttribute('aria-pressed', true); $('snd').textContent = '聲音開'; } catch (e) { } if (W.saved && W.saved.p) W.toast('歡迎回來。', 4); W.onEnter && W.onEnter(); };
     if (W.saved && W.saved.in) $('enter').click();
     // 觸控
     const j = $('joy'), kn = $('knob'); let id = null; const mv = e => { const r = j.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } W.joy = [x, y]; W.fast = l > .93; kn.style.transform = `translate(${x * 34}px,${y * 34}px)`; };

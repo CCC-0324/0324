@@ -49,9 +49,16 @@
     g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); if (C) m.instanceColor = new THREE.InstancedBufferAttribute(C, 3);
     m.computeBoundingSphere(); if (o.nocull) m.frustumCulled = false; m.matrixAutoUpdate = false; return m;
   };
+  // 遠景簡化：把靠在一起、朝向與部位相同的頂點併成一個，只換索引、不增加頂點
+  W.simplify = geo => {
+    if (geo.userData.low !== undefined) return geo.userData.low; const I = geo.index.array, p = geo.attributes.position.array, n = geo.attributes.normal.array, a = geo.attributes.aux.array, r = geo.boundingSphere.radius / 9, rep = new Map(), to = new Uint32Array(p.length / 3);
+    for (let i = 0; i < to.length; i++) { const k = i * 3, key = [Math.round(p[k] / r), Math.round(p[k + 1] / r), Math.round(p[k + 2] / r), Math.round(n[k + 1] * .8), Math.round(a[i * 4 + 3] * 2), a[i * 4] > .3].join(); const v = rep.get(key); if (v === undefined) { rep.set(key, i); to[i] = i; } else to[i] = v; }
+    const out = [], seen = new Set(); for (let i = 0; i < I.length; i += 3) { const x = to[I[i]], y = to[I[i + 1]], z = to[I[i + 2]]; if (x === y || y === z || x === z) continue; const k = [x, y, z].sort((q, w) => q - w).join(); if (seen.has(k)) continue; seen.add(k); out.push(x, y, z); }
+    return geo.userData.low = out.length < I.length * .75 ? new THREE.BufferAttribute(new (to.length > 65535 ? Uint32Array : Uint16Array)(out), 1) : null;
+  };
   // 依階與扇區切塊，讓遠處可以被剔除
   W.scatter = (parent, geo, mat, list, o = {}) => {
     const map = new Map(), sec = (o.far || 1e9) < 600 ? 36 : (o.far || 1e9) < 1e4 ? 14 : 8; for (const d of list) { const k = Math.round(-d.p[1] / 240) * 64 + Math.floor((Math.atan2(d.p[2], d.p[0]) / Math.PI + 1) * sec * .4999); (map.get(k) || map.set(k, []).get(k)).push(d); }
-    const out = []; const rs = W.rng(9); for (const l of map.values()) { if ((o.far || 1e9) < 600 && !o.keep) for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rs() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } const m = W.instances(geo, mat, l, o); m.userData.far = o.far || 1e9; m.userData.full = (o.far || 1e9) < 600 && !o.keep ? l.length : 0; parent.add(m); out.push(m); (W.lod = W.lod || []).push(m); } return out;
+    const out = []; const rs = W.rng(9); for (const l of map.values()) { if ((o.far || 1e9) < 600 && !o.keep) for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rs() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } const m = W.instances(geo, mat, l, o); m.userData.far = o.far || 1e9; if ((o.far || 1e9) >= 800 && geo.index && geo.index.count > 900) { const w = W.simplify(geo); if (w) { m.userData.idx = [m.geometry.index, w]; m.userData.lodD = Math.max(260, geo.boundingSphere.radius * (o.s || 1) * 28); } } m.userData.full = (o.far || 1e9) < 600 && !o.keep ? l.length : 0; parent.add(m); out.push(m); (W.lod = W.lod || []).push(m); } return out;
   };
 }

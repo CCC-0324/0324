@@ -319,7 +319,7 @@ export function separate(w) {
           const j = items[q]; if (!solid(w, j)) continue;
           const same = (i < MA) === (j < MA); if (hy && !same) continue;
           const fi = w.y[i] > 0.8, fj = w.y[j] > 0.8; if (fi !== fj) continue;
-          let dx = w.x[j] - w.x[i], dz = w.z[j] - w.z[i]; const R = (w.r[i] + w.r[j]) * (same ? (i >= MA && j < BOSS ? 1.22 : 0.94) : 0.9), d2 = dx * dx + dz * dz;
+          let dx = w.x[j] - w.x[i], dz = w.z[j] - w.z[i]; const R = (w.r[i] + w.r[j]) * (same ? (i >= MA && j < BOSS ? 1.28 : w.tier[i] > 3 && w.tier[j] > 3 && j < MA ? 1.35 : 0.94) : 0.9), d2 = dx * dx + dz * dz;
           if (d2 >= R * R) continue;
           let d = Math.sqrt(d2); if (d < 1e-3) { dx = 0.01 * (i & 1 ? 1 : -1); dz = 0.01; d = 0.0141; }
           const mi = w.r[i] ** 3 * (i < MA && w.kind[i] === F.LION ? 2.5 : 1), mj = w.r[j] ** 3 * (j < MA && w.kind[j] === F.LION ? 2.5 : 1);

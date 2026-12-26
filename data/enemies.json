@@ -17,6 +17,6 @@
   "summonerDmg": [2.2, 3.6, 10, 12, 13, 0],
   "bossSummonerDmg": 20,
   "summonerRegen": 0.2,
-  "stageSummonerDmg": [0.8, 1.6, 2.2],
+  "stageSummonerDmg": [0.8, 1.6, 2.3],
   "zoneSummonerDmg": [14, 26, 18, 26, 0, 20]
 }

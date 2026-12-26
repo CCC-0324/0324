@@ -266,16 +266,17 @@ def lion_l():
     s.curve([(.022, -.655, .925), (.115, -.665, 1.000), (.225, -.575, 1.010), (.300, -.475, 1.085), (.300, -.42, 1.155)], [.040, .064, .050, .032, .008], k=.02, sym=True, mat='mane', **hd); s.ell((.128, -.600, .912), (.064, .046, .048), R=rot(0, -14, 0), op='s', k=.010, mat='dark', sym=True); s.ell((.128, -.578, .908), (.052, .046, .038), R=rot(0, -14, 0), k=.004, mat='eye', sym=True, kc=.004, **hd)
     s.ell((0, -.63, .690), (.155, .150, .056), op='s', k=.02, mat='mouth'); s.ell((0, -.545, .618), (.160, .165, .060), k=.02, mat='stone', bone='jaw'); s.ell((0, -.690, .628), (.085, .045, .046), k=.03, mat='stone', bone='jaw')
     for (x, y, z, L, w, b, u) in ((.122, -.700, .755, .125, .028, 'head', -1), (.050, -.745, .748, .060, .018, 'head', -1), (.085, -.690, .660, .095, .024, 'jaw', 1), (.030, -.715, .660, .045, .015, 'jaw', 1)): s.curve([(x, y, z), (x * 1.04, y - .020, z + u * L * .6), (x * .98, y - .006, z + u * L)], [w, w * .7, .003], k=.006, mat='ivory', bone=b, sym=True)
-    s.ell((.275, -.27, 1.03), (.040, .080, .095), R=rot(20, 40, 25), k=.025, sym=True, mat='mane', **hd)
-    # 鬃：四圈渦卷，由大到小、方向交錯
+    s.ell((.300, -.30, 1.07), (.042, .085, .125), R=rot(16, 40, 25), k=.025, sym=True, mat='mane', **hd)
+    # 鬃：十來個大卷，外圈伸出火焰狀的鬃尖；卷太多太碎時，從背後看像一顆核桃
     hc = np.array([0, -.28, .84]); cur = []
-    for ring, (n, th, r) in enumerate(((3, .30, .118), (6, .85, .135), (8, 1.38, .125), (7, 1.88, .105))):
+    for ring, (n, th, r) in enumerate(((1, .0, .190), (5, .98, .185), (6, 1.72, .165))):
         for j in range(n): ph = (j + .5 * (ring % 2)) / n * TAU + .2; d = np.array([math.sin(th) * C_(ph), math.cos(th) * .9 + .0, math.sin(th) * S_(ph)]); cur.append((d, r * (1 + .16 * S_(j * 2.7 + ring)), 1 if (j + ring) % 2 else -1))
-    cur += [(np.array([0, -.30, 1.]), .130, 1), (np.array([.62, -.18, .85]), .105, -1), (np.array([-.62, -.18, .85]), .110, 1)]
+    for j in range(9):   # 鬃尖：往外、往後甩
+        ph = (j / 8) * 1.16 * math.pi - .08 * math.pi; q = np.array([C_(ph), .34, S_(ph)]); q /= np.linalg.norm(q); L = .30 + .07 * S_(j * 2.3); flick(s, hc + q * np.array([.27, .27, .26]), q + np.array([0, .55, .10]), L, .078, 'mane', 'head' if hc[2] + q[2] * .26 > .72 else 'chest', bend=(-q[0] * .25, .25, .35), up=(0, 1, .1), fl=0, k=.03)
     for i, (d, r, sg) in enumerate(cur):
         d = d / np.linalg.norm(d); p = hc + d * np.array([.285, .285, .275])
         if (p[1] < -.44 and p[2] < 1.) or p[2] < .52: continue
-        R = look(d) @ rot(0, 0, i * 53); s.ell(p, (r * 1.02, r * 1.02, .070), R=R, k=.022, mat='mane', bone='head' if p[2] > .70 else 'chest'); s.spiral(p + d * .036, r * .84, 1.45 * sg, r * .28, R, a0=i * 1.3, rise=.026, n=22, k=.009, mat='curl', bone='head' if p[2] > .70 else 'chest')
+        R = look(d) @ rot(0, 0, i * 53); s.ell(p, (r * 1.0, r * 1.0, .085), R=R, k=.022, mat='mane', bone='head' if p[2] > .70 else 'chest'); s.spiral(p + d * .044, r * .80, 1.18 * sg, r * .34, R, a0=i * 1.3, rise=.034, n=22, k=.009, mat='curl', bone='head' if p[2] > .70 else 'chest')
     for k, (x, y, z, r) in enumerate(((0, -.60, .545, .062), (.085, -.55, .560, .052), (-.085, -.55, .555, .056), (.03, -.52, .490, .046))): s.spiral((x, y, z), r, 1.2 * (1 if k % 2 else -1), r * .36, look((x * 3, -1, -.3)), a0=k * 2., n=16, k=.012, mat='curl', bone='jaw')
     # 四肢：肩胯隆起、雲紋、大掌
     for sx, y, up, lo in ((-1, -.24, 'fl', 'fl2'), (1, -.24, 'fr', 'fr2'), (-1, .38, 'bl', 'bl2'), (1, .38, 'br', 'br2')):

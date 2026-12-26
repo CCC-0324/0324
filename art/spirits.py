@@ -235,10 +235,10 @@ def lantern_s():
 @model('lantern_l', tris=1990, size=384)
 def lantern_l():
     s = Sculpt(32, .0095); T = [(.20, .54, .42, 0, 'low'), (.70, .43, .34, .03, 'mid'), (1.13, .32, .28, -.02, 'cap')]
-    mo = ((.0, -.46, .405), (.40, .28, .092)); e1 = ((-.15, -.36, .895), (.118, .15, .070)); e2 = ((.215, -.35, .905), (.092, .14, .055)); e3 = ((-.02, -.27, 1.285), (.050, .12, .088)); hb = ((-.36, .34, .47), (.17, .17, .10)); H = [mo, e1, e2, e3, hb]
-    rz = [z0 + h * q for z0, _, h, _, _ in T for q in (.13, .30, .48, .66, .84)]
-    def gl(P): f = P[:, 1] < 0; return np.maximum(M.line(P, [(-.30, .965), (-.18, .990), (-.05, .950)], .020, .006) * f, M.line(P, [(.09, .955), (.22, .995), (.33, .965)], .020, .006) * f)
-    s.mats = dict(paper=paper_mat(H, ribs(rz, .011), .66, 1.6, .95, 5, (.82, .70, .52), gl, .7), eave=eave_mat([(.40, .90, .54 * 1.03), (.90, 1.32, .43 * 1.05), (1.32, 1.9, .32 * 1.10)], 3), fire=M.fire(0, 0, 1., .85, seed=2, con=.45, axis=lambda P, t: 0 * t), flame=M.fire(0, 0, 1., .40, seed=3), wood=M.wood(WOOD, seed=2), gold=M.gold(), tooth=M.flat((.80, .76, .62), .5, bump=.002), tas=M.fur((.85, .52, .16), (.20, .07, .03), seed=5, st=(1, 1, .1)), dark=M.wood((.07, .05, .05), glowc=.8, seed=6))
+    mo = ((.0, -.46, .405), (.40, .28, .092)); e1 = ((-.140, -.36, .862), (.122, .15, .092)); e2 = ((.205, -.35, .866), (.112, .14, .086)); H = [mo, e1, e2]   # 只留一張大臉：中層兩隻大眼、下層一張嘴
+    rz = [z0 + h * q for z0, _, h, _, _ in T for q in (.22, .50, .78)]
+    def gl(P): f = P[:, 1] < 0; return np.maximum(M.line(P, [(-.31, 1.010), (-.17, 1.025), (-.03, .950)], .034, .008) * f, M.line(P, [(.09, .950), (.23, 1.025), (.36, 1.010)], .034, .008) * f)
+    s.mats = dict(paper=paper_mat(H, ribs(rz, .013), .66, 1.6, .95, 5, (.86, .77, .60), gl, .18), eave=eave_mat([(.40, .90, .54 * 1.03), (.90, 1.32, .43 * 1.05), (1.32, 1.9, .32 * 1.10)], 3), fire=M.fire(0, 0, 1., .85, seed=2, con=.45, axis=lambda P, t: 0 * t), flame=M.fire(0, 0, 1., .40, seed=3), wood=M.wood(WOOD, seed=2), gold=M.gold(), tooth=M.flat((.80, .76, .62), .5, bump=.002), tas=M.fur((.85, .52, .16), (.20, .07, .03), seed=5, st=(1, 1, .1)), dark=M.wood((.07, .05, .05), glowc=.8, seed=6))
     for i, (z0, R, h, ox, b) in enumerate(T):
         n = 9; pr = [(R * (.52 + .48 * math.sin(math.pi * (.10 + .78 * j / n)) ** .75), h * j / n) for j in range(n + 1)]; jw = (lambda P: {'low': ss(.36, .44, P[:, 2]) * 1., 'jaw': 1 - ss(.36, .44, P[:, 2])}) if i == 0 else b
         s.rev(pr, (ox, 0, z0), r=.004, k=.012, mat='paper', bone=jw, disp=lambda P, t, h=h, z0=z0, i=i: .013 * np.cos((P[:, 2] - z0) * math.pi * 7 / h) ** 2 - .010 * np.sin(np.arctan2(P[:, 1], P[:, 0]) * 4 + i) ** 2)
@@ -246,7 +246,7 @@ def lantern_l():
         for q in range(6):
             a = q * TAU / 6; c = np.array([ox + C_(a) * R * 1.02, S_(a) * R * 1.02, z0 + h + .075]); s.ell(c + [0, 0, .010], (.028, .028, .034), k=.005, mat='gold', bone=b)
             if (q + i) % 2 == 0: L = .20 + .04 * S_(q * 3 + i); s.curve([c + [0, 0, -.01], c + [C_(a) * .015, S_(a) * .015, -L * .5], c + [C_(a) * .03, S_(a) * .03, -L]], [.007, .026, .017], k=.004, mat='tas', bone=b, flut=lambda P, t: t)
-    for (c, r), R in ((mo, None), (e1, rot(0, -16, 0)), (e2, rot(0, 18, 0)), (e3, None), (hb, None)): s.ell(c, r, R=R, op='s', k=.015, mat='fire', kc=.008)
+    for (c, r), R in ((mo, None), (e1, rot(0, -16, 0)), (e2, rot(0, 18, 0))): s.ell(c, r, R=R, op='s', k=.015, mat='fire', kc=.008)
     for k in range(9):   # 獠牙
         x = (k - 4) * .083 + .010 * S_(k * 3); u = k % 2 == 0; y = -math.sqrt(.50 ** 2 - x * x); L = (.085 + .055 * (abs(k - 4) in (2, 3)) + .015 * S_(k * 5)); z = .475 if u else .335; s.curve([(x, y + .02, z), (x * 1.03, y - .022, z - L * .6 * (1 if u else -1)), (x * .98, y - .008, z - L * (1 if u else -1))], [.036, .024, .003], .7, up=(x, y, 0), k=.010, mat='tooth', bone='low' if u else 'jaw')
     flick(s, (.03, -.30, .365), (.10, -1, .02), .38, .085, 'flame', 'jaw', bend=(-.15, -.05, .75), k=.03, flat=.45, fl=.5)

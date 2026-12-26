@@ -6,7 +6,7 @@ import { Units, TIERC } from './units.js';
 import { LightMap } from './lightmap.js';
 import { Post } from './post.js';
 import { Cam } from './camera.js';
-import { Particles, Decals, Warnings, Ribbons, Digits } from './fx.js';
+import { Particles, Decals, Warnings, Ribbons, Digits, HOLD } from './fx.js';
 import { Director } from './director.js';
 import { Stage } from './scene.js';
 import { Hero } from './hero.js';
@@ -50,7 +50,7 @@ export class Renderer {
     const need = w.need(), sf = Math.min(1, w.souls / need); this.lampK += (0.55 + 0.45 * sf - this.lampK) * (1 - Math.exp(-dt * 8)); const li = this.lampK * (0.92 + 0.08 * Math.sin(G.uT.value * 9)) + D.lampPulse * 0.9; if (!this.hero) G.uLamp.value.set(this.rx + 0.45, 1.9, this.rz, li); else G.uLamp.value.w = li;
     const L = this.lm, B = this.cam.box, m = 3; L.begin((B.x0 + B.x1) / 2, (B.z0 + B.z1) / 2, B.x1 - B.x0 + m * 2, B.z1 - B.z0 + m * 2); L.units(w, a, w.hyT > 0.9); L.add(this.rx, this.rz, 1.2, PAL.lamp, 0, 0.62); D.lights(L); this.stage.lights?.(L, w); this.foe?.lights(L, w); this.hy.lights(L, w);
     const W = this.warn; W.begin(); for (let i = 0; i < MZ; i++) if (w.zAlive[i]) W.add(w.zX[i], w.zZ[i], w.zYaw[i], w.zR[i], Math.min(1, (w.zT[i] + a / 30) / w.zDur[i]), w.zLen[i], w.zType[i]); this.extraWarn?.(W, w); W.end();
-    const t = G.uT.value; this.part.r.flush(t, 4); this.decal.r.flush(t, 7); this.ribbon.r.flush(t, 3); this.digits.update(TIERC, this.digitSize());
+    const t = G.uT.value; HOLD.on = !!this.skip; this.part.r.flush(t, 4); this.decal.r.flush(t, 7); this.ribbon.r.flush(t, 3); this.digits.update(TIERC, this.digitSize());
     if (!this.skip) this.draw(); else { this.field.render(this.gl, this.fdt, this.cam.x, this.cam.z - this.cam.span * 0.12, 46); this.fdt = 0; }
   }
   // 開始與結算畫面。回傳 true 表示已畫

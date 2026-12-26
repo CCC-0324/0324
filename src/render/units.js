@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mat, PAL } from './glsl.js';
 import { staticAttrs, lod } from './assets.js';
 import { BAKED } from './baked.js';
-import { MA, MC, NU, BOSS, S, C, CONV_T, F, DT, HY_IN, HY_SWEEP } from '../sim/const.js';
+import { MA, MC, MM, NU, BOSS, S, C, CONV_T, SAC_STEP, F, DT, HY_IN, HY_SWEEP } from '../sim/const.js';
 import { hyFront } from '../sim/commands.js';
 const HA = [0, 0, 0, 0], HB = [0, 0, 0, 0];
 
@@ -55,7 +55,7 @@ void main(){
   // 紙：火在裡面，正面透亮、邊緣沉下去；火焰：白芯往外轉深
   if(uFoe<.5&&gw>.12){ float fk=.86+.14*sin(uT*7.3+vX.w*9.+vW.x*3.1)*sin(uT*4.1+vW.z*2.7); if(reg<.5){ float hot=pow(nv,1.4)*smoothstep(.10,.62,gw)*(.60+.95*at.g)*fk*1.55; c=c*(.10+.16*nv)+vE*(.045+.10*nv*gw)+vE*hot*.78*(1.+vX.w)+vec3(1.,1.,.93)*smoothstep(.45,1.05,hot)*.55; } else if(reg==2.||reg==14.){ c+=vE*(.05+1.5*at.g*at.g*gw)*fk*(1.+vX.w); } else if(reg==6.){ float hot=pow(nv,1.7)*(.45+.75*at.r)*fk; c=c*.30+vE*vE*(.16+.30*nv)*(1.+vX.w)+mix(vE,vec3(1.,.99,.96),smoothstep(.45,1.05,hot))*hot*.72*(1.+vX.w); } }
 #endif
-  if(uFoe>.5) c*=mix(.42,1.18,smoothstep(.05,1.25,vW.y)); /* 敵人：頭亮腳暗 */ else c*=mix(.58,1.,smoothstep(.8,2.6,length(vW.xz-uLamp.xz))); /* 貼近召喚師的靈體壓暗，讓出主角 */ c=mix(c+(c*1.5+vE*.30*pow(1.-nv,2.5)+vec3(.42,.38,.36)*pow(1.-nv,2.5))*vX.z,vec3(1.,.97,.95)*1.05,vX.z*vX.z*vX.z*.16);                                                            // 命中白閃
+  if(uFoe>.5) c*=mix(.42,1.18,smoothstep(.05,1.25,vW.y)); /* 敵人：頭亮腳暗 */ if(uFoe>.5&&vX.w<-.1){ float q=smoothstep(-.1,-.5,vX.w); c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.9,.85,1.),.55*q)*(1.-.58*q)+vE*q*.10*pow(1.-nv,2.); } /* 屍體：褪色、壓暗 */ if(uFoe<.5) c*=mix(.58,1.,smoothstep(.8,2.6,length(vW.xz-uLamp.xz))); /* 貼近召喚師的靈體壓暗，讓出主角 */ c=mix(c+(c*1.5+vE*.30*pow(1.-nv,2.5)+vec3(.42,.38,.36)*pow(1.-nv,2.5))*vX.z,vec3(1.,.97,.95)*1.05,vX.z*vX.z*vX.z*.16);                                                            // 命中白閃
   c=mix(c,vE*.9+vec3(1.),smoothstep(1.,2.,vX.z)); /* 閃光值超過 1 變成整隻發白的剪影 */
   float bn=.05+.16*noi(vW.xz*.9+vW.y*.7).r, burn=max(vX.x,smoothstep(bn,bn*.35,vX.y)); if(vX.y<2.){ if(uFoe>.5) c=mix(c,vec3(.012,.008,.010)+vec3(1.,.30,.05)*smoothstep(bn*2.6,bn,vX.y)*.8,smoothstep(bn*6.,bn*1.6,vX.y)); c=mix(c,uFoe>.5?vec3(2.6,1.7,.8):vE*1.6+vec3(1.1,.8,.4),burn); } /* 線上焦黑、線邊橘紅、線心白熱 */
   c=fogMix(c,vW); o=vec4(c*uDim,1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.);
@@ -74,7 +74,7 @@ export class Units {
   constructor(models, scene) {
     this.b = {}; for (const n of SMALL) this.b[n] = new Batch(models[n], 100, false); for (const n of LARGE) this.b[n] = new Batch(models[n], 20, false); for (const n of FOES) this.b[n] = new Batch(models[n], 264, true);
     this.list = Object.values(this.b); for (const b of this.list) scene.add(b.mesh);
-    this.pc = new Uint8Array(NU); this.pcT = new Float32Array(NU); this.lc = new Uint8Array(NU).fill(255); this.lcT = new Float32Array(NU); this.gen = new Uint16Array(NU); this.f0 = new Float32Array(NU).fill(-9); this.sv = new Float32Array(NU); this.hide = 0;
+    this.pc = new Uint8Array(NU); this.pcT = new Float32Array(NU); this.lc = new Uint8Array(NU).fill(255); this.lcT = new Float32Array(NU); this.gen = new Uint16Array(NU); this.f0 = new Float32Array(NU).fill(-9); this.sv = new Float32Array(NU); this.sq = new Int16Array(MA); this.hide = 0;
   }
   put(b, i, w, seed, sc, r, g, bl, glow, top, bot, lean, flash, clip, clipT, pc, pcT, bT) {
     if (b.n >= b.cap) return; const d = b.data, o = b.n++ * STRIDE, cs = b.g.clips, W = cs[6] ? i % 5 : 0, W2 = W < 2 ? 1 : W < 4 ? 6 : 7, c = cs[clip === 1 ? W2 : clip], q = pc < 6 ? cs[pc === 1 ? W2 : pc] : c, loop = c[3], ph = loop ? seed * c[2] : 0;
@@ -83,17 +83,17 @@ export class Units {
   }
   sync(w) {
     for (const b of this.list) b.n = 0;
-    const rush = w.chargeT > 0;
+    const rush = w.chargeT > 0; this.sq.fill(-1); if (w.sacN > 0) for (let k = w.sacI; k < w.sacN; k++) this.sq[w.sacQ[k]] = k;
     for (let i = 0; i < BOSS; i++) {
       if (!w.alive[i]) continue; const st = w.state[i]; if (st === S.GONE) continue;
       // 動作切換時留下前一個動作做 0.09 秒過渡
       if (this.gen[i] !== w.gen[i]) { this.gen[i] = w.gen[i]; this.pc[i] = 255; this.lc[i] = w.clip[i]; this.lcT[i] = w.clipT[i]; this.sv[i] = 0; }
       else if (this.lc[i] !== w.clip[i] || this.lcT[i] !== w.clipT[i]) { this.pc[i] = this.lc[i]; this.pcT[i] = w.time - this.lcT[i]; this.lc[i] = w.clip[i]; this.lcT[i] = w.clipT[i]; }
       const v = Math.hypot(w.x[i] - w.px[i], w.z[i] - w.pz[i]) / DT, acc = v - this.sv[i]; this.sv[i] += acc * 0.10; const inert = Math.max(-0.30, Math.min(0.30, acc * 0.055)); // 起步前傾、煞車後仰
-      const ally = i < MA, k = w.kind[i], seed = w.spin[i]; let b, sc, col, spin = 0, glow = 0, lean = 0, top = 9, bot = -9; const ft = w.flash[i]; if (ft > this.f0[i] + 0.38 || ft < this.f0[i]) this.f0[i] = ft; let flash = 0.8 * Math.max(0, 1 - (w.time - this.f0[i]) / 0.075); // 連續挨打時最多每 0.38 秒閃一次
+      const ally = i < MA, k = w.kind[i], seed = w.spin[i]; let b, sc, col, spin = 0, orb = 0, mm = -1, lift = 0, glow = 0, lean = 0, top = 9, bot = -9; const ft = w.flash[i]; if (ft > this.f0[i] + 0.38 || ft < this.f0[i]) this.f0[i] = ft; const hitT = w.time - this.f0[i], kick = Math.max(0, 1 - hitT / 0.12); let flash = 0.95 * Math.max(0, 1 - hitT / 0.06); // 連續挨打時最多每 0.38 秒閃一次
       if (ally) {
-        const t = w.tier[i]; b = this.b[(t > 2 ? LARGE : SMALL)[k]]; sc = w.r[i] * 2 * (t === 1 ? 1.06 : 1); col = TIERC[t - 1]; glow = t > 2 ? 0.05 : 0; if (rush) lean = 0.32; if (w.charm[i] > 0) glow = -0.45; /* 被奪走的靈體維持本色但黯淡，紫煙由 director 畫 */ if (w.lk[i] > 0 && st === S.ROOT) { col = PAL.poison; } flash *= 0.28;
-        if (st === S.RISE) { const q = w.stT[i]; glow += 1.5 * (1 - q / 0.55); flash = q < 0.07 ? 1.9 : 0; } if (st === S.SAC) { glow += 1.6; flash = 0.35 + 0.3 * Math.sin(w.time * 50); } if (st === S.MERGE) { const q = Math.min(1, w.stT[i] / 0.5); sc *= 1 - q * q * 0.75; glow += 1 + q * 2; flash = q * q * 1.9; spin = q * q * 9; lean = 0.5 * q; }
+        const t = w.tier[i]; b = this.b[(t > 2 ? LARGE : SMALL)[k]]; sc = w.r[i] * 2 * (t === 1 ? 1.06 : 1); col = TIERC[t - 1]; glow = t > 2 ? 0.05 : 0; if (rush) lean = 0.40; if (w.charm[i] > 0) glow = -0.45; /* 被奪走的靈體維持本色但黯淡，紫煙由 director 畫 */ if (w.lk[i] > 0 && st === S.ROOT) { col = PAL.poison; } flash *= 0.28;
+        if (st === S.RISE) { const q = w.stT[i]; glow += 1.5 * (1 - q / 0.55); flash = q < 0.07 ? 1.9 : 0; } if (st === S.SAC) { const L = Math.max(0, this.sq[i] * SAC_STEP - w.sacT), q = Math.min(1, w.stT[i] / 0.2); lift = q * 0.35 + 0.03 * Math.sin(w.time * 60 + i); glow += 0.5 + q * 0.6; const n = Math.max(0, 1 - L / 0.16); sc *= 1 + 0.05 * q + 0.32 * n * n; flash = Math.max(q < 0.5 ? 1 - q * 2 : 0, n * 1.95); } /* 浮起、輪到自己前 0.16 秒鼓脹發白 */ if (st === S.MERGE) { const q = Math.min(1, w.stT[i] / 0.5); sc *= 1 - q * q * 0.58; glow += 0.4 + q * 2; flash = q * q * 1.9; spin = q * q * 9; lean = 0.5 * q; orb = q * q * 5.5; for (let m = 0; m < MM; m++) if (w.mAlive[m] && (w.mA[m] === i || w.mB[m] === i || w.mC[m] === i)) mm = m; }
       } else {
         b = this.b[FOES[k]]; sc = FOE_SCALE[k]; col = PAL.blood; if (k === 5 || k === 2) col = k === 5 ? PAL.poison : PAL.blood;
         // 攻擊前裂縫變亮，兼作警示
@@ -106,20 +106,22 @@ export class Units {
         else { const f = k => k * k * 3.2; d[o] = d[o + 4] = w.x[i]; d[o + 1] = d[o + 5] = w.z[i]; d[o + 2] = w.pyaw[i] + T * T * 3; d[o + 6] = w.yaw[i] + T * T * 3; d[o + 3] = f(Math.max(0, T - DT)) + w.py[i]; d[o + 7] = f(T) + w.y[i]; if (T > HY_IN + HY_SWEEP * 3) { d[o + 3] = d[o + 7] = -9; } } continue;
       }
       const o = this.put(b, i, w, seed, sc, col.r, col.g, col.b, glow, top, bot, lean, flash, w.clip[i], w.clipT[i], this.pc[i], this.pcT[i], w.clipT[i]); if (o === undefined) continue; const d = b.data; d[o + 22] += inert; if (spin) { d[o + 2] += spin; d[o + 6] += spin; }
-      d[o] = w.px[i]; d[o + 1] = w.pz[i]; d[o + 2] = w.pyaw[i]; d[o + 3] = w.py[i]; d[o + 4] = w.x[i]; d[o + 5] = w.z[i]; d[o + 6] = w.yaw[i]; d[o + 7] = w.y[i];
+      if (kick) { d[o + 22] -= 0.42 * kick; d[o + 16] *= 1 + 0.07 * kick; } // 挨打往後一頓
+      d[o] = w.px[i]; d[o + 1] = w.pz[i]; d[o + 2] = w.pyaw[i]; d[o + 3] = w.py[i]; d[o + 4] = w.x[i]; d[o + 5] = w.z[i]; d[o + 6] = w.yaw[i]; d[o + 7] = w.y[i]; if (lift) { d[o + 3] += lift; d[o + 7] += lift; } if (mm >= 0) { const c = Math.cos(orb), s = Math.sin(orb); for (const k of [0, 4]) { const X = d[o + k] - w.mX[mm], Z = d[o + k + 1] - w.mZ[mm]; d[o + k] = w.mX[mm] + X * c - Z * s; d[o + k + 1] = w.mZ[mm] + X * s + Z * c; } } // 繞著中心絞緊
       if (w.stage === 2 && !ally) { const e = Math.abs(w.x[i]) - 8.2, g = w.time - w.born[i]; if (e > 0 && g < 1.1) { const f = q => -2.1 * Math.max(0, 1 - q / 0.9) ** 2; d[o + 3] += f(g - DT); d[o + 7] += f(g); } } // 從橋緣的雲裡爬上來
     }
     if (w.hyT > 0) { const u = this.hy.pos(w, 0, w.hyT, HA); if (u) { const v = this.hy.pos(w, 0, w.hyT - DT, HB), L = w.axis, sg = u[2] === 0 || u[2] > 0 && u[2] < 3 ? -1 : 1, P = hyFront(w, w.hyT), Q = v && Math.abs(v[2] - u[2]) < 0.1 ? hyFront(w, w.hyT - DT) : P; // 巨燈籠領頭
       const o = this.put(this.b.lantern_l, 0, w, 0.3, 4.6, PAL.gold.r, PAL.gold.g, PAL.gold.b, 1.0, 9, -9, 0.22, 0, C.WALK, 0, 255, 0, -9); if (o !== undefined) { const d = this.b.lantern_l.data; d[o] = L ? w.sx : w.sx + Q; d[o + 1] = L ? w.sz + Q : w.sz; d[o + 4] = L ? w.sx : w.sx + P; d[o + 5] = L ? w.sz + P : w.sz; d[o + 2] = d[o + 6] = u[2]; d[o + 3] = d[o + 7] = 0.6; } } }
     // 屍體與轉化：敵人外殼由腳往上燒掉，我方由腳往上長出來
-    for (let c = 0; c < MC; c++) {
+    let ember = 0; for (let c = 0; c < MC; c++) {
       if (!w.cAlive[c]) continue; const k = w.cKind[c], b = this.b[FOES[k]], cv = w.cState[c] ? w.cConv[c] : -1; let bot = -9, sc = FOE_SCALE[k], glow = -0.75, flash = 0, col = PAL.blood; const h = b.g.h;
-      let u = 0, line = -9, sq = 1; // 五拍：0–.08 定格發白｜–.80 火線由腳往頭燒，線下露出靈體｜–1.02 只剩鬼面、整隻縮小憋住｜1.05 破殼（RISE 事件）｜落地回彈（RISE 動作）
-      if (cv >= 0) { col = PAL.lamp; u = Math.max(0, cv - 0.10) / 0.70; glow = cv < 0.10 ? -0.6 : 0.2 + cv; flash = cv < 0.09 ? 1.8 * (1 - cv / 0.09) : 0; const hold = Math.max(0, Math.min(1, (cv - 0.80) / 0.16)); sq = 1 - 0.14 * hold; if (u > 0) { u = Math.min(1, u); line = (u * u * 0.55 + u * 0.45) * FACE[k] * sc - 0.05; bot = line / sc; } } else { const f = w.cT[c]; if (f > 5) sc *= Math.max(0.01, 1 - (f - 5)); }
+      let u = 0, line = -9, sq = 1; // 五拍（CONV_T 的比例）：0–.09 定格發白｜–.70 火線由腳往頭燒，殼裡是一團光｜–.97 只剩鬼面、整隻縮小憋住｜1 破殼（RISE 事件）｜落地回彈（RISE 動作）
+      const ct = cv >= 0 ? cv / CONV_T : -1;
+      if (cv >= 0) { col = PAL.lamp; u = Math.max(0, ct - 0.09) / 0.61; glow = ct < 0.09 ? -0.6 : 0.2 + ct; flash = ct < 0.09 ? 1.8 * (1 - ct / 0.09) : 0; const hold = Math.max(0, Math.min(1, (ct - 0.70) / 0.16)); sq = 1 - 0.15 * hold; if (u > 0) { u = Math.min(1, u); line = (u * u * 0.6 + u * 0.4) * FACE[k] * sc - 0.05; bot = line / sc; } } else { const f = w.cT[c]; if (f < 0.09) flash = 1.2 * (1 - f / 0.09); if (f > 0.35 && ember < 8 && (w.cX[c] - w.sx) ** 2 + (w.cZ[c] - w.sz) ** 2 < 70) { ember++; glow = -0.55 + 0.75 * (0.5 + 0.5 * Math.sin(w.time * 7.8 + c)); col = PAL.lamp; } if (f > 5.4) { bot = (f - 5.4) / 0.6 * h * 0.62 - 0.05; col = PAL.blood; } }
       const o = this.put(b, c, w, 0.5, sc * sq, col.r, col.g, col.b, glow, 9, bot, 0, flash, cv >= 0.12 ? C.HIT : C.DIE, cv >= 0.12 ? w.time - cv + 0.12 - 0.0 : w.time - w.cT[c], cv >= 0.12 ? C.DIE : 255, 9, cv >= 0.12 ? w.time - cv + 0.12 : -99); if (o === undefined) continue; const d = b.data;
-      d[o] = d[o + 4] = w.cX[c]; d[o + 1] = d[o + 5] = w.cZ[c]; d[o + 2] = d[o + 6] = w.cYaw[c]; const up = q => q > 0.12 ? 0.55 * (1 - (1 - Math.min(1, (q - 0.12) / 0.34)) ** 3) + 0.03 * Math.sin(q * 14) : 0, sp = q => q > 0.12 ? 0.5 * Math.sin(Math.min(1, (q - 0.12) / 0.93) * 3.14) ** 2 : 0; d[o + 3] = cv > 0 ? up(cv - DT) : 0; d[o + 7] = cv > 0 ? up(cv) : 0; d[o + 2] += cv > 0 ? sp(cv - DT) : 0; d[o + 6] += cv > 0 ? sp(cv) : 0;
+      d[o] = d[o + 4] = w.cX[c]; d[o + 1] = d[o + 5] = w.cZ[c]; d[o + 2] = d[o + 6] = w.cYaw[c]; const up = q => q > 0.12 ? 0.55 * (1 - (1 - Math.min(1, (q - 0.12) / 0.34)) ** 3) + 0.03 * Math.sin(q * 14) : 0, sp = q => q > 0.12 ? 0.5 * Math.sin(Math.min(1, (q - 0.12) / 0.93) * 3.14) ** 2 : 0; const hop = q => q > 0 && q < 0.34 ? 0.55 * Math.sin(q / 0.34 * 3.14) : 0; const cs = 1.05 / CONV_T, c0 = (cv - DT) * cs, c1 = cv * cs; d[o + 3] = cv > 0 ? up(c0) : hop(w.cT[c] - DT); d[o + 7] = cv > 0 ? up(c1) : hop(w.cT[c]); d[o + 2] += cv > 0 ? sp(c0) : 0; d[o + 6] += cv > 0 ? sp(c1) : 0;
       if (u > 0) { // 燒掉的地方露出我方靈體
-        const f = w.cFam[c], B = this.b[SMALL[f]], as = 0.36 * 2 * 1.06 * sq, cy = TIERC[0], q = this.put(B, c, w, 0.5, as, cy.r, cy.g, cy.b, 0.9 + (1 - sq) * 6, cv > 0.80 ? 9 : line / as, -9, 0, (1 - sq) * 3, C.IDLE, 0, 255, 9, -99); if (q !== undefined) { const e = B.data; for (let k = 0; k < 8; k++) e[q + k] = d[o + k]; }
+        const f = w.cFam[c], B = this.b[SMALL[f]], as = 0.36 * 2 * 1.06 * sq, cy = TIERC[0], q = this.put(B, c, w, 0.5, as, cy.r, cy.g, cy.b, 0.9 + (1 - sq) * 6, ct > 0.70 ? 9 : line / as, -9, 0, 1.72 + (1 - sq) * 1.6, C.IDLE, 0, 255, 9, -99); if (q !== undefined) { const e = B.data; for (let k = 0; k < 8; k++) e[q + k] = d[o + k]; }
       }
     }
     const far = w.span > 15.5 && !this.near; for (const b of this.list) b.flush(far);

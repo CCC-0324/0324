@@ -2,13 +2,14 @@
 import * as THREE from 'three';
 import { mat, G } from './glsl.js';
 const quad = () => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
-const PMA = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation };
+const PMA = { side: THREE.DoubleSide, /* 貼地的面朝下繞，單面會整個被剔除 */ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation };
+export const HOLD = { on: false }; // 標準鏡頭跳過繪製的那幾格不能清掉待上傳範圍，否則特效永遠不會出現
 class Ring { // 環形實例緩衝
   constructor(geo, names, cap) {
     this.cap = cap; this.st = names.length * 4; this.d = new Float32Array(cap * this.st); this.ib = new THREE.InstancedInterleavedBuffer(this.d, this.st, 1).setUsage(THREE.DynamicDrawUsage); names.forEach((n, i) => geo.setAttribute(n, new THREE.InterleavedBufferAttribute(this.ib, 4, i * 4))); this.geo = geo; geo.instanceCount = 0; this.h = 0; this.a = 0; this.b = 0; this.full = false; this.lim = cap; this.dirty = false; this.last = -99;
   }
   next() { const i = this.h; this.h = (this.h + 1) % this.lim; if (this.h === 0) this.full = true; if (!this.dirty) { this.a = i; this.b = i; this.dirty = true; this.wrap = false; } else if (i < this.a) this.wrap = true; else this.b = Math.max(this.b, i); return i * this.st; }
-  flush(t, life = 6) { const s = this.st; if (this.dirty) { this.ib.clearUpdateRanges(); if (this.wrap) this.ib.addUpdateRange(0, this.lim * s); else this.ib.addUpdateRange(this.a * s, (this.b - this.a + 1) * s); this.ib.needsUpdate = true; this.dirty = false; this.last = t; } this.geo.instanceCount = t - this.last > life ? 0 : this.full ? this.lim : this.h; }
+  flush(t, life = 6) { if (HOLD.on) return; const s = this.st; if (this.dirty) { this.ib.clearUpdateRanges(); if (this.wrap) this.ib.addUpdateRange(0, this.lim * s); else this.ib.addUpdateRange(this.a * s, (this.b - this.a + 1) * s); this.ib.needsUpdate = true; this.dirty = false; this.last = t; } this.geo.instanceCount = t - this.last > life ? 0 : this.full ? this.lim : this.h; }
   live(t) { let n = 0; for (let i = 0; i < this.lim; i++) { const o = i * this.st, k = t - this.d[o + 3]; if (this.d[o + 7] > 0 && k >= 0 && k < this.d[o + 7]) n++; } return n; } // 還活著的粒子數（量測用）
   setLimit(n) { n = Math.min(this.cap, n); if (n !== this.lim) { this.lim = n; this.h = 0; this.full = false; } }
 }
@@ -42,7 +43,7 @@ export class Decals {
   constructor(tex, scene) {
     const g = quad(); this.r = new Ring(g, ['a', 'b', 'c', 'e'], 384);
     this.mesh = new THREE.Mesh(g, mat({ ...PMA, depthTest: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, uniforms: { t: { value: tex } }, vertexShader: `in vec3 position; in vec4 a,b,c,e; uniform mat4 viewMatrix,projectionMatrix; out vec2 u; out vec4 v; out float ag; out vec2 vW; void main(){ float k=(uT-a.w)/b.z; if(k<0.||k>=1.){ gl_Position=vec4(2.,2.,2.,1.); return; } float ez=1.-pow(1.-k,e.z); float s=mix(b.x,b.y,ez); float yw=a.z+e.w*k; vec2 q=position.xy*s; vec3 w=vec3(a.x+q.x*cos(yw)+q.y*sin(yw),e.x+.03,a.y-q.x*sin(yw)+q.y*cos(yw)); u=(vec2(mod(b.w,4.),floor(b.w/4.))+(position.xy*.5+.5)*.98+.01)/4.; v=vec4(c.rgb,smoothstep(0.,e.y,k)*(1.-smoothstep(.35,1.,k))); ag=c.w; vW=w.xz; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
-      fragmentShader: `uniform sampler2D t; in vec2 u; in vec4 v; in float ag; in vec2 vW; out vec4 o; void main(){ vec2 s=texture(t,u).rg; if(uDebug>.5){ o=vec4(1./64.,0.,0.,0.); return; } float a=s.r*v.a; vec3 c=v.rgb*(1.+s.g*.9); o=vec4(c*a*uDim,a*(1.-ag)); }` }));
+      fragmentShader: `uniform sampler2D t; in vec2 u; in vec4 v; in float ag; in vec2 vW; out vec4 o; void main(){ vec2 s=texture(t,u).rg; if(uDebug>.5){ o=vec4(1./64.,0.,0.,0.); return; } float a=s.r*v.a; vec3 c=v.rgb*(1.+s.g*.7)*mix(1.,.60,ag); o=vec4(c*a*uDim,a*(1.-ag)); }` }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; scene.add(this.mesh);
   }
   // ease>1 先快後慢；y 離地高度
@@ -53,14 +54,14 @@ export class Decals {
 export class Warnings {
   constructor(tex, scene) {
     const g = quad(); this.d = new Float32Array(96 * 8); this.ib = new THREE.InstancedInterleavedBuffer(this.d, 8, 1).setUsage(THREE.DynamicDrawUsage); g.setAttribute('a', new THREE.InterleavedBufferAttribute(this.ib, 4, 0)); g.setAttribute('b', new THREE.InterleavedBufferAttribute(this.ib, 4, 4)); this.geo = g; this.n = 0;
-    this.mesh = new THREE.Mesh(g, mat({ ...PMA, depthTest: false, uniforms: { t: { value: tex } }, vertexShader: `in vec3 position; in vec4 a,b; uniform mat4 viewMatrix,projectionMatrix; out vec2 u,q; flat out vec4 v; void main(){ v=b; q=position.xy; float ty=b.z; vec2 p=position.xy*a.w; if(ty>2.5&&ty<3.5) p=vec2(position.x*a.w,(position.y*.5+.5)*b.y); if(ty>3.5&&ty<4.5) p=position.xy*a.w; float spin=ty<.5?b.x*.8:0.; float yw=a.z+spin; vec3 w=vec3(a.x+p.x*cos(yw)+p.y*sin(yw),.05,a.y-p.x*sin(yw)+p.y*cos(yw)); float cell=ty<.5?2.:ty<2.5?3.:ty<3.5?9.:ty<4.5?10.:ty<5.5?3.:ty<6.5?8.:11.; vec2 uvq=position.xy*.5+.5; if(cell==10.) uvq.y=1.-uvq.y; if(cell==9.) uvq.y=fract(1.-uvq.y); u=(vec2(mod(cell,4.),floor(cell/4.))+uvq*.98+.01)/4.; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
-      fragmentShader: `uniform sampler2D t; in vec2 u,q; flat in vec4 v; out vec4 o; void main(){ if(uDebug>.5){ o=vec4(1./64.,0.,0.,0.); return; } vec2 s=texture(t,u).rg; float k=v.x, ty=v.z; float r=ty>2.5&&ty<3.5?q.y*.5+.5:length(q); vec3 bl=vec3(.95,.10,.14), hot=vec3(1.,.62,.42); if(ty>5.5){ bl=v.z>6.5?vec3(.9,.12,.16):vec3(.42,.14,.86); hot=vec3(.8,.6,1.); }
-        float fill=smoothstep(k+.01,k-.02,r); float in1=smoothstep(0.,.12,k); float line=s.r; float a=line*.95+s.g*(.10+.26*fill); float ed=exp(-pow((r-k)/.018,2.))*s.g; vec3 c=mix(bl,hot,line*(.25+.5*fill)+ed*.7+smoothstep(.85,1.,k)*.6); a=sat(a+ed*.8)*in1; o=vec4(c*a*(1.15+smoothstep(.8,1.,k)*.8),a*.55); }` }));
-    this.mesh.frustumCulled = false; this.mesh.renderOrder = 40; scene.add(this.mesh);
+    const mk = gh => new THREE.Mesh(g, mat({ ...PMA, depthFunc: gh ? THREE.GreaterDepth : THREE.LessEqualDepth, uniforms: { t: { value: tex }, uGh: { value: gh } }, vertexShader: `in vec3 position; in vec4 a,b; uniform mat4 viewMatrix,projectionMatrix; out vec2 u,q; flat out vec4 v; void main(){ v=b; q=position.xy; float ty=b.z; vec2 p=position.xy*a.w; if(ty>2.5&&ty<3.5) p=vec2(position.x*a.w,(position.y*.5+.5)*b.y); if(ty>3.5&&ty<4.5) p=position.xy*a.w; float spin=ty<.5?b.x*.8:0.; float yw=a.z+spin; vec3 w=vec3(a.x+p.x*cos(yw)+p.y*sin(yw),.05,a.y-p.x*sin(yw)+p.y*cos(yw)); float cell=ty<.5?2.:ty<2.5?3.:ty<3.5?9.:ty<4.5?10.:ty<5.5?3.:ty<6.5?8.:11.; vec2 uvq=position.xy*.5+.5; if(cell==10.) uvq.y=1.-uvq.y; if(cell==9.) uvq.y=fract(1.-uvq.y); u=(vec2(mod(cell,4.),floor(cell/4.))+uvq*.98+.01)/4.; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+      fragmentShader: `uniform sampler2D t; uniform float uGh; in vec2 u,q; flat in vec4 v; out vec4 o; void main(){ if(uDebug>.5){ o=vec4(1./64.,0.,0.,0.); return; } vec2 s=texture(t,u).rg; float k=v.x, ty=v.z; float r=ty>2.5&&ty<3.5?q.y*.5+.5:length(q); vec3 bl=vec3(.86,.07,.10), hot=vec3(1.,.42,.26); if(ty>5.5){ bl=v.z>6.5?vec3(.9,.12,.16):vec3(.42,.14,.86); hot=vec3(.8,.6,1.); }
+        float fill=smoothstep(k+.01,k-.02,r), in1=smoothstep(0.,.12,k), late=smoothstep(.72,1.,k); float ed=exp(-pow((r-k)/.022,2.))*s.g; float rim=smoothstep(.90,.95,r)*smoothstep(1.,.97,r); vec3 c=mix(bl,hot,s.r*(.10+.25*late)+ed*.6+late*.12); float a=sat(s.r*(.62+.30*late)+s.g*(.07+.15*fill+.10*late)+ed*.55+rim*s.g*.25)*in1; a*=mix(1.,.34*s.r,uGh); o=vec4(c*a*(.92+.30*late),a*.62); }` }));
+    this.mesh = mk(0); this.ghost = mk(1); for (const m of [this.mesh, this.ghost]) { m.frustumCulled = false; m.renderOrder = 40; scene.add(m); }
   }
   begin() { this.n = 0; }
   add(x, z, yaw, r, k, len, type) { if (this.n >= 96) return; const o = this.n++ * 8, d = this.d; d[o] = x; d[o + 1] = z; d[o + 2] = yaw; d[o + 3] = r; d[o + 4] = k; d[o + 5] = len; d[o + 6] = type; d[o + 7] = 0; }
-  end() { this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0; if (this.n) { this.ib.clearUpdateRanges(); this.ib.addUpdateRange(0, this.n * 8); this.ib.needsUpdate = true; } }
+  end() { this.geo.instanceCount = this.n; this.mesh.visible = this.ghost.visible = this.n > 0; if (this.n) { this.ib.clearUpdateRanges(); this.ib.addUpdateRange(0, this.n * 8); this.ib.needsUpdate = true; } }
 }
 
 // ---- 光絲：三次曲線的帶子。魂飛向燈、燈光射屍體、俯衝殘光、合成抽絲 ----
@@ -69,7 +70,7 @@ export class Ribbons {
     const N = 12, pos = [], idx = []; for (let i = 0; i <= N; i++) pos.push(-1, i / N, 0, 1, i / N, 0); for (let i = 0; i < N; i++) { const a = i * 2; idx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); this.r = new Ring(g, ['a', 'b', 'c', 'e', 'f', 'g'], 320);
     // a P0+birth, b P1+dur, c P2+width, e P3+tail, f rgb+mode, g(終點跟著燈, 亮度, 種子, 0)
-    this.mesh = new THREE.Mesh(g, mat({ ...PMA, side: THREE.DoubleSide, vertexShader: `in vec3 position; in vec4 a,b,c,e,f,g; uniform mat4 viewMatrix,projectionMatrix; out vec3 q; out vec3 col; void main(){ float t=(uT-a.w)/b.w; if(t<0.||t>=1.){ gl_Position=vec4(2.,2.,2.,1.); return; }
+    this.mesh = new THREE.Mesh(g, mat({ ...PMA, vertexShader: `in vec3 position; in vec4 a,b,c,e,f,g; uniform mat4 viewMatrix,projectionMatrix; out vec3 q; out vec3 col; void main(){ float t=(uT-a.w)/b.w; if(t<0.||t>=1.){ gl_Position=vec4(2.,2.,2.,1.); return; }
         vec3 P0=a.xyz,P1=b.xyz,P2=c.xyz,P3=e.xyz; if(g.x>.5){ P3=uLamp.xyz; P2=uLamp.xyz+c.xyz; }
         float hd=f.w<.5?t*t*(3.-2.*t)*(1.+e.w):min(1.,t*4.); float s=f.w<.5?hd-(1.-position.y)*e.w:position.y*hd; float vis=step(0.,s)*step(s,1.0001); s=sat(s); float i=1.-s; vec3 p=P0*i*i*i+P1*3.*i*i*s+P2*3.*i*s*s+P3*s*s*s; vec3 d=normalize((P1-P0)*i*i+(P2-P1)*2.*i*s+(P3-P2)*s*s+1e-4);
         if(f.w>.5){ p+=vec3(sin(s*22.+uT*50.+g.z*9.),cos(s*17.-uT*44.),sin(s*13.+uT*38.))*.05*sin(s*3.14)*g.w; }

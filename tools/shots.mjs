@@ -1,6 +1,6 @@
 // 標準鏡頭：npm run shots [-- S03,S05] [--tag 名稱] → .tmp/shots/名稱/*.png 與總覽 all_phone.jpg、all_pad.jpg
 import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { ARGS } from './shot1.mjs'; const { chromium } = createRequire(import.meta.url)('playwright');
-export const ALL = Array.from({ length: 16 }, (_, i) => `S${String(i + 1).padStart(2, '0')}`), SIZES = { phone: [402, 874], pad: [1180, 820] };
+export const ALL = Array.from({ length: 18 }, (_, i) => `S${String(i + 1).padStart(2, '0')}`), SIZES = { phone: [402, 874], pad: [1180, 820] };
 export async function shots({ ids = ALL, tag = 'now', sizes = Object.keys(SIZES), url = 'file://' + path.resolve('dist/index.html'), par = 4, sheet = true, debug = 0 } = {}) {
   const dir = `.tmp/shots/${tag}`; fs.mkdirSync(dir, { recursive: true }); const b = await chromium.launch({ args: ARGS }), stats = {}, errs = []; const T0 = Date.now(); const jobs = sizes.flatMap(z => ids.map(id => [z, id]));
   // 每個分頁固定一種尺寸，連續拍，不重新載入

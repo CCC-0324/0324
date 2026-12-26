@@ -17,7 +17,7 @@ export const T = {
   PHURT: 22, BOSSIN: 23, BOSSHIT: 24, BOSSDIE: 25, UPG: 26, STAGE: 27, CLEAR: 28, DEAD: 29, WIN: 30, CHARM: 31, UNCHARM: 32,
   GULP: 33, SPIT: 34, SPLIT: 35, FULL: 36, SWING: 37, SPAWN: 38, BLOCK: 39, ROOT: 40, SLAM: 41, RUSH: 42, SHIELDBREAK: 43, DIVE: 44, CHOSEN: 45,
 };
-export const CONV_T = 1.05;  // 屍體被光射中到變成我方
+export const CONV_T = 0.88;  // 屍體被光射中到變成我方
 export const RISE_T = 0.55;
 export const MERGE_T = 0.55;
 export const HY_T = 8, HY_IN = 1.1, HY_SWEEP = 1.95;

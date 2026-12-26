@@ -27,5 +27,5 @@ export async function runShot(id, X) {
     R.cam.snap(0, 0, span); w.span = span; R.sync(w); if (name === 'summoner') { const K = R.hero.k; R.hero.fresh = true; R.hero.act = 99; K.clip = clip; K.t = t; K.bl = 1; for (let q = 0; q < 40; q++) { K.t = t; R.hero.update(R, w, 1 / 60); } } R.foe?.view?.(name, clip, t, yaw, w);
     R.cam.x = 0; R.cam.z = 0; R.skip = true; const h = R.hero, f = R.foe; if (name !== 'summoner') { R.hero = null; G.uLamp.value.set(-1.4, 2.2, 1.6, .8); h.k.mesh.visible = false; } else h.k.mesh.visible = true; if (f) R.foe = null; R.frame(w, 0, 1, 0, 0, 0); R.hero = h; R.foe = f; R.skip = false; R.cam.x = 0; R.cam.lx = 0; R.cam.z = -span * 0.32; R.cam.place(R.cw, R.ch); if (h && name === 'summoner') G.uLamp.value.w = 1; R.draw();
   };
-  ui.show(id === 'S15' ? 'title' : 'play', w, game); if (D[id]) D[id](); ui.hud(w, R, 0.016); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); R.draw(); window.__ready = true;
+  ui.show(id === 'S15' ? 'title' : 'play', w, game); if (D[id]) { const sg = { S08: 1, S11: 1, S09: 2, S12: 2 }[id] || 0; await R.stage.prepare(sg); D[id](); } ui.hud(w, R, 0.016); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); R.draw(); window.__ready = true;
 }

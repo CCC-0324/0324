@@ -3,7 +3,7 @@ import * as esbuild from 'esbuild'; import fs from 'node:fs'; import path from '
 export async function build({ out = 'dist/index.html', minify = true } = {}) {
   const r = await esbuild.build({ entryPoints: ['src/core/main.js'], bundle: true, minify, format: 'iife', target: ['safari16', 'chrome110'], write: false, legalComments: 'none', loader: { '.css': 'text' }, define: { __BUILD__: JSON.stringify(process.env.BUILD_ID || 'dev') }, plugins: [{ name: 'glsl-min', setup(b) { if (!minify) return; b.onLoad({ filter: /src\/render\/.*\.js$/ }, a => { let s = fs.readFileSync(a.path, 'utf8'); return { contents: s, loader: 'js' }; }); } }], logLevel: 'error' });
   const js = r.outputFiles[0].text.replace(/<\/script/g, '<\\/script'), css = fs.readFileSync('src/ui/style.css', 'utf8'); const A = f => fs.readFileSync(path.join('assets', f)).toString('base64');
-  const assets = { atlas: 'atlas.webp', sprites: 'sprites.webp', decals: 'decals.webp', noise: 'noise.webp', models: 'models.bin' }; for (const f of fs.readdirSync('assets')) if (/^g\d.*\.webp$/.test(f)) assets[f.replace('.webp', '')] = f;
+  const assets = { atlas: 'atlas.webp', sprites: 'sprites.webp', decals: 'decals.webp', noise: 'noise.webp', models: 'models.bin' }; for (const f of fs.readdirSync('assets')) if (/^g(\d.*|detail)\.webp$/.test(f)) assets[f.replace('.webp', '')] = f;
   const font = [['HY', 'font-title.woff2'], ['HYB', 'font-body.woff2']].map(([n, f]) => `@font-face{font-family:${n};src:url(data:font/woff2;base64,${A(f)}) format("woff2");font-display:block}`).join('');
   const html = `<!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><title>百鬼夜行</title>

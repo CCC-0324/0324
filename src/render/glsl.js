@@ -9,11 +9,11 @@ const v3 = () => ({ value: new THREE.Vector3() }), v4 = () => ({ value: new THRE
 export const G = {
   uT: { value: 0 }, uSim: { value: 0 }, uA: { value: 0 }, tAtlas: { value: null }, tLm: { value: null }, uLm: v4(), tField: { value: null }, uField: v4(), tNoise: { value: null },
   uMoonDir: { value: new THREE.Vector3(-0.42, 0.72, -0.55).normalize() }, uMoonCol: { value: new THREE.Color(0.62, 0.76, 0.98) }, uAmbT: { value: new THREE.Color(0.10, 0.15, 0.24) }, uAmbB: { value: new THREE.Color(0.020, 0.028, 0.045) },
-  uLamp: v4(), uLampCol: { value: PAL.lamp.clone() }, uCam: v3(), uFocus: v3(), uFogCol: { value: new THREE.Color(0.030, 0.050, 0.085) }, uFogP: { value: new THREE.Vector4(26, 60, 0.0, 1) }, uWind: { value: new THREE.Vector2(0.8, 0.35) }, uDim: { value: 1 }, uB: v4(), uDebug: { value: 0 },
+  uLamp: v4(), uLampCol: { value: PAL.lamp.clone() }, uCam: v3(), uFocus: v3(), uFogCol: { value: new THREE.Color(0.030, 0.050, 0.085) }, uFogP: { value: new THREE.Vector4(26, 60, 0.0, 1) }, uWind: { value: new THREE.Vector2(0.8, 0.35) }, uDim: { value: 1 }, uB: v4(), uEdge: { value: new THREE.Vector4(18.5, 36, 0, 0) }, uDebug: { value: 0 },
 };
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
-uniform float uT, uSim, uA, uDim, uDebug; uniform sampler2D tAtlas, tLm, tField, tNoise; uniform vec4 uLm, uField, uLamp, uFogP, uB; uniform vec3 uMoonDir, uMoonCol, uAmbT, uAmbB, uLampCol, uCam, uFocus, uFogCol; uniform vec2 uWind;
+uniform float uT, uSim, uA, uDim, uDebug; uniform sampler2D tAtlas, tLm, tField, tNoise; uniform vec4 uLm, uField, uLamp, uFogP, uB, uEdge; uniform vec3 uMoonDir, uMoonCol, uAmbT, uAmbB, uLampCol, uCam, uFocus, uFogCol; uniform vec2 uWind;
 #define sat(x) clamp(x,0.,1.)
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float lum(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }
@@ -24,7 +24,7 @@ vec3 light(vec2 xz){ return lmC(lmRaw(xz)); }
 vec4 field(vec2 xz){ return texture(tField,(xz-uField.xy)*uField.zw+.5); }
 vec4 noi(vec2 p){ return texture(tNoise,p); }
 // 貼地霧與遠霧。d: 與焦點的水平距離
-vec3 fogMix(vec3 c, vec3 w){ float d=length((w.xz-uFocus.xz)*vec2(1.,.82)); float f=smoothstep(uFogP.x,uFogP.y,d); vec3 fc=uFogCol+light(w.xz)*.10; return mix(c,fc,f*uFogP.w); }
+vec3 fogMix(vec3 c, vec3 w){ float d=length((w.xz-uFocus.xz)*vec2(1.,.82)); float f=smoothstep(uFogP.x,uFogP.y,d); float ex=max(abs(w.x)-uEdge.x,0.)+max(abs(w.z)-uEdge.y,0.); f=1.-(1.-f)*exp(-ex*.055*max(.25,1.-w.y*.08)); vec3 fc=uFogCol+light(w.xz)*.10; return mix(c,fc,f*uFogP.w); }
 vec3 lampLight(vec3 w, vec3 n){ vec3 L=uLamp.xyz-w; float d=length(L); float a=uLamp.w*sat(1.-d/7.5); a*=a; return uLampCol*a*(sat(dot(n,L/d))*.8+.2); }
 `;
 export const mat = (o) => { const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, ...o, uniforms: Object.assign({}, G, o.uniforms || {}), vertexShader: COMMON + o.vertexShader, fragmentShader: COMMON + o.fragmentShader }); return m; };

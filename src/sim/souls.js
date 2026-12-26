@@ -91,7 +91,7 @@ export function stepSouls(w) {
   for (let m = 0; m < MM; m++) {
     if (!w.mAlive[m]) continue; w.mT[m] += DT; const u = Math.min(1, w.mT[m] / MERGE_T);
     for (let n = 0; n < 3; n++) { const i = n === 0 ? w.mA[m] : n === 1 ? w.mB[m] : w.mC[m]; w.x[i] += (w.mX[m] - w.x[i]) * 0.13; w.z[i] += (w.mZ[m] - w.z[i]) * 0.13; w.y[i] = u * 0.8; }
-    if (w.mTier[m] === 4) for (let k = MA; k < BOSS; k++) if (w.alive[k]) { const dx = w.x[k] - w.mX[m], dz = w.z[k] - w.mZ[m], d = Math.hypot(dx, dz); if (d < 4.4 && d > 0.2) { const v = 26 * DT * (1 - d / 5.5); w.kx[k] += dx / d * v; w.kz[k] += dz / d * v; } } // 陣一展開就把敵人往外推，圈裡留白
+    if (w.mTier[m] === 4) for (let k = MA; k < BOSS; k++) if (w.alive[k]) { const dx = w.x[k] - w.mX[m], dz = w.z[k] - w.mZ[m], d = Math.hypot(dx, dz); if (d < 6 && d > 0.2) { const v = 40 * DT * (1 - d / 7); w.kx[k] += dx / d * v; w.kz[k] += dz / d * v; } } // 陣一展開就把敵人往外推，圈裡留白
     if (u >= 1) {
       w.mAlive[m] = 0; for (let n = 0; n < 3; n++) { const i = n === 0 ? w.mA[m] : n === 1 ? w.mB[m] : w.mC[m]; w.alive[i] = 0; w.gen[i]++; w.nA--; }
       const i = spawnAlly(w, w.mFam[m], w.mTier[m], w.mX[m], w.mZ[m]); w.yaw[i] = w.pyaw[i] = 0.5; w.emit(T.MERGED, w.mX[m], w.mZ[m], w.mTier[m], w.mFam[m], 0, i);

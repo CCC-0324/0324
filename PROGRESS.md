@@ -8,17 +8,17 @@
 - 驗證：`tools/verify.mjs`（可用 `--only budget,same,logic` 分段）；含「逐層關掉特效，畫面真的會變」的檢查
 - 角色：全部單位、召喚師、三個 Boss 改成雕塑烘焙版（`art/sculpt.py`、`art/spirits.py`、`art/titans.py`、`art/mats.py`），動作庫 `art/moves.py`、`art/moves_ally.py`
 - 聲音：29 種合成音色、分層鼓樂、50 ms 合併、16 聲部上限
-- 美術第 1–19 輪（見 `ART_LOG.md`）；第 12 輪版本完整驗證 ALL PASS（83 項）並已更新 artifact
+- 美術第 1–22 輪（見 `ART_LOG.md`）；第 19 輪版本完整驗證 ALL PASS（83 項）並已更新 artifact
 - 各輪對照圖：`docs/shots/rounds/`（`.tmp/hist*.sh` 重建、`art/rounds.py` 拼圖）
 - 工具：shots（標準鏡頭）、scene（不含介面看場景）、strip／seqsheet（連續格）、ab（盲比拼圖）、oldbuild（重建舊版比對）、err（查錯）、turn、portraits、play、audio、sim、verify
 
 ## 進行中
-- 階段 E 第 20 輪：生命感（待命小動作、夜鴉傾身已寫好，還沒盲比）
-- 第 19 輪後的完整驗證
+- 階段 E 第 23 輪：召喚師近看（臉、手、杖）與開始畫面
+- 敵人身上碎紅線太多、警示填色還是太實（第 22 輪評審）
 
 ## 下一步
-1. 完整 `npm run verify` 全過 → 更新 artifact
-2. 第 20 輪：規格第 10 節細節清單逐項核對，缺的補上，再盲比
+1. 第 23 輪：召喚師模型的臉、手、杖；開始畫面的燈與紙垂
+2. 第 24 輪：敵人紅線收斂、警示填色、主角周圍；之後完整驗證並更新 artifact
 3. 之後每輪改分數最低的項目：墨紙統一 2.5、警示清楚 3；一直盲比到時間用完
 4. 最後寫 `README.md`、`REPORT.md`、`docs/shots/`、`DONE`
 

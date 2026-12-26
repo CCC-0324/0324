@@ -144,7 +144,7 @@ export function stepAllies(w) {
       else j = nearest(w, w.x[i], w.z[i], fd.aggro + sz, 0, w.sx, w.sz, leash + (f === F.FOX || f === F.CROW ? 3 : 0));
       w.target[i] = j; if (j >= 0) w.tgen[i] = w.gen[j];
     }
-    if (t < 4 && !charmed && st !== S.DIVE && f !== F.CROW) { const dx = w.x[i] - w.sx, dz = w.z[i] - w.sz, d = Math.hypot(dx, dz) || 1, g = 1.05 + sz - d; if (g > 0) { const q = Math.min(g, 0.09); w.x[i] += dx / d * q; w.z[i] += dz / d * q; } } // 不貼到召喚師身上
+    if (t < 4 && !charmed && st !== S.DIVE && f !== F.CROW) { const dx = w.x[i] - w.sx, dz = w.z[i] - w.sz, d = Math.hypot(dx, dz) || 1, g = 1.05 + 0.42 * Math.max(0, dz / d) + sz - d; if (g > 0) { const q = Math.min(g, 0.09); w.x[i] += dx / d * q; w.z[i] += dz / d * q; } } // 不貼到召喚師身上
     let j = w.target[i]; if (j >= 0 && (!w.alive[j] || w.gen[j] !== w.tgen[i] || w.state[j] === S.GONE)) j = w.target[i] = -1;
 
     if (st === S.DIVE) { // 夜鴉俯衝：0.42 秒穿過目標

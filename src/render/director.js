@@ -31,6 +31,12 @@ export class Director {
       this.chT = w.time + 0.14; for (let i = this.chI = ((this.chI | 0) + 1) % 6; i < MA; i += w.nA > 30 ? 6 : 2) if (w.alive[i] && w.charm[i] > 0 && w.state[i] !== S.GONE) { const h = w.r[i]; this.R.part.put(w.x[i] + (Math.random() - 0.5) * h, 0.3 + h, w.z[i] + (Math.random() - 0.5) * h, (Math.random() - 0.5) * 0.5, 1.2, (Math.random() - 0.5) * 0.5, 0.75, 0.20 + h * 0.3, 0.42 + h * 0.5, P.SMOKE, PAL.poison, 0.42, 0); }
     }
   }
+  // 地面被震開：一圈板子翹起、物件由近到遠晃一波、樹上的葉子抖落
+  quake(x, z, k, r = 1.6) {
+    const R = this.R, t = G.uT.value; G.uQk.value.set(x, z, t, k); const big = k > 0.7; R.slabs.burst(x, z, r * (big ? 1.5 : 0.8), r * (big ? 2.5 : 1.6), big ? 16 : 7, big ? 1.65 : 1.0, big ? 9 : 4, t, R.rx, R.rz);
+    const p = R.part; for (let i = 0, n = (big ? 30 : 12) * p.k; i < n; i++) { const a = i / n * 6.283 + Math.random() * 0.2, c = Math.cos(a), s = Math.sin(a), v = (big ? 8.5 : 5) * (0.75 + Math.random() * 0.5); p.put(x + c * r, 0.15, z + s * r, c * v, 0.7, s * v, 1.0 + Math.random() * 0.5, 0.5, big ? 2.1 : 1.2, P.DUST, i % 3 ? PAL.fog : PAL.ink, i % 3 ? 0.55 : 1.3, 0, 0, 2.6, 1, 0); }
+    if (big && R.stage.leaves.visible) for (let i = 0; i < 22 * p.k; i++) { const a = Math.random() * 6.283, q = 5 + Math.random() * 7; p.put(x + Math.cos(a) * q, 2.4 + Math.random() * 2.2, z + Math.sin(a) * q, (Math.random() - 0.5) * 1.2, -0.3, (Math.random() - 0.5) * 1.2, 2.2 + Math.random(), 0.13, 0.13, P.LEAF, PAL.fog, 1.6, 0, 1.1, 1.4, 4, 3); }
+  }
   // Boss 登場：地鳴（暗下來、地裂、碎石浮起）→ 落定那一格重擊 → 吼聲把霧推開
   entrance(w) {
     const t = w.stT[BOSS], t0 = this.bt; this.bt = t; const at = q => t0 < q && t >= q, R = this.R, dc = R.decal, p = R.part, k = w.bossKind, x = w.x[BOSS], z = w.z[BOSS], B = BIN[k] || 1.4, r = w.r[BOSS]; if (t === t0) return;
@@ -39,9 +45,9 @@ export class Director {
       for (const [q, a] of [[0.05, 1.5], [0.45, 2.4], [0.85, 3.4]]) if (at(q * B)) { dc.put(x, z, a * 2.1, a * 0.7, a, 2.6 - q, D.CRACK, PAL.blood, 0.8 + 0.3 * q, 1, 0, 0.05, 4); this.flash(x, z, a * 2.2, PAL.blood, 0.6, 0.5); } }
     if (at(B)) {
       this.dimT = 1; this.dimB = 0; this.sfx?.(101, x, z, k, 0, 0, 0, w); const dx = w.sx - x, dz = w.sz - z, m = Math.hypot(dx, dz) || 1; R.cam.push(dx / m * 0.22, dz / m * 0.22); R.cam.punch(0.055); R.cam.shake(0.30);
-      dc.put(x, z, 0, 1, 8.5, 0.7, D.SHOCK, PAL.blood, 1.7, 1, 0, 0.02, 2.8); dc.put(x, z, 0.6, 2, 5.8, 3, D.CRACK, PAL.blood, 1.4, 1, 0, 0.02, 4); this.flash(x, z, 11, PAL.blood, 1.6, 1.8); p.burst(26, x, 0.3, z, 7.5, 2.4, 1.6, 1.1, P.DUST, PAL.fog, 0.6, 0, 0, 1.6, 1, 0); p.burst(16, x, 0.3, z, 5.5, 8, 1.4, 0.3, P.SHARD, PAL.ink, 2.4, 0, 11, 0.2, 8, 0); R.field?.hit(x, z, 12, 2.2);
+      /* 震波用墨和紙，紅色只留給會痛的圈 */ dc.put(x, z, 0.4, 1, 10.5, 1.0, D.SHOCK, PAL.ink, 1.6, 0, 0, 0.02, 2.6); dc.put(x, z, 0, 1, 9, 0.75, D.SHOCK, PAL.paper, 1.5, 0, 0.02, 0.02, 2.8); dc.put(x, z, Math.random() * 6, 1.5, 5.4, 7, D.SPLAT, PAL.ink, 1.3, 0, 0, 0.01, 5); this.quake(x, z, 1, r); R.flock.scare(x, z, 15); dc.put(x, z, 0.6, 2, 5.8, 3, D.CRACK, PAL.blood, 1.4, 1, 0, 0.02, 4); this.flash(x, z, 11, PAL.blood, 1.6, 1.8); p.burst(26, x, 0.3, z, 7.5, 2.4, 1.6, 1.1, P.DUST, PAL.fog, 0.6, 0, 0, 1.6, 1, 0); p.burst(16, x, 0.3, z, 5.5, 8, 1.4, 0.3, P.SHARD, PAL.ink, 2.4, 0, 11, 0.2, 8, 0); R.field?.hit(x, z, 12, 2.2);
     }
-    for (let i = 0; i < 3; i++) if (at(B + 0.10 + i * 0.13)) { dc.put(x, z, i * 0.7, r * 0.8, 9.5 + i * 2.2, 0.62, D.SOUND, k === 2 ? PAL.poison : PAL.blood, 1.0 - i * 0.22, 1, 0.4, 0.04, 2.2); R.cam.shake(0.16 - i * 0.03); }
+    for (let i = 0; i < 3; i++) if (at(B + 0.10 + i * 0.13)) { dc.put(x, z, i * 0.7, r * 0.8, 9.5 + i * 2.2, 0.62, D.SOUND, PAL.moon, 0.55 - i * 0.12, 1, 0.4, 0.04, 2.2); R.cam.shake(0.16 - i * 0.03); }
   }
   // 百鬼夜行的燈光、慢動作與落光
   parade(w) {
@@ -146,7 +152,7 @@ export class Director {
   stir(t, a, b, c, d, e, w) {
     const F2 = this.R.field; if (!F2) return; switch (t) {
       case T.KILL: F2.hit(a, b, 0.9, 0.28); break; case T.RISE: F2.hit(a, b, 1.3, 0.5); break; case T.MERGED: F2.hit(a, b, 1.2 + c * 0.7, 0.35 + c * 0.15); break;
-      case T.BOOM: if (c > 0.6) F2.hit(a, b, c * 1.4, 0.4); break; case T.ZONE: F2.hit(a, b, c * 1.6, d === 1 ? 1.4 : 0.9); break; case T.SACBOOM: F2.hit(a, b, c ? 8 : 3, c ? 1.6 : 0.7); break; case T.SIG: F2.hit(a, b, 6, 1); break;
+      case T.BOOM: if (c > 0.6) F2.hit(a, b, c * 1.4, 0.4); break; case T.ZONE: F2.hit(a, b, c * 1.6, d === 1 ? 1.4 : 0.9); if (d === 1 && c > 1.6) this.quake(a, b, 0.45, c * 0.55); break; case T.SACBOOM: F2.hit(a, b, c ? 8 : 3, c ? 1.6 : 0.7); break; case T.SIG: F2.hit(a, b, 6, 1); break;
       case T.CHARGE: F2.hit(a, b, w.armyR * 1.8, 0.7); break; case T.FULL: case T.HY: case T.HYEND: F2.hit(a, b, 13, 1.4); break; case T.BOSSIN: case T.BOSSDIE: F2.hit(a, b, 11, 2); break; case T.SPLIT: F2.hit(a, b, 6, 1.2); break;
     }
   }

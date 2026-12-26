@@ -18,5 +18,8 @@
     "fflate": "0.8.4",
     "subset-font": "2.10.0",
     "three": "0.188.0"
+  },
+  "devDependencies": {
+    "meshoptimizer": "1.3.0"
   }
 }

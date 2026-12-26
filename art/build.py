@@ -31,3 +31,4 @@ if __name__ == '__main__':
             for c in m['clips'].values(): c[3] = fix(c[3])
         pk.h[n] = m
     print('raw %d → %d bytes' % pk.save('assets/models.bin'), f'{time.time() - t:.1f}s')
+    import subprocess; subprocess.run(['node', os.path.join(here, 'lod.mjs')], check=True)

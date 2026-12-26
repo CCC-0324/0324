@@ -27,26 +27,26 @@ cells = {}
 fib = fbm(N, 6, 60, 4, 1) * .5 + fbm(N, 60, 6, 4, 2) * .5; wr = np.abs(warp(fbm(N, 5, seed=3), .25, 4) - .5) * 2; st = fbm(N, 3, seed=5)
 cells[0] = (cl(.72 + .3 * (fib - .5) - .22 * (1 - sm(0, .12, wr)) - .18 * sm(.55, .7, st)), cl(.35 + .9 * (fbm(N, 4, seed=6) - .35) + .3 * (fib - .5)), cl(.5 + .4 * (wr - .3)))
 # 1 木：直紋、節、裂
-kx = x + .05 * np.sin(y * 9) + .1 * (fbm(N, 2, seed=8) - .5); g = fbm(N, 40, 2, 4, 9); rings = .5 + .5 * np.sin(kx * 70 + 6 * fbm(N, 3, 1, 3, 10)); d = np.hypot((x - .6) * 1.0, (y - .35) * .6); knot = np.exp(-(d / .06) ** 2); crk = sm(.80, .9, fbm(N, 26, 1.2, 3, 11) + .12 * fbm(N, 5, seed=12))
-cells[1] = (cl(.62 + .35 * (g - .5) + .16 * (rings - .5) - .35 * knot - .5 * crk), cl(crk * 1.2), cl(.6 + .5 * (g - .5) - .6 * crk))
+kx = x + .05 * np.sin(y * 9) + .1 * (fbm(N, 2, seed=8) - .5); g = fbm(N, 16, 1.2, 4, 9); rings = warp(fbm(N, 9, 1, 3, 10), .06, 13); d = np.hypot((x - .6) * 1.0, (y - .35) * .6); knot = np.exp(-(d / .06) ** 2); crk = sm(.80, .9, fbm(N, 11, 1, 3, 11) + .12 * fbm(N, 5, seed=12))
+cells[1] = (cl(.62 + .42 * (g - .5) + .55 * (rings - .5) - .35 * knot - .5 * crk), cl(crk * 1.2), cl(.6 + .5 * (g - .5) - .6 * crk))
 # 2 石：鑿痕、坑、裂縫
 b = fbm(N, 5, seed=14); fi = fbm(N, 30, seed=15); _, e = voronoi(N, 9, 16); e = warp(e, .12, 17); ck = 1 - sm(.0, .035, e); ck *= sm(.35, .6, fbm(N, 3, seed=18)); pit = sm(.68, .78, fbm(N, 24, oct=3, seed=19))
 cells[2] = (cl(.62 + .5 * (b - .5) + .3 * (fi - .5) - .25 * pit - .45 * ck), ck, cl(.6 + .6 * (b - .5) - .4 * pit - .7 * ck))
 # 3 羽：中軸與斜向羽枝
-c = np.abs(x - .5); bar = .5 + .5 * np.sin((y * 46 - c * 40) * 2 * np.pi * .5 + 3 * fbm(N, 4, seed=20)); shaft = np.exp(-(c / .025) ** 2); split = sm(.72, .8, fbm(N, 3, 14, 3, 21)) * sm(.1, .3, c)
-cells[3] = (cl(.42 + .22 * bar + .4 * shaft + .22 * sm(.34, .5, c) - .3 * split), cl(sm(.36, .5, c) + shaft * .35), cl(.5 + .3 * bar - .4 * split))
+c = np.abs(x - .5); bar = cl(.5 + .9 * (warp(fbm(N, 3, 18, 3, 20), .04, 44) - .5) + .28 * np.sin((y * 9 - c * 7) * 2 * np.pi + 4 * fbm(N, 3, seed=20))); shaft = np.exp(-(c / .025) ** 2); split = sm(.72, .8, fbm(N, 3, 14, 3, 21)) * sm(.1, .3, c)
+cells[3] = (cl(.40 + .24 * bar + .34 * shaft + .22 * sm(.34, .5, c) - .3 * split), cl(sm(.36, .5, c) + shaft * .35), cl(.5 + .3 * bar - .4 * split))
 # 4 布：織紋、縱褶、下襬紋樣
-wv = .5 + .25 * np.sin(x * N * .8) + .25 * np.sin(y * N * .8); fold = fbm(N, 9, 1.4, 3, 22); hem = sm(.90, .93, y) * (1 - sm(.96, .985, y)); wave = (np.abs(((x * 12) % 1) - .5) + np.abs(((y * 24) % 1) - .5) < .36) * sm(.80, .82, y) * (1 - sm(.885, .895, y))
-cells[4] = (cl(.55 + .12 * (wv - .5) + .75 * (fold - .5) + .3 * hem + .22 * wave), cl(hem + wave * .8), cl(.5 + .8 * (fold - .5)))
+wv = fbm(N, 26, 26, 3, 45); fold = fbm(N, 6, 1, 3, 22); hem = sm(.90, .93, y) * (1 - sm(.96, .985, y)); wave = (np.abs(((x * 12) % 1) - .5) + np.abs(((y * 24) % 1) - .5) < .36) * sm(.80, .82, y) * (1 - sm(.885, .895, y))
+cells[4] = (cl(.55 + .28 * (wv - .5) + .75 * (fold - .5) + .3 * hem + .22 * wave), cl(hem + wave * .8), cl(.5 + .8 * (fold - .5)))
 # 5 樹皮：深溝，溝底燒紅
-r1 = warp(fbm(N, 14, 2, 4, 23), .10, 24); rid = 1 - np.abs(r1 - .5) * 2; gro = sm(.78, .93, rid); fine = fbm(N, 50, 8, 3, 25); hot = gro * sm(.42, .62, fbm(N, 4, 3, 3, 26))
+r1 = warp(fbm(N, 6, 1.4, 4, 23), .12, 24); rid = 1 - np.abs(r1 - .5) * 2; gro = sm(.80, .95, rid); fine = fbm(N, 22, 5, 3, 25); hot = gro * sm(.42, .62, fbm(N, 4, 3, 3, 26))
 cells[5] = (cl(.62 + .4 * (fine - .5) - .5 * gro + .15 * (fbm(N, 3, seed=27) - .5)), hot, cl(.75 - .7 * gro + .3 * (fine - .5)))
 # 6 火：向上收束的亮帶
 fl = fbm(N, 7, 2.2, 4, 28); cells[6] = (cl(.55 + .7 * (fl - .4) + .25 * (1 - y)), cl(.5 + .9 * (fl - .42)), cl(fl))
 # 7 金屬：刮痕與鏽
 sc = fbm(N, 3, 70, 3, 29); pat = sm(.5, .62, fbm(N, 6, seed=30)); cells[7] = (cl(.66 + .3 * (sc - .5) - .3 * pat), cl(pat * .0 + .15 * (sc > .72)), cl(.6 - .3 * pat))
 # 8 毛
-hr = fbm(N, 60, 5, 3, 31); hr2 = fbm(N, 26, 4, 3, 32); cells[8] = (cl(.55 + .55 * (hr - .5) + .35 * (hr2 - .5)), cl(sm(.62, .74, hr2)), cl(hr))
+hr = fbm(N, 26, 3, 3, 31); hr2 = fbm(N, 12, 3, 3, 32); cells[8] = (cl(.55 + .55 * (hr - .5) + .35 * (hr2 - .5)), cl(sm(.62, .74, hr2)), cl(hr))
 # 9 符紙：墨線咒文（自創筆畫）
 im = Image.new('L', (N, N), 0); dr = ImageDraw.Draw(im); R = np.random.default_rng(33)
 dr.rectangle((22, 14, N - 22, N - 14), outline=230, width=5); dr.ellipse((92, 26, 164, 98), outline=255, width=9); dr.ellipse((118, 52, 138, 72), fill=255); cy = 108

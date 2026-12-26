@@ -24,7 +24,7 @@ def lantern_s():
         return (j == 2 and -.95 < Cc(a - .5) < -.55) or (j == 6 and Cc(a - 2.6) > .93)
     def warpb(p, u, v): k = 1 + .07 * S(3 * u * TAU + 1) * S(v * 3.1); return Vector((p.x * k + .06 * (p.z - .5) ** 2 + .03 * S(p.z * 9), p.y * k, p.z + .035 * S(u * TAU + .8)))
     bn = lambda p: {'top': 1.0} if p.z > .655 else {'body': 1.0}
-    m.lathe(prof, 14, rib=.022, ribn=8, fn=warpb, hole=hole, close=(False, False), region='paper', col=lambda p, uv: mix(PAPER, P['cyan'], .22 + .2 * abs(S(p.z * 14))) * (.72 + .3 * p.z), glow=lambda p, uv: .34 + .25 * (1 - abs(p.z - .6) * 2), bone=bn, sharp=50)
+    m.lathe(prof, 14, rib=.022, ribn=8, fn=warpb, hole=hole, close=(False, False), region='paper', col=lambda p, uv: mix(PAPER, P['cyan'], .30) * (.62 + .3 * p.z) * (.42 if round(uv[1] * 8) % 2 else 1.0), glow=lambda p, uv: (.62 if round(uv[1] * 8) % 2 else 1.0) * (.16 + .50 * math.exp(-((p.z - .56) / .26) ** 2)), bone=bn, sharp=50)
     # 竹骨：橫圈露在破洞處，縱骨斷掉翹起
     for z, r, b in ((.42, .44, 'body'), (.76, .43, 'top')):
         m.tube([warpb(Vector((Cc(i / 9 * TAU) * r, S(i / 9 * TAU) * r, z)), i / 9, z) for i in range(10)], .015, 3, col=WOODL, region='wood', bone=b, cap=False)
@@ -41,9 +41,9 @@ def lantern_s():
         m.add([c + o + sd * Cc(k / 8 * TAU) * r * (1.25 if k % 2 else 1) + up * S(k / 8 * TAU) * r * (.75 if k < 4 else 1.0) for k in range(8)] + [c + o * 1.4], [(8, k, (k + 1) % 8) for k in range(8)], None, col=WHITE, glow=g, bone='top')
         m.tube([c + o + sd * Cc(k / 7 * TAU) * r * 1.25 + up * S(k / 7 * TAU) * r * 1.02 for k in range(8)], .016, 3, col=DARK, bone='top', cap=False) if a < -1.5 else None
     # 內火
-    m.lathe(flame_prof(.23, .62, 5), 6, center=(0, 0, .30), wob=.25, col=WHITE, glow=lambda p, uv: 1.0 - .28 * uv[1], flut=lambda p, uv: uv[1] * .5, region='flame', bone='flame', close=(True, False))
+    m.lathe(flame_prof(.25, 1.04, 6), 6, center=(0, 0, .30), wob=.25, col=WHITE, glow=lambda p, uv: 1.0 - .22 * uv[1], flut=lambda p, uv: uv[1] * .5, region='flame', bone='flame', close=(True, False))
     # 上下木圈、提把、斷繩、流蘇
-    for z, r, b, h in ((.20, .20, 'body', .07), (.99, .20, 'top', .075)): m.lathe([(r * .82, z), (r, z + h * .25), (r * 1.02, z + h * .7), (r * .84, z + h)], 8, wob=.05, col=WOOD, region='wood', bone=b, fn=lambda p, u, v: Vector((p.x + .06 * (p.z - .5) ** 2, p.y, p.z + .02 * S(u * TAU))))
+    for z, r, b, h in ((.20, .20, 'body', .07), (.985, .215, 'top', .085)): m.lathe([(r * .82, z), (r, z + h * .25), (r * 1.02, z + h * .7), (r * .80, z + h), (r * .74, z + h * .3)][:4 if b == 'body' else 5], 8, wob=.05, col=WOOD * 1.25, region='wood', bone=b, close=(b == 'body', False), fn=lambda p, u, v: Vector((p.x + .06 * (p.z - .5) ** 2, p.y, p.z + .02 * S(u * TAU))))
     m.tube([(-.13, 0, 1.05), (-.15, .01, 1.17), (-.05, .02, 1.27), (.09, .01, 1.24), (.16, 0, 1.12), (.14, 0, 1.05)], .021, 4, col=WOOD, region='rope', bone='hook')
     m.tube([(.05, .02, 1.26), (.14, .05, 1.36), (.26, .07, 1.33), (.33, .1, 1.22)], lambda t: .016 * (1 - .4 * t), 3, col=mix(P['cyan'], WHITE, .3) * .6, region='rope', flut=lambda p, uv: uv[1], bone='hook')
     m.tube([(0, -.02, .2), (.01, -.04, .12), (0, -.03, .05)], [.03, .045, .012], 5, col=TEALC, region='fur', flut=lambda p, uv: uv[1] * .8, bone='body')
@@ -67,30 +67,30 @@ def lantern_s():
 
 def lantern_l():
     m = Mesh(5)
-    tiers = [(.20, .44, .40, 0, 'low'), (.70, .345, .33, .03, 'mid'), (1.13, .24, .27, -.02, 'cap')]  # 底高, 半徑, 高, 偏移
+    tiers = [(.20, .53, .42, 0, 'low'), (.70, .425, .34, .03, 'mid'), (1.13, .315, .28, -.02, 'cap')]  # 底高, 半徑, 高, 偏移
     for k, (z0, R, H, ox, b) in enumerate(tiers):
-        seg = [14, 12, 10][k]; n = [6, 6, 5][k]; prof = [(R * (.62 + .38 * S(math.pi * (.13 + .74 * j / n)) ** .7), z0 + H * j / n) for j in range(n + 1)]; ph = k * 1.7
+        seg = [14, 12, 10][k]; n = [6, 6, 5][k]; prof = [(R * (.50 + .50 * S(math.pi * (.10 + .78 * j / n)) ** .75), z0 + H * j / n) for j in range(n + 1)]; ph = k * 1.7
         def hole(u, v, k=k): fr = Cc(u * TAU + math.pi / 2); return (k == 0 and .38 < v < .62 and fr > .35) or (k == 1 and .55 < v < .72 and fr > .55 and abs(Cc(u * TAU)) > .22) or (Cc(u * TAU - ph * 2) > .93 and .3 < v < .7)
-        m.lathe(prof, seg, center=(ox, 0, 0), rib=.03, ribn=seg // 2, wob=.03, hole=hole, close=(False, False), region='paper', col=lambda p, uv: mix(PAPER, P['gold'], .12) * (.75 + .3 * uv[1]), glow=lambda p, uv: .30 + .30 * S(math.pi * uv[1]), bone=b, sharp=50)
+        m.lathe(prof, seg, center=(ox, 0, 0), rib=.03, ribn=seg // 2, wob=.03, hole=hole, close=(False, False), region='paper', col=lambda p, uv: mix(PAPER, P['gold'], .12) * (.75 + .3 * uv[1]), glow=lambda p, uv: (.62 if round(uv[1] * n) % 2 else 1.0) * (.22 + .44 * S(math.pi * uv[1])), bone=b, sharp=50)
         for j in (1, n - 1): m.lathe([(prof[j][0] * 1.05, prof[j][1] - .014), (prof[j][0] * 1.05, prof[j][1] + .014)], seg, center=(ox, 0, 0), col=WOODL, region='wood', bone=b, close=(False, False))
         m.lathe(flame_prof(R * .5, H * 1.05, 4), 5, center=(ox, 0, z0 + .03), wob=.2, col=WHITE, glow=.95, region='flame', bone=b, close=(True, False))
         # 屋簷：六角翹簷瓦頂
-        zr = z0 + H; er = R * 1.32
-        m.lathe([(R * .60, zr - .01), (er, zr + .015), (er * .99, zr + .045), (er * .62, zr + .10), (R * .52, zr + .13)], 12, center=(ox, 0, 0), region='tile', col=mix(P['slate'], P['blue'], .12) * 1.5, bone=b, fn=lambda p, u, v, er=er: Vector((p.x, p.y, p.z + .10 * (max(0, Cc(u * TAU * 3)) ** 3) * (math.hypot(p.x, p.y) / er) ** 4)) , sharp=40)
+        zr = z0 + H; er = R * .92
+        m.lathe([(R * .60, zr - .01), (er, zr + .015), (er * .99, zr + .045), (er * .62, zr + .10), (R * .52, zr + .13)], 12, center=(ox, 0, 0), region='tile', col=lambda p, uv, er=er: P['gold'] * .55 if math.hypot(p.x - ox, p.y) > er * .95 else mix(P['ink'], P['slate'], .8) * 1.5, bone=b, fn=lambda p, u, v, er=er: Vector((p.x, p.y, p.z + .10 * (max(0, Cc(u * TAU * 3)) ** 3) * (math.hypot(p.x, p.y) / er) ** 4)) , sharp=40)
         for q in range(6):
             a = q / 6 * TAU * 1.0 + (0 if True else 0)
             if q % 2: continue
             c = Vector((ox + Cc(a) * er * .98, S(a) * er * .98, zr + .11)); m.blob(.026, c, 0, (1, 1, 1.3), col=GOLD, glow=.75, bone=b); m.tube([c + Vector((0, 0, -.03)), c + Vector((Cc(a) * .02, S(a) * .02, -.13)), c + Vector((Cc(a) * .03, S(a) * .03, -.24 - .03 * k))], [.007, .024, .006], 3, col=mix(P['blood'] * 0 + P['gold'], WHITE, .1) * .8, region='fur', flut=lambda p, uv: uv[1], bone=b, glow=.15)
     # 底層裂口的獠牙、上層的兩眼
     for k in range(9):
-        a = -math.pi / 2 + (k - 4) * .26; up = k % 2; c = Vector((Cc(a), S(a), 0)); sd = Vector((-S(a), Cc(a), 0)); z = .455 if up else .345; L = (.12 + .03 * S(k * 3)) * (-1 if up else .8); r = .435
+        a = -math.pi / 2 + (k - 4) * .26; up = k % 2; c = Vector((Cc(a), S(a), 0)); sd = Vector((-S(a), Cc(a), 0)); z = .455 if up else .345; L = (.12 + .03 * S(k * 3)) * (-1 if up else .8); r = .52
         m.add([c * r + sd * .055 + Vector((0, 0, z)), c * r - sd * .055 + Vector((0, 0, z)), c * (r + .05) + Vector((0, 0, z + L)), c * (r - .03) + Vector((0, 0, z))], [(0, 1, 2), (1, 3, 2), (3, 0, 2)], [(0, 0), (1, 0), (.5, 1), (.5, 0)], col=PAPER * 1.15, glow=.3, region='paper', bone='jaw' if not up else 'low')
-    for sx in (-1, 1): m.tube([(sx * .30 + .03, -.19, .985), (sx * .20 + .03, -.33, .955), (sx * .07 + .03, -.36, .90)], [.012, .03, .012], 4, flat=.5, col=DARK, bone='mid')
+    for sx in (-1, 1): m.tube([(sx * .37 + .03, -.23, .985), (sx * .25 + .03, -.405, .955), (sx * .08 + .03, -.445, .90)], [.012, .03, .012], 4, flat=.5, col=DARK, bone='mid')
     # 頂飾：火焰寶珠
     m.lathe([(.06, 1.52), (.09, 1.55), (.05, 1.59), (.075, 1.65), (.045, 1.72), (.001, 1.84)], 8, center=(-.02, 0, 0), wob=.1, col=GOLD, glow=.8, region='metal', bone='cap')
     # 符紙：三長兩短，跟著擺
     for a, z, L, w, b in ((-1.15, .70, .44, .13, 'mid'), (-2.2, .68, .34, .11, 'mid'), (.6, .72, .40, .12, 'mid'), (2.5, .70, .36, .11, 'low'), (-1.65, 1.12, .27, .10, 'cap')):
-        c = Vector((Cc(a), S(a), 0)); sd = Vector((-S(a), Cc(a), 0)); R0 = .47 if z < 1 else .35
+        c = Vector((Cc(a), S(a), 0)); sd = Vector((-S(a), Cc(a), 0)); R0 = .54 if z < 1 else .42
         m.sheet(lambda u, v, c=c, sd=sd, R0=R0, z=z, L=L, w=w: c * (R0 + .05 * S(v * 2.6) + .015 * S(u * 3.1)) + sd * (u - .5) * w * (1 - .1 * v) + Vector((0, 0, z - L * v)), 2, 5, region='talisman', col=P['paper'], glow=.22, flut=lambda p, uv: uv[1] ** 1.4, bone=b)
     # 火尾與短足
     for q, (a, r) in enumerate(((.3, .2), (2.2, .22), (4.3, .2))): m.tube([(Cc(a) * r, S(a) * r, .22), (Cc(a) * r * 1.35, S(a) * r * 1.35, .12), (Cc(a) * r * 1.2, S(a) * r * 1.2, .02)], [.075, .055, .075], 5, cap=False, col=WOOD, region='bark', bone=['legL', 'legR', 'legB'][q]); m.blob(.085, (Cc(a) * r * 1.25, S(a) * r * 1.25 - .03, .035), 0, (1, 1.3, .5), cut=-.035, col=WOOD * .8, region='wood', bone=['legL', 'legR', 'legB'][q])
@@ -215,8 +215,8 @@ def lion_face(m, c, r, bone, big):
         m.tube([(x + sx * .05 * k, y - .30 * k, z + .115 * k), (x + sx * .15 * k, y - .30 * k, z + .20 * k), (x + sx * .28 * k, y - .17 * k, z + .20 * k)], [.03 * k, .055 * k, .02 * k], 5 if big else 3, col=STONE * 1.15, region='stone', bone=bone)   # 眉
 def lion_s():
     m = Mesh(21); sc = lambda p, uv: STONE * (.75 + .35 * smooth(0, .8, p.z))
-    m.blob(.36, (0, .12, .36), 2, (.95, 1.12, .86), amp=.16, freq=1.7, col=sc, glow=.0, region='crack', bone='body', sharp=32)
-    m.blob(.325, (0, -.20, .60), 2, (1.05, .92, .95), amp=.10, freq=2.0, col=sc, region='crack', bone='head', sharp=32)
+    m.blob(.36, (0, .12, .36), 2, (.95, 1.12, .86), amp=.16, freq=1.7, col=sc, glow=.60, region='crack', bone='body', sharp=32)
+    m.blob(.325, (0, -.20, .60), 2, (1.05, .92, .95), amp=.10, freq=2.0, col=sc, glow=.60, region='crack', bone='head', sharp=32)
     lion_face(m, (0, -.26, .60), .30, 'head', False)
     for k in range(8):   # 捲雲鬃：大小錯落，不對稱
         a = -.5 + k / 7 * (math.pi + 1.0); r = .30 + .02 * S(k * 3); q = .135 + .03 * S(k * 2.2); sg = 1 if k % 2 else -1; M = eul((74, 0, 0))

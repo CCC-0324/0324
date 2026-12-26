@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mat, G, PAL, QUAD } from './glsl.js';
 import { SHADE } from './units.js';
-import { b64, loadImage, staticAttrs } from './assets.js';
+import { loadImage, staticAttrs, lod } from './assets.js';
 import { LAYOUTS } from './layout.js';
 import { P } from './fx.js';
 import { PH } from '../sim/const.js';
@@ -18,11 +18,11 @@ class Props { // 一種物件一次 instanced 繪製，只送畫面附近的
     this.cap = cap; this.d = new Float32Array(cap * IS); this.ib = new THREE.InstancedInterleavedBuffer(this.d, IS, 1).setUsage(THREE.DynamicDrawUsage); ['iA', 'iB', 'iC'].forEach((n, i) => this.geo.setAttribute(n, new THREE.InterleavedBufferAttribute(this.ib, 4, i * 4))); this.geo.instanceCount = 0;
     this.mesh = new THREE.Mesh(this.geo, mat({ side: THREE.DoubleSide, vertexShader: `in vec3 position,normal; in vec2 uv; in vec4 aCol,aMisc,iA,iB,iC; uniform mat4 viewMatrix,projectionMatrix; out vec2 vUv; out vec4 vCol; out vec3 vN,vW; out vec4 vM; flat out vec4 vI;
       void main(){ float cy=cos(iB.x),sy=sin(iB.x),ct=cos(iB.y),st=sin(iB.y); vec3 p=position*iA.w,n=normal; p=vec3(p.x*ct-p.y*st,p.x*st+p.y*ct,p.z); n=vec3(n.x*ct-n.y*st,n.x*st+n.y*ct,n.z); vec3 w=vec3(p.x*cy+p.z*sy,p.y,-p.x*sy+p.z*cy)+iA.xyz; float f=aMisc.y*aMisc.y; if(f>.001){ vec2 g=field(w.xz).ga; float t=uT*1.6+w.x*.6+w.z*.4; vec2 wind=uWind*(.10+.10*sin(t)+.05*sin(t*2.7+iB.z*9.)); w.xz+=f*(wind+vec2(sin(t*5.),cos(t*4.3))*min(1.,g.y)*.16); w.y-=f*min(1.,g.y)*.10; } vN=vec3(n.x*cy+n.z*sy,n.y,-n.x*sy+n.z*cy); vUv=uv; vCol=aCol; vM=aMisc; vW=w; vI=iC; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
-      fragmentShader: SHADE + `in vec2 vUv; in vec4 vCol; in vec3 vN,vW; in vec4 vM; flat in vec4 vI; out vec4 o; void main(){ vec3 at=texture(tAtlas,vUv).rgb; vec3 V=normalize(uCam-vW),N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 dx=dFdx(vW),dy=dFdy(vW); vec3 r1=cross(dy,N),r2=cross(N,dx); float det=dot(dx,r1); vec3 gr=sign(det)*(dFdx(at.b)*r1+dFdy(at.b)*r2); N=normalize(abs(det)*N-gr*.06); vec3 alb=pow(vCol.rgb,vec3(2.2))*vI.w; float fl=.85+.15*sin(uT*11.+vI.y*7.)*sin(uT*7.3+vI.y);
+      fragmentShader: SHADE + `in vec2 vUv; in vec4 vCol; in vec3 vN,vW; in vec4 vM; flat in vec4 vI; out vec4 o; void main(){ vec3 at=texture(tAtlas,vUv).rgb; vec3 V=normalize(uCam-vW),N=normalize(vN); if(!gl_FrontFacing) N=-N; N=bump(N,vW,vUv,at.b,.05); vec3 alb=pow(vCol.rgb,vec3(2.2))*vI.w; float fl=.85+.15*sin(uT*11.+vI.y*7.)*sin(uT*7.3+vI.y);
         vec3 c=shade(alb,at,N,vW,V,vM.x,vCol.a*vI.x,mix(vec3(.05,.75,.62),vec3(.8,.97,1.),.35),fl,.7,vec3(0.),0.); c=fogMix(c,vW); o=vec4(c*uDim,1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.); }` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 1; this.mesh.visible = false; scene.add(this.mesh);
   }
   // items: [x,y,z,scale,yaw,tilt,seed,燈號,明度]
-  cull(B, lit) { let n = 0; const d = this.d, r = this.rad; for (const it of this.items) { const R = r * it[3] + 2; if (it[0] < B.x0 - R || it[0] > B.x1 + R || it[2] < B.z0 - R - 4 || it[2] > B.z1 + R + 3) continue; const o = n++ * IS; d[o] = it[0]; d[o + 1] = it[1]; d[o + 2] = it[2]; d[o + 3] = it[3]; d[o + 4] = it[4]; d[o + 5] = it[5]; d[o + 6] = it[6]; d[o + 8] = it[7] >= 0 ? lit[it[7]] : -it[7] - 1; d[o + 9] = it[6] * 10; d[o + 11] = it[8]; } this.geo.instanceCount = n; this.mesh.visible = n > 0; if (n) { this.ib.clearUpdateRanges(); this.ib.addUpdateRange(0, n * IS); this.ib.needsUpdate = true; } }
+  cull(B, lit, far) { let n = 0; lod(this.geo, this.g, far); const d = this.d, r = this.rad; for (const it of this.items) { const R = r * it[3] + 2; if (it[0] < B.x0 - R || it[0] > B.x1 + R || it[2] < B.z0 - R - 4 || it[2] > B.z1 + R + 3) continue; const o = n++ * IS; d[o] = it[0]; d[o + 1] = it[1]; d[o + 2] = it[2]; d[o + 3] = it[3]; d[o + 4] = it[4]; d[o + 5] = it[5]; d[o + 6] = it[6]; d[o + 8] = it[7] >= 0 ? lit[it[7]] : -it[7] - 1; d[o + 9] = it[6] * 10; d[o + 11] = it[8]; } this.geo.instanceCount = n; this.mesh.visible = n > 0; if (n) { this.ib.clearUpdateRanges(); this.ib.addUpdateRange(0, n * IS); this.ib.needsUpdate = true; } }
 }
 // 地面共用：由高度差得到法線、月光、軍團光（帶方向）、燈、積水反光
 const GND = /* glsl */`
@@ -31,8 +31,8 @@ vec2 mapUv(vec2 p){ return clamp(p*uMapS.xy+.5,.001,.999); }
 float cloudSh(vec2 p){ return smoothstep(.30,.62,noi(p*.011+uT*vec2(.0045,.0022)).r); }
 vec3 lit(vec3 alb,vec3 N,float ao,float wet,float rough){
   vec2 p=vW.xz; vec3 V=normalize(uCam-vW); float sh=cloudSh(p); vec3 l0=lmRaw(p); vec3 lx=lmRaw(p+vec2(.9,0.)),lz=lmRaw(p+vec2(0.,.9)); vec2 g=vec2(lum(lx-l0),lum(lz-l0)); float gl=length(g); vec2 ld=g/(gl+.03); vec3 L=lmC(l0);
-  float ndl=sat(dot(N,uMoonDir)); vec3 c=alb*(uMoonCol*pow(ndl,1.5)*(.30+.95*sh)*ao+mix(uAmbB,uAmbT,N.y)*(.8+.5*ao));
-  float dirl=1.+dot(N.xz,ld)*2.4; c+=alb*L*max(.12,dirl)*2.9*ao+L*.020; c+=alb*lampLight(vW,N)*3.4*ao;
+  float ndl=sat(dot(N,uMoonDir)); vec3 c=alb*(uMoonCol*pow(ndl,2.)*(.14+.86*sh*sh)*ao+mix(uAmbB,uAmbT,N.y)*(.55+.5*ao));
+  float dirl=1.+dot(N.xz,ld)*2.8; c+=alb*L*max(.10,dirl)*4.2*ao+L*.012; c+=alb*lampLight(vW,N)*3.4*ao;
   vec3 R=reflect(-V,N); float fr=.05+.55*pow(1.-sat(dot(N,V)),3.); float sp=pow(sat(dot(R,uMoonDir)),mix(14.,70.,wet)); c+=uMoonCol*sp*(.10+1.5*wet)*fr*3.*(.25+.75*sh)*ao*(1.-rough);
   vec2 rp=p+R.xz*(.75/max(R.y,.25)); c+=light(rp)*wet*(.10+fr*1.6); float ls=pow(sat(dot(R,normalize(uLamp.xyz-vW))),26.); c+=uLampCol*uLamp.w*ls*(.10+.9*wet)*.9/(1.+.06*dot(uLamp.xyz-vW,uLamp.xyz-vW));
   return c; }`;
@@ -40,7 +40,7 @@ const TEMPLE = GND + /* glsl */`
 void main(){ vec2 p=vW.xz,u=mapUv(p); vec2 e=vec2(1./1024.,1./2048.); vec2 m=texture(tMap,u).rg; float hx=texture(tMap,u+vec2(e.x,0.)).g-m.g, hz=texture(tMap,u+vec2(0.,e.y)).g-m.g; vec3 k=texture(tMask,u).rgb; vec3 d=texture(tDet,p*.21).rgb, d2=texture(tDet,p*.077+.3).rgb; float pv=smoothstep(.35,.65,k.r);
   float dt=mix(mix(d.g,d.b,smoothstep(.35,.7,d2.g+k.g*.5)*.8),d.r,pv); float bx=dFdx(dt),bz=dFdy(dt);
   vec3 N=vec3(-hx*7.5,1.,-hz*7.5); vec3 q1=dFdx(vW),q2=dFdy(vW); N.xz-=vec2(bx/max(1e-4,length(q1)),-bz/max(1e-4,length(q2)))*mix(.022,.012,pv)*(1.-k.b*.8); N=normalize(N);
-  float a=m.r*(.55+.9*dt); vec3 stone=mix(vec3(.040,.056,.078),vec3(.20,.25,.31),a), soil=mix(vec3(.012,.016,.022),vec3(.090,.094,.098),a), leaf=vec3(.150,.105,.050);
+  float gap=smoothstep(.30,.44,m.g+(d.r-.5)*.34+(d2.g-.5)*.10); pv*=mix(1.,gap,smoothstep(.35,.65,k.r)*.92); float a=m.r*(.55+.9*dt); vec3 stone=mix(vec3(.030,.042,.058),vec3(.185,.225,.275),a*a*1.25), soil=mix(vec3(.012,.016,.022),vec3(.090,.094,.098),a), leaf=vec3(.150,.105,.050);
   vec3 alb=mix(soil,stone,pv); float lf=smoothstep(.50,.62,m.r)*(1.-pv)*smoothstep(.3,.6,d.b+d2.b*.4); alb=mix(alb,leaf*(.5+dt),lf*.75); alb=mix(alb,vec3(.022,.060,.056)*(.5+1.3*d.b),k.g*mix(.85,.55,pv)*smoothstep(.25,.6,d.b+.35*k.g));
   float wet=smoothstep(.45,.75,k.b)*smoothstep(.75,.25,m.g); alb*=1.-.45*wet; float ao=mix(.50,1.,smoothstep(.10,.55,m.g)); N=normalize(mix(N,vec3(0.,1.,0.)+vec3(d.r-.5,0.,d.g-.5)*.05,wet*.85));
   vec2 out2=max(vec2(0.),abs(p)-vec2(19.,39.)); alb*=1.-.6*sat((out2.x+out2.y)*.2);
@@ -78,7 +78,7 @@ export class Stage {
   update(dt, w) {
     this.t += dt; const R = this.R, B = R.cam.box; if (!this.L) return; if (w.phase === PH.CLEAR && w.stage < 2 && w.stage === this.i) this.prepare(this.i + 1);
     const rr = w.armyR + 3.2, boss = w.bossOn && w.time - w.bossStart < 2.2; for (let i = 0; i < this.lamps.length; i++) { const l = this.lamps[i], d = Math.hypot(l[0] - R.rx, l[1] - R.rz), on = d < rr && !boss ? 1 : 0, k = this.lit[i]; if (on && k < 0.05) { R.part.burst(4, l[0], 1.35 * l[2], l[1], 0.5, 1.8, 0.8, 0.22, P.SPIRIT, PAL.frost, 1, 1, -1.5, 1.2, 0, 2); R.dir.sfx?.(99, l[0], l[1], 0, 0, 0, 0, w); } this.lit[i] += (on - k) * (1 - Math.exp(-dt * (boss ? 9 : on ? 4 : 0.45))); }
-    if (R.q.L.deco === 0) this.leaves.visible = false; for (const k in this.props) if (this.props[k].items.length) this.props[k].cull(B, this.lit);
+    if (R.q.L.deco === 0) this.leaves.visible = false; for (const k in this.props) if (this.props[k].items.length) this.props[k].cull(B, this.lit, R.cam.span > 15.5);
   }
   lights(L) { const c = this.lc || (this.lc = PAL.cyan.clone().lerp(PAL.frost, 0.45)); for (let i = 0; i < this.lamps.length; i++) if (this.lit[i] > 0.02) { const l = this.lamps[i]; L.add(l[0], l[1], 4.6 * l[2], c, this.lit[i] * (0.62 + 0.07 * Math.sin(this.t * 9 + i * 3))); } }
 }

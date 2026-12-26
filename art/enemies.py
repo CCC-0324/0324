@@ -96,7 +96,7 @@ def assassin():
 
 def bomber():
     m = Mesh(55); R = dict(RIG); R.update(hip=((0, 0, .34), 'root'), torso=((0, 0, .40), 'hip'), head=((0, -.06, .98), 'torso'), armL=((-.34, 0, .78), 'torso'), armR=((.34, 0, .78), 'torso'), legL=((-.17, 0, .34), 'hip'), legR=((.17, 0, .34), 'hip'))
-    m.blob(.42, (0, -.02, .62), 2, (1.0, .98, .92), amp=.16, freq=2, col=lambda p, uv: mix(BARK, RED, .35 * smooth(.3, .0, abs(p.z - .6)) * (p.y < 0)), glow=1.0, region='crack', bone='torso', sharp=40)
+    m.blob(.42, (0, -.02, .62), 2, (1.0, .98, .92), amp=.16, freq=2, col=lambda p, uv: mix(BARK * 1.15, RED, .22 * smooth(.3, .0, abs(p.z - .6)) * (p.y < 0)), glow=.62, region='crack', bone='torso', sharp=40)
     for a in (.4, 2.2, 3.9, 5.3): m.tube([(Cc(a + q * .35) * (.42 - .02 * q * q * .2), S(a + q * .35) * .41, .30 + .20 * q) for q in range(4)], [.02, .03, .026, .006], 3, cap=False, col=BARK * .8, region='bark', glow=.2, bone='torso')      # 勒住肚子的藤
     m.blob(.12, (.03, -.12, 1.03), 1, (1, 1, .85), amp=.35, col=BARK * 1.2, glow=.4, region='bark', bone='head', sharp=28); eyes(m, [(-.03, -.225, 1.05), (.07, -.215, 1.03)], .026)
     m.tube([(.02, -.04, 1.10), (.08, .02, 1.24), (.02, .06, 1.35), (.10, .08, 1.42)], [.026, .02, .016, .022], 3, col=mix(P['paper'], RED, .4) * .7, region='rope', bone='head'); m.blob(.05, (.10, .08, 1.45), 0, (1, 1, 1.5), col=P['blood'], glow=1, bone='head')   # 頭頂引信

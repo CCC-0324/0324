@@ -1,5 +1,6 @@
 // 粒子、貼地圖形、光絲、傷害數字。全部是固定容量的 instanced 環形緩衝，CPU 只寫入新生的。
 import * as THREE from 'three';
+import { CHARGE_T } from '../sim/const.js';
 import { mat, G } from './glsl.js';
 const quad = () => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
 const PMA = { side: THREE.DoubleSide, /* 貼地的面朝下繞，單面會整個被剔除 */ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation };
@@ -90,6 +91,29 @@ export class Ribbons {
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 22; scene.add(this.mesh);
   }
   put(p0x, p0y, p0z, p1x, p1y, p1z, p2x, p2y, p2z, p3x, p3y, p3z, dur, width, tail, col, k, mode, toLamp, jag = 0, delay = 0) { const o = this.r.next(), d = this.r.d; d[o] = p0x; d[o + 1] = p0y; d[o + 2] = p0z; d[o + 3] = G.uT.value + 0.0001 + delay; d[o + 4] = p1x; d[o + 5] = p1y; d[o + 6] = p1z; d[o + 7] = dur; d[o + 8] = p2x; d[o + 9] = p2y; d[o + 10] = p2z; d[o + 11] = width; d[o + 12] = p3x; d[o + 13] = p3y; d[o + 14] = p3z; d[o + 15] = tail; d[o + 16] = col.r; d[o + 17] = col.g; d[o + 18] = col.b; d[o + 19] = mode; d[o + 20] = toLamp; d[o + 21] = k; d[o + 22] = Math.random(); d[o + 23] = jag; }
+}
+
+// ---- 衝鋒的墨跡：一整塊貼著隊伍走的大筆觸。前緣破浪、兩肩船跡、尾巴飛白都在同一片裡，永遠接在腳後 ----
+export class Wake {
+  constructor(scene) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.p = { value: new THREE.Vector4() }; this.q = { value: new THREE.Vector4() }; this.k = 0;
+    this.mesh = new THREE.Mesh(g, mat({ ...PMA, depthTest: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3, uniforms: { uP: this.p, uQ: this.q }, // uP 位置與方向；uQ＝(軍團半徑, 前緣距離, 出現, 長度)
+      vertexShader: `in vec3 position; uniform vec4 uP,uQ; uniform mat4 viewMatrix,projectionMatrix; out vec2 q; out vec2 vW; void main(){ q=vec2(position.x*1.75,mix(-3.1,uQ.y+.35,position.y)); vec2 w=uP.xy+(uP.zw*q.y+vec2(-uP.w,uP.z)*q.x)*uQ.x; vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w.x,.045,w.y,1.); }`,
+      fragmentShader: `uniform vec4 uP,uQ; in vec2 q; in vec2 vW; out vec4 o; void main(){ if(uDebug>.5){ o=vec4(1./64.,0.,0.,0.); return; }
+        float al=dot(vW,uP.zw), la=q.x*uQ.x, F=uQ.y, x=abs(q.x), T=max(0.,-q.y-.35); /* al：沿衝向的世界座標，筆毛的紋路留在地上，隊伍從上面過去 */
+        float br=noi(vec2(la*.115+.3,al*.011)).r*.60+noi(vec2(la*.36,al*.021+.4)).g*.40;
+        /* 前緣：尖頭在最前，往後張開，過了肩膀越走越散 */
+        float b=F-q.y, ed=b<0.?-1.:min(.74*b+.42*sqrt(b),1.10)+.055*max(0.,b-F); float sd=step(0.,q.x)*.37; float n1=noi(vec2(al*.050+sd,x*.8)).r-.5; float W=mix(.17,.10,sat(b/2.2)), e=(x-ed+n1*.20)/W; float dry=mix(.20,.66,sat(b/2.9)); float n2=noi(vec2(e*.13+.2+sd,al*.045)).r*.55+noi(vec2(e*.42+sd,al*.10)).g*.45; float k1=smoothstep(1.05,.45,abs(e)+(n2-.5)*.7)*smoothstep(dry-.05,dry+.12,n2+.12)*smoothstep(3.1,1.7,b)*step(0.,b);
+        float in1=smoothstep(-.02,-.42,e*W)*smoothstep(1.35,.1,b)*step(0.,b)*smoothstep(.30,.55,br); /* 尖頭裡的一層青 */
+        /* 尾巴：一支大筆刷過去，近處滿、遠處裂成一根根筆毛 */
+        float len=(1.85+.55*(noi(vec2(la*.09+.6,.5)).b-.5))*uQ.w*(1.-.38*x*x), h=T/max(.05,len); float th=mix(.24,.64,smoothstep(0.,1.,h)); float k2=smoothstep(th-.03,th+.07,br)*smoothstep(1.12,.92,x+n1*.12)*smoothstep(0.,.10,T)*smoothstep(1.,.62,h);
+        float cy=smoothstep(.52,.68,noi(vec2(la*.21+.7,al*.012+.2)).g)*k2*smoothstep(.95,.25,h);
+        float ed3=uEdge.z>0.?smoothstep(uEdge.z+.35,uEdge.z-.25,abs(vW.x)):1.; float f=uQ.z*ed3;
+        vec3 fr=vec3(.79,.96,1.), tq=vec3(.05,.74,.63); vec3 c=mix(tq,fr,smoothstep(.95,.30,abs(e+.25)))*k1*.80; float a=k1*.80; c+=tq*in1*.20; a=max(a,in1*.28);
+        c+=vec3(.006,.012,.022)*k2*(1.-a); a=max(a,k2*.74); c=mix(c,mix(tq,fr,.35*smoothstep(.75,.2,h))*.62,cy*.80); a=max(a,cy*.80); o=vec4(c*uDimF,a)*f; }` }));
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; this.mesh.visible = false; scene.add(this.mesh);
+  }
+  update(w, x, z, c, d, dt) { const on = w.chargeT > 0 && w.moving && w.phase < 90; const te = CHARGE_T - w.chargeT; this.k += ((on && te > 0.12 ? 1 : 0) - this.k) * (1 - Math.exp(-dt * (on ? 14 : 7))); this.mesh.visible = this.k > 0.02 && Math.hypot(c, d) > 0.1; if (on) this.te = te; const A = w.armyR; this.p.value.set(x, z, c, d); this.q.value.set(A, w.bossOn ? 1.25 : 1.42 + 1.9 / A, this.k, Math.min(1, Math.max(0.1, (this.te - 0.1) * 2.6))); }
 }
 
 // ---- 傷害數字：同區域 0.2 秒合併，最多 40 個 ----

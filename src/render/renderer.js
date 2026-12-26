@@ -6,7 +6,7 @@ import { Units, TIERC } from './units.js';
 import { LightMap } from './lightmap.js';
 import { Post } from './post.js';
 import { Cam } from './camera.js';
-import { Particles, Decals, Warnings, Ribbons, Digits, HOLD, P } from './fx.js';
+import { Particles, Decals, Warnings, Ribbons, Wake, Digits, HOLD, P } from './fx.js';
 import { Director } from './director.js';
 import { Stage } from './scene.js';
 import { Hero } from './hero.js';
@@ -29,7 +29,7 @@ export class Renderer {
   async load(onP = () => {}) {
     const img = async (id, r) => loadImage(id, { repeat: r }); onP(0.1); G.tAtlas.value = await img('a-atlas'); const sp = await loadRG(this.gl, 'a-sprites'), dc = await loadRG(this.gl, 'a-decals'); G.tNoise.value = await img('a-noise', true); onP(0.3); await tick();
     this.models = unpack(b64('a-models')); await loadBaked(this.gl, this.models); this.boss = new BossTex(this.gl, this.models, this.keep); if (this.keep) for (const i of [1, 2]) await this.boss.decode(i); await this.boss.redo(); onP(0.6); await tick();
-    this.post = new Post(this.gl); this.lm = new LightMap(this.post.type); this.units = new Units(this.models, this.scene); this.warn = new Warnings(dc, this.scene); this.decal = new Decals(dc, this.scene, this.warn); this.part = new Particles(sp, this.scene); this.flock = new Flock(this.scene); this.slabs = new Slabs(this.scene); this.ribbon = new Ribbons(this.scene); this.digits = new Digits(this.scene, 'HY'); this.stage = new Stage(this); this.field = new Field(this.post.type); await this.stage.load(); this.dir = new Director(this); this.hero = new Hero(this); this.foe = new Foe(this); this.hy = new Hyakki(this); this.units.hy = this.hy; this.bolts = new Bolts(sp, this.scene); this.parade = new Parade(this); onP(0.8); await tick();
+    this.post = new Post(this.gl); this.lm = new LightMap(this.post.type); this.units = new Units(this.models, this.scene); this.warn = new Warnings(dc, this.scene); this.decal = new Decals(dc, this.scene, this.warn); this.part = new Particles(sp, this.scene); this.flock = new Flock(this.scene); this.slabs = new Slabs(this.scene); this.ribbon = new Ribbons(this.scene); this.wake = new Wake(this.scene); this.digits = new Digits(this.scene, 'HY'); this.stage = new Stage(this); this.field = new Field(this.post.type); await this.stage.load(); this.dir = new Director(this); this.hero = new Hero(this); this.foe = new Foe(this); this.hy = new Hyakki(this); this.units.hy = this.hy; this.bolts = new Bolts(sp, this.scene); this.parade = new Parade(this); onP(0.8); await tick();
   }
   setStage(i) { this.stage.set(i); this.boss.use(i); this.slabs?.clear(); }
   // 繪圖環境被收回後重建：three 會自己重傳幾何與圖片，用 GPU 畫出來的貼圖要重畫一次
@@ -54,7 +54,7 @@ export class Renderer {
     const need = w.need(), sf = Math.min(1, w.souls / need); this.lampK += (0.55 + 0.45 * sf - this.lampK) * (1 - Math.exp(-dt * 8)); let li = this.lampK * (0.92 + 0.08 * Math.sin(G.uT.value * 9)) + D.lampPulse * 0.9; { const o = this.deadT ? Math.min(1, this.deadT / 0.45) : 0; if (o) { li *= (1 - o) * (0.7 + 0.3 * Math.sin(this.deadT * 60)); if (o >= 1 && Math.random() < dt * 14) this.part.put(G.uLamp.value.x, G.uLamp.value.y + 0.15, G.uLamp.value.z, 0.1, 0.8, -0.1, 1.8, 0.16, 0.5, P.SMOKE, PAL.fog, 0.5, 0, -0.1, 0.6, 1, 0); } this.des = o * 0.55; } /* 倒下：燈閃兩下就滅，留一縷煙 */ li *= 1 - 0.42 * this.cam.fk; /* 低角度鏡頭離燈很近，光要收，燈紙的紋樣才看得見 */ if (!this.hero) G.uLamp.value.set(this.rx + 0.45, 1.9, this.rz, li); else G.uLamp.value.w = li;
     const L = this.lm, B = this.cam.box, m = 3; L.begin((B.x0 + B.x1) / 2, (B.z0 + B.z1) / 2, B.x1 - B.x0 + m * 2, B.z1 - B.z0 + m * 2); L.units(w, a, w.hyT > 0.9); L.add(this.rx, this.rz, 1.2, PAL.lamp, 0, 0.62); D.lights(L); this.stage.lights?.(L, w); this.foe?.lights(L, w); this.hy.lights(L, w);
     const W = this.warn; W.begin(); W.me.value.set(this.rx, this.rz); G.uHp.value.copy(W.me.value); for (let i = 0; i < MZ; i++) if (w.zAlive[i]) W.add(w.zX[i], w.zZ[i], w.zYaw[i], w.zR[i], Math.min(1, (w.zT[i] + a / 30) / w.zDur[i]), w.zLen[i], w.zType[i], w.zSrc[i] === BOSS ? 1 : -(this.zi[i] = w.zT[i] < 0.05 ? (this.idle_(w, i) ? 1 : 0) : this.zi[i] + ((this.idle_(w, i) ? 1 : 0) - this.zi[i]) * Math.min(1, dt * 7))); this.extraWarn?.(W, w); W.end();
-    const t = G.uT.value; HOLD.on = !!this.skip; this.part.r.flush(t, 4); this.decal.r.flush(t, 7); this.ribbon.r.flush(t, 3); this.digits.update(TIERC, this.digitSize());
+    const t = G.uT.value; HOLD.on = !!this.skip; this.wake.update(w, this.rx, this.rz, D.rx0 || 0, D.rz0 || 0, dt); if (this.flip) this.wake.mesh.visible = false; this.part.r.flush(t, 4); this.decal.r.flush(t, 7); this.ribbon.r.flush(t, 3); this.digits.update(TIERC, this.digitSize());
     if (!this.skip) this.draw(); else { this.field.render(this.gl, this.fdt, this.cam.x, this.cam.z - this.cam.span * 0.12, 46); this.fdt = 0; }
   }
   // 開始與結算畫面。回傳 true 表示已畫

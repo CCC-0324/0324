@@ -201,7 +201,7 @@ export function stepAllies(w) {
     }
     const m = Math.hypot(gx, gz); if (m > 1) { gx /= m; gz /= m; }
     // 跟上召喚師：領頭方向給一點前饋，停下時立刻收
-    let vx = gx * sp, vz = gz * sp; if ((j < 0 || fwd) && mv) { vx = vx * 0.55 + w.svx * 0.85; vz = vz * 0.55 + w.svz * 0.85; }
+    let vx = gx * sp, vz = gz * sp; if ((j < 0 || fwd) && mv) { const q = fwd && w.chargeT > CHARGE_T - 0.9 ? 1.5 : 0.55; /* 起衝的 0.9 秒內全速歸位：箭頭一開始就成形，不是衝完才排好 */ vx = vx * q + w.svx * 0.85; vz = vz * q + w.svz * 0.85; }
     integrate(w, i, vx, vz, f === F.LION ? 0.2 : 0.28);
     const v = Math.hypot(w.vx[i], w.vz[i]);
     if (v > 0.5) { w.yaw[i] = turn(w.yaw[i], Math.atan2(w.vx[i], w.vz[i]), 0.25); w.setClip(i, C.WALK); }

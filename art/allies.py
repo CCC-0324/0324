@@ -15,11 +15,13 @@ def eul(r): return Euler([math.radians(a) for a in r]).to_matrix()
 
 # ---------- 燈籠鬼 ----------
 def tilt(clips, **b):
-    """鏡頭從上往下看，讓模型固定往後仰，臉才露得出來。b: 骨頭=度數"""
+    """鏡頭從上往下看，讓模型固定往後仰，臉才露得出來。b: 骨頭=度數，或 (度數, 放大倍數)"""
     def wrap(fn):
         def g(t):
             d = {k: dict(v) for k, v in fn(t).items()}
-            for k, a in b.items(): q = d.setdefault(k, {}); r = q.get('r', (0, 0, 0)); q['r'] = (r[0] + a, r[1], r[2])
+            for k, a in b.items():
+                a, m = a if isinstance(a, tuple) else (a, 1); q = d.setdefault(k, {}); r = q.get('r', (0, 0, 0)); q['r'] = (r[0] + a, r[1], r[2])
+                if m != 1: v = q.get('s', 1); q['s'] = tuple(x * m for x in v) if isinstance(v, (tuple, list)) else v * m
             return d
         return g
     return {k: (*v[:3], wrap(v[3])) for k, v in clips.items()}
@@ -243,7 +245,7 @@ def lion_s():
     def hit(t): k = key(t, [(0, 0), (.3, 1), (1, 0)]); return dict(root=dict(t=(0, .05 * k, 0)), body=dict(r=(-6 * k, 0, 0)), head=dict(r=(-12 * k, 12 * k, 0)))
     def die(t): k = ease(t); return dict(body=dict(s=1 - .3 * k, t=(0, 0, -.1 * k)), head=dict(r=(50 * k, 0, 0)))
     def rise(t): z = key(t, [(0, .7), (.42, 0), (.55, .07), (.7, 0), (1, 0)]); q = key(t, [(0, 1.1), (.4, 1.1), (.5, .78), (.72, 1.04), (1, 1)]); return dict(root=dict(t=(0, 0, z), s=(1 / math.sqrt(q), 1 / math.sqrt(q), q)), head=dict(r=(key(t, [(0, -20), (.45, 24), (.8, -8), (1, 0)]), 0, 0)))
-    return m, rig, dict(idle=(12, 2.4, 1, idle), walk=(12, .62, 1, walk), atk=(12, .46, 0, atk), hit=(5, .3, 0, hit), die=(5, .4, 0, die), rise=(10, .55, 0, rise))
+    return m, rig, tilt(dict(idle=(12, 2.4, 1, idle), walk=(12, .62, 1, walk), atk=(12, .46, 0, atk), hit=(5, .3, 0, hit), die=(5, .4, 0, die), rise=(10, .55, 0, rise)), head=(-15, 1.10))
 
 def lion_l():
     m = Mesh(22); sc = lambda p, uv: STONE * (.62 + .45 * smooth(0, 1.1, p.z))
@@ -278,7 +280,7 @@ def lion_l():
     def hit(t): k = key(t, [(0, 0), (.3, 1), (1, 0)]); return dict(head=dict(r=(-8 * k, 0, 9 * k)))
     def die(t): k = ease(t); return dict(root=dict(s=1 - .4 * k))
     def rise(t): z = key(t, [(0, .9), (.42, 0), (.52, .06), (.66, 0), (1, 0)]); q = key(t, [(0, 1.05), (.4, 1.05), (.5, .86), (.72, 1.03), (1, 1)]); return dict(root=dict(t=(0, 0, z), s=(1 / math.sqrt(q), 1 / math.sqrt(q), q)), head=dict(r=(key(t, [(0, -14), (.46, 24), (.75, -14), (1, 0)]), 0, 0)), jaw=dict(r=(key(t, [(0, 0), (.6, 0), (.8, 30), (1, 4)]), 0, 0)))
-    return m, rig, dict(idle=(12, 2.8, 1, idle), walk=(14, .95, 1, walk), atk=(12, .52, 0, atk), hit=(5, .3, 0, hit), die=(5, .4, 0, die), rise=(12, .75, 0, rise))
+    return m, rig, tilt(dict(idle=(12, 2.8, 1, idle), walk=(14, .95, 1, walk), atk=(12, .52, 0, atk), hit=(5, .3, 0, hit), die=(5, .4, 0, die), rise=(12, .75, 0, rise)), head=(-15, 1.12))
 
 # ---------- 夜鴉 ----------
 FEA = mix(P['night'], P['slate'], .75) * 1.6
@@ -310,7 +312,7 @@ def crow_s():
     def hit(t): k = key(t, [(0, 0), (.3, 1), (1, 0)]); return dict(body=dict(r=(-28 * k, 24 * k, 0)), **flap(t, 0, 1, 34 * k))
     def die(t): k = ease(t); return dict(body=dict(r=(60 * k, 90 * k, 0), s=1 - .3 * k), **flap(t, 0, 1, 40 * k))
     def rise(t): return dict(root=dict(t=(0, 0, key(t, [(0, 0), (.5, .45), (1, .5)])), r=(0, 0, key(t, [(0, 240), (.7, 0), (1, 0)]))), **flap(t, 55, 3, 10))
-    return m, rig, dict(idle=(14, .95, 1, idle), walk=(10, .34, 1, walk), atk=(14, .48, 0, atk), hit=(5, .3, 0, hit), die=(6, .4, 0, die), rise=(12, .55, 0, rise))
+    return m, rig, tilt(dict(idle=(14, .95, 1, idle), walk=(10, .34, 1, walk), atk=(14, .48, 0, atk), hit=(5, .3, 0, hit), die=(6, .4, 0, die), rise=(12, .55, 0, rise)), head=(-8, 1.22))
 
 def crow_l():
     m = Mesh(32)
@@ -350,7 +352,7 @@ def crow_l():
     def hit(t): k = key(t, [(0, 0), (.3, 1), (1, 0)]); return dict(body=dict(r=(-14 * k, 10 * k, 0)), **flap(0, 0, 1, 18 * k))
     def die(t): k = ease(t); return dict(root=dict(s=1 - .5 * k), **flap(0, 0, 1, 40 * k))
     def rise(t): return dict(root=dict(t=(0, 0, key(t, [(0, 0), (.5, .5), (1, .5)])), r=(0, 0, key(t, [(0, 200), (.7, 0), (1, 0)])), s=key(t, [(0, .5), (.5, 1.1), (1, 1)])), **flap(t, 40, 2, 10))
-    return m, rig, dict(idle=(14, .85, 1, idle), walk=(12, .55, 1, walk), atk=(14, .52, 0, atk), hit=(5, .3, 0, hit), die=(6, .4, 0, die), rise=(12, .75, 0, rise))
+    return m, rig, tilt(dict(idle=(14, .85, 1, idle), walk=(12, .55, 1, walk), atk=(14, .52, 0, atk), hit=(5, .3, 0, hit), die=(6, .4, 0, die), rise=(12, .75, 0, rise)), head=(-8, 1.42))
 
 # ---------- 鈴女 ----------
 def bell_shape(m, c, r, bone, seg=8, g=.5, flut=0): m.lathe([(r * .25, r * .95), (r * .62, r * .75), (r * .74, r * .2), (r * .98, -r * .35), (r * 1.02, -r * .5), (r * .8, -r * .5)], seg, center=c, col=GOLD, glow=lambda p, uv: g * (.4 + .6 * (uv[1] > .5)), region='metal', bone=bone, close=(True, False), flut=flut)
@@ -379,7 +381,7 @@ def bell_s():
     def hit(t): k = key(t, [(0, 0), (.3, 1), (1, 0)]); return dict(root=dict(t=(0, 0, .1)), body=dict(r=(-24 * k, 0, 0)), head=dict(r=(-14 * k, 8 * k, 0)))
     def die(t): k = ease(t); return dict(root=dict(s=1 - .5 * k), body=dict(r=(40 * k, 0, 0)))
     def rise(t): return dict(root=dict(t=(0, 0, key(t, [(0, -.1), (.5, .3), (1, .1)])), r=(0, 0, key(t, [(0, 400), (.75, 0), (1, 0)]))), armL=dict(r=(0, -key(t, [(0, 0), (.5, 60), (1, 8)]), 0)), armR=dict(r=(0, key(t, [(0, 0), (.5, 60), (1, 8)]), 0)))
-    return m, rig, dict(idle=(12, 2.0, 1, idle), walk=(10, .8, 1, walk), atk=(14, .55, 0, atk), hit=(5, .3, 0, hit), die=(5, .4, 0, die), rise=(12, .6, 0, rise))
+    return m, rig, tilt(dict(idle=(12, 2.0, 1, idle), walk=(10, .8, 1, walk), atk=(14, .55, 0, atk), hit=(5, .3, 0, hit), die=(5, .4, 0, die), rise=(12, .6, 0, rise)), head=(-14, 1.0))
 
 def bell_l():
     m = Mesh(42); HAIR = P['ink'] * 1.3
@@ -405,14 +407,14 @@ def bell_l():
         a = k / 8 * TAU; r = .46; z = .62 + .10 * S(a * 2); bell_shape(m, (Cc(a) * r, S(a) * r, z), .052 if k % 2 else .068, 'ring', 5, .85); m.tube([(Cc(a) * r, S(a) * r, z + .05), (Cc(a) * r * 1.02, S(a) * r * 1.02, z + .10)], .006, 3, col=P['blood'] * 0 + GOLD, bone='ring')
     m.tube([(Cc(i / 24 * TAU) * .46, S(i / 24 * TAU) * .46, .72 + .10 * S(i / 24 * TAU * 2)) for i in range(0, 25, 2)], .008, 3, col=P['cyan'], glow=.7, region='rope', bone='ring', cap=False)
     from export import Rig
-    rig = Rig(dict(root=((0, 0, 0), None), body=((0, 0, .7), 'root'), skirt=((0, 0, .6), 'body'), head=((0, 0, .95), 'body'), armL=((-.11, -.02, .88), 'body'), armR=((.11, -.02, .88), 'body'), ring=((0, 0, .65), 'root')))
-    def idle(t): return dict(root=dict(t=(0, 0, .06 + .03 * sn(t))), ring=dict(r=(0, 0, 45 * t), t=(0, 0, .03 * sn(t, 1, .5))), head=dict(r=(2 * sn(t, 1, .2), 4 * sn(t, 1, .1), 0)), skirt=dict(r=(-3 * sn(t, 1, .3), 3 * sn(t), 0)), armL=dict(r=(4 * sn(t, 1, .2), -10 - 6 * sn(t), 0)), armR=dict(r=(4 * sn(t, 1, .4), 10 + 6 * sn(t, 1, .1), 0)))
-    def walk(t): return dict(root=dict(t=(0, 0, .09 + .03 * sn(t))), ring=dict(r=(0, 0, 45 * t)), body=dict(r=(10, 0, 0)), skirt=dict(r=(-18 + 4 * sn(t), 3 * sn(t, 1, .2), 0)), head=dict(r=(-6, 0, 0)), armL=dict(r=(-10, -12, 26 + 5 * sn(t))), armR=dict(r=(-10, 12, -26 - 5 * sn(t))))
-    def atk(t): a = key(t, [(0, 0), (.27, 1), (.46, -1), (.65, -.5), (1, 0)]); return dict(root=dict(t=(0, 0, .06 + .06 * abs(a)), r=(0, 0, key(t, [(0, 0), (.27, -40), (.55, 40), (1, 0)]))), ring=dict(r=(0, 0, key(t, [(0, 0), (.27, -20), (.5, 45), (1, 45)])), s=key(t, [(0, 1), (.27, .85), (.48, 1.3), (1, 1)])), armL=dict(r=(0, -10 + 62 * -abs(a), 0)), armR=dict(r=(0, 10 + 62 * abs(a), 0)), head=dict(r=(10 * a, 0, 0)))
+    rig = Rig(dict(root=((0, 0, 0), None), body=((0, 0, .7), 'root'), skirt=((0, 0, .6), 'body'), head=((0, 0, .95), 'body'), armL=((-.11, -.02, .88), 'body'), armR=((.11, -.02, .88), 'body'), ring=((0, .24, 1.02), 'body')))
+    def idle(t): return dict(root=dict(t=(0, 0, .06 + .03 * sn(t))), ring=dict(r=(0, 60 * t, 0), t=(0, 0, .02 * sn(t, 1, .5))), head=dict(r=(2 * sn(t, 1, .2), 4 * sn(t, 1, .1), 0)), skirt=dict(r=(-3 * sn(t, 1, .3), 3 * sn(t), 0)), armL=dict(r=(4 * sn(t, 1, .2), -10 - 6 * sn(t), 0)), armR=dict(r=(4 * sn(t, 1, .4), 10 + 6 * sn(t, 1, .1), 0)))
+    def walk(t): return dict(root=dict(t=(0, 0, .09 + .03 * sn(t))), ring=dict(r=(0, 60 * t, 0)), body=dict(r=(10, 0, 0)), skirt=dict(r=(-18 + 4 * sn(t), 3 * sn(t, 1, .2), 0)), head=dict(r=(-6, 0, 0)), armL=dict(r=(-10, -12, 26 + 5 * sn(t))), armR=dict(r=(-10, 12, -26 - 5 * sn(t))))
+    def atk(t): a = key(t, [(0, 0), (.27, 1), (.46, -1), (.65, -.5), (1, 0)]); return dict(root=dict(t=(0, 0, .06 + .06 * abs(a)), r=(0, 0, key(t, [(0, 0), (.27, -40), (.55, 40), (1, 0)]))), ring=dict(r=(0, key(t, [(0, 0), (.27, -25), (.5, 60), (1, 60)]), 0), s=key(t, [(0, 1), (.27, .85), (.48, 1.3), (1, 1)])), armL=dict(r=(0, -10 + 62 * -abs(a), 0)), armR=dict(r=(0, 10 + 62 * abs(a), 0)), head=dict(r=(10 * a, 0, 0)))
     def hit(t): k = key(t, [(0, 0), (.3, 1), (1, 0)]); return dict(root=dict(t=(0, 0, .06)), body=dict(r=(-12 * k, 0, 0)))
     def die(t): k = ease(t); return dict(root=dict(s=1 - .5 * k))
     def rise(t): return dict(root=dict(t=(0, 0, key(t, [(0, -.1), (.5, .3), (1, .06)])), r=(0, 0, key(t, [(0, 380), (.75, 0), (1, 0)])), s=key(t, [(0, .5), (.5, 1.08), (1, 1)])), ring=dict(s=key(t, [(0, .2), (.6, 1.4), (1, 1)])))
-    return m, rig, dict(idle=(14, 2.4, 1, idle), walk=(12, 1.2, 1, walk), atk=(14, .6, 0, atk), hit=(5, .3, 0, hit), die=(5, .4, 0, die), rise=(12, .75, 0, rise))
+    return m, rig, tilt(dict(idle=(14, 2.4, 1, idle), walk=(12, 1.2, 1, walk), atk=(14, .6, 0, atk), hit=(5, .3, 0, hit), die=(5, .4, 0, die), rise=(12, .75, 0, rise)), head=(-12, 1.22))
 
 ALL = dict(lantern_s=lantern_s, lantern_l=lantern_l, fox_s=fox_s, fox_l=fox_l, lion_s=lion_s, lion_l=lion_l, crow_s=crow_s, crow_l=crow_l, bell_s=bell_s, bell_l=bell_l)
 import spirits

@@ -20,9 +20,14 @@ def paw(s, c, w, l, h, mat, bone, sym=True, toes=3, claw=None, k=.02):
         a = (i - (toes - 1) / 2); s.ell((x + a * w * .66, y - l * .72, z + h * .42), (w * .40, l * .46, h * .62), k=k * .55, mat=mat, bone=bone, sym=sym)
         if claw: s.curve([(x + a * w * .66, y - l * 1.02, z + h * .55), (x + a * w * .68, y - l * 1.28, z + h * .30), (x + a * w * .68, y - l * 1.36, z + .008)], [w * .13, w * .09, w * .02], k=.006, mat=claw, bone=bone, sym=sym)
 
+def curlm(base):
+    """渦卷：捲心發光，往外收回石頭"""
+    def q(P, N, ao, cav, t): o = base(P, N, ao, cav, t); g = ss(.50, .92, t) * (.55 + .45 * ao); o['glow'] = np.maximum(o['glow'], g * .95); o['rgb'] = o['rgb'] * (1 - .6 * g)[:, None]; return o
+    q.reg = 'stone'; return q
+
 @model('lion_s', tris=796, size=256)
 def lion_s():
-    s = Sculpt(21, .0085); s.mats = dict(stone=M.stone(STONE, cr=.95, cf=3.2, cw=.015, moss=.55, seed=3), mane=M.stone(mix(STONE, C['moon'], .20), cr=0, moss=.25, seed=8), mouth=M.glowm((.25, .9, .8), .95), eye=M.glowm((.9, 1, 1), 1.), ivory=M.flat((.80, .80, .72), .5, bump=.001), gold=M.gold(), cord=M.flat((.075, .10, .30), .2, var=.4, f=40, bump=.004, reg='rope'), dark=M.flat((.03, .04, .05), .5))
+    s = Sculpt(21, .0085); s.mats = dict(stone=M.stone(mix(STONE, C['moon'], .10), cr=.95, cf=2.2, cw=.015, moss=.22, seed=3), mane=M.stone(mix(STONE, C['moon'], .20), cr=0, moss=.25, seed=8), mouth=M.glowm((.25, .9, .8), .95), curl=curlm(M.stone(mix(STONE, C['moon'], .20), cr=0, moss=.12, seed=8)), eye=M.glowm((.9, 1, 1), 1.), ivory=M.flat((.80, .80, .72), .5, bump=.001), gold=M.gold(), cord=M.flat((.075, .10, .30), .2, var=.4, f=40, bump=.004, reg='rope'), dark=M.flat((.03, .04, .05), .5))
     st = dict(mat='stone')
     s.ell((0, .15, .37), (.295, .345, .275), k=.05, bone='body', **st); s.ell((0, -.05, .36), (.265, .20, .255), k=.09, bone='body', **st)
     for z, w in ((.30, .10), ): s.ell((.215, .30, z), (.13, .16, .17), k=.05, bone='body', sym=True, **st)  # 後臀
@@ -39,13 +44,13 @@ def lion_s():
     # 捲雲鬃：大小錯落的渦卷包住後腦，頂上三個最大
     hc = np.array([0, -.16, .63]); cur = [((0, .10, 1.), .135, 1), ((.62, .16, .80), .118, 1), ((-.62, .12, .80), .125, -1), ((.98, .20, .22), .112, -1), ((-1., .22, .24), .108, 1), ((.90, .20, -.42), .096, 1), ((-.90, .22, -.40), .100, -1), ((.42, .95, .50), .118, -1), ((-.42, .95, .52), .112, 1), ((.05, 1., -.06), .105, 1), ((.60, .85, -.30), .095, 1), ((-.58, .85, -.30), .098, -1), ((0, -.42, .98), .082, -1)]
     for i, (d, r, sg) in enumerate(cur):
-        d = np.array(d) / np.linalg.norm(d); R = look(d) @ rot(0, 0, i * 47); s.ell(hc + d * np.array([.262, .238, .235]), (r * 1.02, r * 1.02, .060), R=R, k=.022, mat='mane', bone='head'); s.spiral(hc + d * np.array([.292, .272, .268]), r * .82, 1.35 * sg, r * .30, R, a0=i * 1.3, rise=.022, k=.010, mat='mane', bone='head')
+        d = np.array(d) / np.linalg.norm(d); R = look(d) @ rot(0, 0, i * 47); s.ell(hc + d * np.array([.262, .238, .235]), (r * 1.02, r * 1.02, .060), R=R, k=.022, mat='mane', bone='head'); s.spiral(hc + d * np.array([.292, .272, .268]), r * .82, 1.35 * sg, r * .30, R, a0=i * 1.3, rise=.022, k=.010, mat='curl', bone='head')
     # 腿與掌
     s.curve([(.190, -.09, .36), (.222, -.13, .22), (.212, -.145, .08)], [.115, .092, .100], k=.045, bone=('fl', 'fr'), sym=True, **st); paw(s, (.214, -.180, 0), .105, .120, .088, 'stone', ('fl', 'fr'))
     s.curve([(.200, .33, .34), (.238, .37, .20), (.222, .345, .08)], [.120, .088, .092], k=.045, bone=('bl', 'br'), sym=True, **st); paw(s, (.224, .305, 0), .100, .115, .084, 'stone', ('bl', 'br'))
-    s.spiral((.300, .30, .36), .080, 1.3, .024, look((1, .12, .10)), a0=2.4, rise=.012, k=.014, mat='mane', bone='body'); s.spiral((-.300, .30, .36), .080, -1.3, .024, look((-1, .12, .10)), a0=.8, rise=.012, k=.014, mat='mane', bone='body')
+    s.spiral((.300, .30, .36), .080, 1.3, .024, look((1, .12, .10)), a0=2.4, rise=.012, k=.014, mat='curl', bone='body'); s.spiral((-.300, .30, .36), .080, -1.3, .024, look((-1, .12, .10)), a0=.8, rise=.012, k=.014, mat='curl', bone='body')
     # 火焰狀尾
-    s.curve([(0, .43, .42), (0, .55, .44), (.02, .60, .54)], [.055, .060, .050], k=.03, mat='stone', bone='tail'); s.spiral((.015, .575, .635), .098, 1.25, .040, rot(90, 0, 90), a0=-1.2, k=.018, mat='mane', bone='tail'); s.curve([(.02, .60, .58), (.03, .66, .74), (-.01, .60, .86)], [.052, .045, .006], k=.02, mat='mane', bone='tail'); s.curve([(0, .60, .56), (-.05, .71, .64), (-.04, .73, .75)], [.040, .034, .005], k=.02, mat='mane', bone='tail')
+    s.curve([(0, .43, .42), (0, .55, .44), (.02, .60, .54)], [.055, .060, .050], k=.03, mat='stone', bone='tail'); s.spiral((.015, .575, .635), .098, 1.25, .040, rot(90, 0, 90), a0=-1.2, k=.018, mat='curl', bone='tail'); s.curve([(.02, .60, .58), (.03, .66, .74), (-.01, .60, .86)], [.052, .045, .006], k=.02, mat='mane', bone='tail'); s.curve([(0, .60, .56), (-.05, .71, .64), (-.04, .73, .75)], [.040, .034, .005], k=.02, mat='mane', bone='tail')
     # 頸繩與鈴
     s.curve([(.23 * S_(a), -.115 + .02 * C_(a) - .20 * C_(a) * .9, .425 - .045 * C_(a)) for a in np.linspace(-2.2, 2.2, 13)], .026, k=.008, mat='cord', bone='body'); s.ell((0, -.345, .335), (.058, .054, .054), k=.006, mat='gold', bone='body'); s.box((0, -.375, .312), (.080, .03, .014), op='s', r=.004, k=.004, mat='dark')
     s.dens = lambda V: V + np.stack([V[:, 0], V[:, 1] + .2, V[:, 2] - .6], 1) * (.35 * ss(-.05, -.30, V[:, 1]) * ss(.36, .5, V[:, 2]))[:, None]
@@ -148,14 +153,14 @@ def bell_s():
     s.mats = dict(robe=rb, sleeve=sl, skin=M.mask((.84, .87, .88), marks=blush, markc=(.62, .07, .10), eyes=eye, seed=2, gloss=.35), hair=M.fur((.085, .11, .19), (.012, .014, .030), seed=7, st=(1, 1, .12), gloss=.62), gold=M.gold(), blue=M.cloth((.05, .16, .50), glow=0), pap=M.flat(PAPER * .9, .2, glow=.22, reg='talisman'), wood=M.wood(), mark=M.glowm((.4, .02, .02), .1))
     WP = lambda P: np.stack([P[:, 0] - .10 * np.sin((1 - cl(P[:, 2] / .6)) * 3.4) * (1 - cl(P[:, 2] / .6)) ** 2, P[:, 1] - .24 * (1 - cl(P[:, 2] / .6)) ** 2, P[:, 2]], 1)
     bb = lambda P: {'skirt': 1 - ss(.28, .5, P[:, 2]), 'body': ss(.28, .5, P[:, 2])}; fl = lambda P, t: (1 - ss(0, .55, P[:, 2])) * .7
-    s.rev([(.012, .0), (.085, .09), (.185, .185), (.262, .275), (.268, .36), (.215, .47), (.165, .57), (.130, .63)], warpf=WP, r=.012, k=.03, mat='robe', bone=bb, flut=fl, disp=folds(9, .030, .10, .55, 1.)); s.curve([(.02, .20, .10), (.10, .30, .05), (.05, .42, .10)], [.055, .035, .004], k=.05, mat='robe', bone='skirt', flut=.7); s.curve([(-.05, .18, .12), (-.14, .30, .10), (-.20, .33, .20)], [.045, .03, .004], k=.05, mat='robe', bone='skirt', flut=.8)
+    s.rev([(.012, .0), (.085, .09), (.185, .185), (.262, .275), (.268, .36), (.215, .47), (.165, .57), (.130, .63)], warpf=WP, r=.012, k=.03, mat='robe', bone=bb, flut=fl, disp=folds(9, .042, .10, .55, 1.)); s.curve([(.02, .20, .10), (.10, .30, .05), (.05, .42, .10)], [.055, .035, .004], k=.05, mat='robe', bone='skirt', flut=.7); s.curve([(-.05, .18, .12), (-.14, .30, .10), (-.20, .33, .20)], [.045, .03, .004], k=.05, mat='robe', bone='skirt', flut=.8)
     # 腰帶與後結
     s.curve([(.172 * C_(a), .172 * S_(a) + .012, .545 + .012 * S_(a * 2)) for a in np.linspace(0, TAU, 17)], .034, .55, up=(0, 0, 1), k=.006, mat='blue', bone='body', smooth=False)
     for sx in (-1, 1): s.ell((sx * .085, .225, .575), (.095, .035, .062), R=rot(0, sx * 22, 0), k=.02, mat='blue', bone='body'); s.curve([(sx * .03, .22, .54), (sx * .08, .28, .40), (sx * .06, .33, .26)], [.034, .038, .020], .35, up=(1, 0, 0), k=.01, mat='blue', bone='skirt', flut=.5)
     # 頭：大圓臉、齊瀏海、兩側垂髮、腦後長髮
     s.ell((0, -.015, .80), (.228, .222, .228), k=.02, mat='skin', bone='head'); H = dict(mat='hair', bone='head')
     s.ell((0, .045, .845), (.262, .245, .240), k=.02, **H); s.ell((0, -.30, .735), (.200, .17, .125), op='s', k=.03, mat='hair'); s.ell((0, -.012, .795), (.226, .222, .226), k=.004, mat='skin', bone='head', kc=.004)
-    for x, z1, w in ((-.135, .815, .050), (-.062, .838, .046), (.012, .826, .048), (.082, .842, .044), (.148, .812, .048)): s.curve([(x * .8, -.13, 1.02), (x * 1.05, -.225, .93), (x * 1.08, -.232, z1)], [w * .9, w, w * .45], .55, up=(0, 1, .3), k=.012, **H)
+    for x, z1, w in ((-.135, .850, .050), (-.062, .872, .046), (.012, .862, .048), (.082, .876, .044), (.148, .848, .048)): s.curve([(x * .8, -.13, 1.02), (x * 1.05, -.225, .93), (x * 1.08, -.232, z1)], [w * .9, w, w * .45], .55, up=(0, 1, .3), k=.012, **H)
     for sx, z in ((-1, .50), (1, .54)): s.curve([(sx * .20, -.07, .92), (sx * .250, -.11, .74), (sx * .215, -.13, z)], [.055, .058, .012], .7, up=(sx, -.4, 0), k=.015, mat='hair', bone='head', flut=lambda P, t: .5 * t)
     for x, y, z, w in ((-.17, .30, .30, .070), (-.06, .36, .20, .085), (.07, .37, .26, .085), (.18, .30, .36, .065)): s.curve([(x * .8, .20, .88), (x * 1.2, .30, .60), (x * 1.1, y, z)], [w * 1.2, w, .006], .55, up=(0, 1, 0), k=.035, mat='hair', bone='head', flut=lambda P, t: .8 * t ** 1.4)
     s.ext([(-.095, -.02), (.095, -.02), (.055, .10), (.0, .205), (-.045, .11)], .018, (.02, -.185, 1.045), rot(72, 0, 6), r=.004, k=.004, mat='pap', bone='head'); s.curve([(.245 * C_(a), .03 + .232 * S_(a), .985 - .035 * S_(a)) for a in np.linspace(-2.6, -.54, 9)], .013, k=.004, mat='blue', bone='head')
@@ -253,7 +258,7 @@ def lantern_l():
 def lion_l():
     s = Sculpt(33, .0095); BK = lambda P: ss(.66, .80, P[:, 2]) * ss(-.12, .0, P[:, 1])
     carve = lambda P: M.line(np.stack([P[:, 1], P[:, 1], P[:, 2]], 1), [(-.02, .50), (.10, .42), (.22, .50), (.34, .43)], .012, .006) * (np.abs(P[:, 0]) > .22)
-    s.mats = dict(stone=M.stone(STONE, cr=.95, cf=2.7, cw=.014, moss=.42, seed=3, carve=carve), mane=M.stone(mix(STONE, C['moon'], .20), cr=0, moss=.16, seed=8), tile=M.stone((.085, .125, .175), cr=0, moss=.45, seed=9, reg='tile'), mouth=M.glowm((.25, .9, .8), .95), eye=M.glowm((.9, 1, 1), 1.), ivory=M.flat((.80, .80, .72), .5, bump=.001), gold=M.gold(), cord=M.flat((.075, .10, .30), .2, var=.4, f=60, bump=.004, reg='rope'), dark=M.flat((.03, .04, .05), .5), core=M.fire(0, 0, 1., .7, seed=3, axis=lambda P, t: 0 * t))
+    s.mats = dict(stone=M.stone(mix(STONE, C['moon'], .10), cr=.95, cf=1.7, cw=.014, moss=.16, seed=3, carve=carve), mane=M.stone(mix(STONE, C['moon'], .20), cr=0, moss=.16, seed=8), tile=M.stone((.085, .125, .175), cr=0, moss=.45, seed=9, reg='tile'), mouth=M.glowm((.25, .9, .8), .95), curl=curlm(M.stone(mix(STONE, C['moon'], .20), cr=0, moss=.12, seed=8)), eye=M.glowm((.9, 1, 1), 1.), ivory=M.flat((.80, .80, .72), .5, bump=.001), gold=M.gold(), cord=M.flat((.075, .10, .30), .2, var=.4, f=60, bump=.004, reg='rope'), dark=M.flat((.03, .04, .05), .5), core=M.fire(0, 0, 1., .7, seed=3, axis=lambda P, t: 0 * t))
     CH = lambda P: {'chest': 1 - ss(.08, .26, P[:, 1]), 'hip': ss(.08, .26, P[:, 1])}; st = dict(mat='stone')
     s.ell((0, -.08, .56), (.330, .340, .320), k=.05, bone='chest', **st); s.ell((0, .20, .53), (.290, .34, .270), k=.12, bone=CH, **st); s.ell((0, .38, .52), (.285, .22, .270), k=.10, bone='hip', **st); s.ell((0, -.30, .50), (.240, .17, .230), k=.08, bone='chest', **st)
     # 頭
@@ -270,14 +275,14 @@ def lion_l():
     for i, (d, r, sg) in enumerate(cur):
         d = d / np.linalg.norm(d); p = hc + d * np.array([.285, .285, .275])
         if (p[1] < -.44 and p[2] < 1.) or p[2] < .52: continue
-        R = look(d) @ rot(0, 0, i * 53); s.ell(p, (r * 1.02, r * 1.02, .070), R=R, k=.022, mat='mane', bone='head' if p[2] > .70 else 'chest'); s.spiral(p + d * .036, r * .84, 1.45 * sg, r * .28, R, a0=i * 1.3, rise=.026, n=22, k=.009, mat='mane', bone='head' if p[2] > .70 else 'chest')
-    for k, (x, y, z, r) in enumerate(((0, -.60, .545, .062), (.085, -.55, .560, .052), (-.085, -.55, .555, .056), (.03, -.52, .490, .046))): s.spiral((x, y, z), r, 1.2 * (1 if k % 2 else -1), r * .36, look((x * 3, -1, -.3)), a0=k * 2., n=16, k=.012, mat='mane', bone='jaw')
+        R = look(d) @ rot(0, 0, i * 53); s.ell(p, (r * 1.02, r * 1.02, .070), R=R, k=.022, mat='mane', bone='head' if p[2] > .70 else 'chest'); s.spiral(p + d * .036, r * .84, 1.45 * sg, r * .28, R, a0=i * 1.3, rise=.026, n=22, k=.009, mat='curl', bone='head' if p[2] > .70 else 'chest')
+    for k, (x, y, z, r) in enumerate(((0, -.60, .545, .062), (.085, -.55, .560, .052), (-.085, -.55, .555, .056), (.03, -.52, .490, .046))): s.spiral((x, y, z), r, 1.2 * (1 if k % 2 else -1), r * .36, look((x * 3, -1, -.3)), a0=k * 2., n=16, k=.012, mat='curl', bone='jaw')
     # 四肢：肩胯隆起、雲紋、大掌
     for sx, y, up, lo in ((-1, -.24, 'fl', 'fl2'), (1, -.24, 'fr', 'fr2'), (-1, .38, 'bl', 'bl2'), (1, .38, 'br', 'br2')):
-        W = (lambda P, up=up, lo=lo: {up: ss(.22, .34, P[:, 2]), lo: 1 - ss(.22, .34, P[:, 2])}); y0 = y - (.05 if sx > 0 else -.03) * (1 if y < 0 else -.6); s.ell((sx * .235, y, .52), (.125, .165, .175), k=.06, bone=up, **st); s.curve([(sx * .245, y, .46), (sx * .275, y0 - .01, .28), (sx * .265, y0 - .02, .10)], [.128, .098, .108], k=.05, bone=W, **st); paw(s, (sx * .268, y0 - .055, 0), .125, .145, .100, 'stone', lo, sym=False, claw='ivory', k=.022); s.spiral((sx * .335, y + .01, .545), .105, 1.45 * sx, .027, look((sx, .10, .12)), a0=1.2 + sx, rise=.018, k=.012, mat='mane', bone=up); s.curve([(sx * (.265 + .118 * C_(a) * sx * sx), y0 - .02 + .118 * S_(a), .195) for a in np.linspace(0, TAU, 13)], .017, k=.006, mat='gold', bone=lo, smooth=False)
+        W = (lambda P, up=up, lo=lo: {up: ss(.22, .34, P[:, 2]), lo: 1 - ss(.22, .34, P[:, 2])}); y0 = y - (.05 if sx > 0 else -.03) * (1 if y < 0 else -.6); s.ell((sx * .235, y, .52), (.125, .165, .175), k=.06, bone=up, **st); s.curve([(sx * .245, y, .46), (sx * .275, y0 - .01, .28), (sx * .265, y0 - .02, .10)], [.128, .098, .108], k=.05, bone=W, **st); paw(s, (sx * .268, y0 - .055, 0), .125, .145, .100, 'stone', lo, sym=False, claw='ivory', k=.022); s.spiral((sx * .335, y + .01, .545), .105, 1.45 * sx, .027, look((sx, .10, .12)), a0=1.2 + sx, rise=.018, k=.012, mat='curl', bone=up); s.curve([(sx * (.265 + .118 * C_(a) * sx * sx), y0 - .02 + .118 * S_(a), .195) for a in np.linspace(0, TAU, 13)], .017, k=.006, mat='gold', bone=lo, smooth=False)
         flick(s, (sx * .30, y0 + .06, .20), (sx * .25, 1, .45), .16, .040, 'mane', lo, bend=(0, -.1, .7), fl=0, k=.015)
     # 尾：一大叢石焰
-    s.curve([(0, .54, .58), (0, .66, .62), (0, .70, .74)], [.075, .080, .070], k=.03, mat='stone', bone='tail'); s.spiral((0, .70, .84), .125, 1.3, .050, rot(90, 0, 90), a0=-1.2, k=.02, mat='mane', bone='tail')
+    s.curve([(0, .54, .58), (0, .66, .62), (0, .70, .74)], [.075, .080, .070], k=.03, mat='stone', bone='tail'); s.spiral((0, .70, .84), .125, 1.3, .050, rot(90, 0, 90), a0=-1.2, k=.02, mat='curl', bone='tail')
     for d, L, w in (((.10, .15, 1), .42, .070), ((.50, .20, .8), .30, .055), ((-.55, .25, .8), .34, .058), ((0, .8, .7), .28, .055)): flick(s, (0, .70, .84), d, L, w, 'mane', 'tail', bend=(-d[0] * .7, -.15, .3), up=(0, 1, .2), fl=0, k=.03)
     # 背上的殘瓦：一段正脊、斜插的筒瓦與瓦當
     for i in range(5): s.box((.02 * S_(i * 2), .02 + i * .105, .855 - .012 * i + .008 * S_(i * 3)), (.20 - .012 * i, .125, .050), R=rot(9 + 3 * S_(i * 4), 7 * S_(i * 1.7), 6 * S_(i * 2.3)), r=.010, k=.010, mat='tile', bone='chest' if i < 1 else CH if i < 3 else 'hip')
@@ -288,11 +293,11 @@ def lion_l():
     s.dens = lambda V: V + np.stack([V[:, 0], V[:, 1] + .45, V[:, 2] - .85], 1) * (.30 * ss(-.36, -.55, V[:, 1]) * ss(.56, .66, V[:, 2]))[:, None]
     return s
 
-FE = np.array([.030, .042, .072]); FEH = np.array([.10, .20, .32])
+FE = np.array([.024, .034, .070]); FEI = np.array([.026, .034, .082]); FEH = np.array([.10, .20, .32])
 def wing_mat(tipf, seed=0, big=False):
     """羽：羽軸、羽枝細紋、覆羽魚鱗狀層疊；翅緣發光"""
     def q(P, N, ao, cav, t):
-        x = np.abs(P[:, 0]); y = P[:, 1]; n = noise(P, 5, 3, seed); sc = 9. if big else 7.; row = np.floor((y + .3) * sc); u = (x * sc * .9 + .5 * (row % 2)) % 1 - .5; v = ((y + .3) * sc) % 1; d = np.hypot(u * 1.5, (v - .15) * .9); co = ss(.62, .50, d); e = ss(.40, .60, d) * co; k = ss(.13, .02, y + .22 * x - .01) * .0 + 1; tp = tipf(P); vane = .5 + .5 * np.sin((y * 1.0 - x * .55) * 84); a = FE[None] * (.9 + .9 * (n - .5))[:, None] + FEH[None] * (.10 * vane + .22 * co * (1 - v) + .02)[:, None]; a = a * (1 - .5 * e)[:, None] * (.5 + .5 * ao)[:, None]; a = a + FEH[None] * (.55 * ss(.1, .7, cav))[:, None]; g = tp * (.55 + .45 * vane) * (.7 + .5 * n); return dict(rgb=a, glow=cl(g), gloss=.52, h=.010 * co * (1 - v) + .0025 * vane)
+        x = np.abs(P[:, 0]); y = P[:, 1]; n = noise(P, 5, 3, seed); sc = 9. if big else 7.; row = np.floor((y + .3) * sc); u = (x * sc * .9 + .5 * (row % 2)) % 1 - .5; v = ((y + .3) * sc) % 1; d = np.hypot(u * 1.5, (v - .15) * .9); co = ss(.62, .50, d); e = ss(.40, .60, d) * co; k = ss(.13, .02, y + .22 * x - .01) * .0 + 1; tp = tipf(P); vane = .5 + .5 * np.sin((y * 1.0 - x * .55) * 84); a = FE[None] * (.9 + .9 * (n - .5))[:, None] + FEH[None] * (.06 * vane + .10 * co * (1 - v) + .02)[:, None]; a = a * (1 - .5 * e)[:, None] * (.5 + .5 * ao)[:, None]; a = a + FEH[None] * (.22 * ss(.1, .7, cav))[:, None]; g = tp * (.55 + .45 * vane) * (.7 + .5 * n); return dict(rgb=a, glow=cl(g), gloss=.52, h=.010 * co * (1 - v) + .0025 * vane)
     q.reg = 'feather'; return q
 
 @model('crow_s', tris=796, size=256)
@@ -335,11 +340,13 @@ def crow_l():
     for i, (x, y) in enumerate(((-.055, .06), (.055, .06), (0, .12))):   # 三足
         s.curve([(x, y, -.04), (x * 1.1, y + .055, -.125), (x * 1.1, y + .01, -.195)], [.036, .018, .012], k=.015, mat='claw', bone='legs')
         for q in (-1, 0, 1): d = np.array([S_(q * .55), -C_(q * .55), 0]); o = np.array([x * 1.1, y + .01, -.195]); s.curve([o, o + d * .045 + [0, 0, -.004], o + d * .078 + [0, 0, -.040]], [.012, .010, .001], k=.006, mat='claw', bone='legs')
-    m = s.x; G1 = lambda g: (lambda p, uv: g * max(ss(.55, 1, uv[1]), .55 * ss(.40, .5, abs(uv[0] - .5)) * ss(.2, .5, uv[1])))
+    m = s.x; G1 = lambda g: (lambda p, uv: g * max(ss(.72, 1, uv[1]), .30 * ss(.40, .5, abs(uv[0] - .5)) * ss(.5, .8, uv[1])))
     for sx, w1, w2, w3_ in ((-1, 'wl', 'wl2', 'wl3'), (1, 'wr', 'wr2', 'wr3')):
-        for k in range(8): a = -.86 + k * .235; leaf(m, (sx * (.455 - .010 * k), -.165 + .024 * k, .060 - .003 * k), (sx * C_(a), S_(a), .05), (0, 0, 1), .56 - .030 * abs(k - 2.5), .098, w3_ if k < 5 else w2, FE * 1.1, G1(.95), curve=.13, flut=.25)
-        for k in range(6): a = .98 + k * .09; leaf(m, (sx * (.375 - .052 * k), -.02 + .014 * k, .050), (sx * C_(a), S_(a), 0), (0, 0, 1), .35 - .016 * k, .100, w2 if k < 4 else w1, FE * 1.1, G1(.60), curve=.08, flut=.15)
-    for k in range(7): a = (k - 3) * .20; leaf(m, (S_(a) * .03, .21, .035 - .004 * abs(k - 3)), (S_(a), C_(a), .05), (0, 0, 1), .46 - .035 * abs(k - 3), .092, 'tail', FE * 1.1, G1(.75), curve=-.06, flut=.3)
+        for k in range(8): a = -.86 + k * .235; leaf(m, (sx * (.455 - .010 * k), -.165 + .024 * k, .060 - .003 * k), (sx * C_(a), S_(a), .05), (0, 0, 1), .56 - .030 * abs(k - 2.5), .098, w3_ if k < 5 else w2, FEI, G1(.95), curve=.13, flut=.25)
+        for k in range(6): a = .98 + k * .09; leaf(m, (sx * (.375 - .052 * k), -.02 + .014 * k, .050), (sx * C_(a), S_(a), 0), (0, 0, 1), .35 - .016 * k, .100, w2 if k < 4 else w1, FEI, G1(.60), curve=.08, flut=.15)
+        for r, (n, x0, dx, y0, L, z) in enumerate(((6, .150, .060, -.045, .235, .088), (5, .150, .062, -.120, .175, .104))):   # 蓋住翅根的兩排覆羽
+            for k in range(n): x = x0 + dx * k; a = 1.12 - .16 * k; leaf(m, (sx * x, y0 - .012 * k, z + .05 * S_(x * 6) - .02), (sx * C_(a), S_(a), -.02), (0, 0, 1), L, .092, w1 if x < .2 else w2 if x < .37 else w3_, FEI * (1.25 + .3 * r), G1(.55), curve=-.05, flut=.05)
+    for k in range(7): a = (k - 3) * .20; leaf(m, (S_(a) * .03, .21, .035 - .004 * abs(k - 3)), (S_(a), C_(a), .05), (0, 0, 1), .46 - .035 * abs(k - 3), .092, 'tail', FEI, G1(.75), curve=-.06, flut=.3)
     s.dens = lambda V: V + np.stack([V[:, 0], V[:, 1] + .38, V[:, 2] - .15], 1) * (.7 * ss(-.27, -.35, V[:, 1]) * ss(.12, .09, np.abs(V[:, 0])))[:, None]
     return s
 
@@ -355,7 +362,7 @@ def bell_l():
         q.reg = 'cloth'; return q
     def seig(P): a = np.arctan2(P[:, 1], P[:, 0]); u = (a * 7 / math.pi) % 1 - .5; z = (P[:, 2] - .30) * 13; r = np.floor(z); v = z % 1; u = ((a * 7 / math.pi) + .5 * (r % 2)) % 1 - .5; d = np.hypot(u, v * .55); return np.maximum(ss(.05, .02, np.abs(d - .46)), ss(.05, .02, np.abs(d - .30))) * ss(.52, .46, P[:, 2]) * .85
     def slm(c0, c1, seed, band=True):
-        def q(P, N, ao, cav, t): e = ss(.62, .96, t); n = noise(P, 6, 2, seed); a = lerp(np.array([c0]), np.array([c1]), e[:, None]) * (.6 + .4 * ao)[:, None] * (.9 + .2 * n)[:, None]; a = a * (1 - .45 * ss(-.05, -.6, cav) - .5 * ss(.985, .998, t))[:, None]; b = (ss(.70, .72, t) * ss(.78, .76, t) + ss(.81, .82, t) * ss(.845, .835, t)) if band else 0 * t; a = a * (1 - b)[:, None] + np.array([[.95, .52, .12]]) * b[:, None]; return dict(rgb=a, glow=e * (1 - b) * .42 * ss(1., .97, t), gloss=.15 + .7 * b, h=.004 * (n - .5))
+        def q(P, N, ao, cav, t): e = ss(.62, .96, t); n = noise(P, 6, 2, seed); a = lerp(np.array([c0]), np.array([c1]), e[:, None]) * (.6 + .4 * ao)[:, None] * (.9 + .2 * n)[:, None]; a = a * (1 - .45 * ss(-.05, -.6, cav) - .5 * ss(.985, .998, t))[:, None]; b = (ss(.70, .72, t) * ss(.78, .76, t) + ss(.81, .82, t) * ss(.845, .835, t)) if band else 0 * t; a = a * (1 - b)[:, None] + np.array([[.95, .52, .12]]) * b[:, None]; return dict(rgb=a, glow=e * (1 - b) * .72 * ss(1., .97, t), gloss=.15 + .7 * b, h=.004 * (n - .5))
         q.reg = 'cloth'; return q
     def cloud(P):
         a = np.arctan2(P[:, 1], P[:, 0]); o = ss(.010, .005, np.abs(P[:, 2] - .432)); r = np.hypot(P[:, 0], P[:, 1])
@@ -363,8 +370,8 @@ def bell_l():
         return o * .9
     W_ = (.76, .83, .89); B_ = (.055, .13, .36); C_y = (.08, .42, .50); eye = lambda P: M.line(P, [(.016, 1.064), (.042, 1.053), (.072, 1.070)], .0055, .003, True) * (P[:, 1] < -.05)
     mk = lambda P: np.maximum(np.maximum(M.line(P, [(-.013, 1.012), (0, 1.008), (.013, 1.012)], .006, .003), M.line(P, [(0, 1.100), (0, 1.125)], .009, .003, smooth=False)), .55 * M.disc(np.stack([np.abs(P[:, 0]), 0 * P[:, 1], P[:, 2]], 1), (.066, 0, 1.030), .010, .012)) * (P[:, 1] < -.05)
-    s.mats = dict(r1=robe((.55, .70, .82), (.03, .20, .34), .05, .40, .55, 3), r2=robe(B_, (.03, .08, .22), .10, .60, .15, 4, seig), r3=robe(W_, (.26, .46, .66), .40, .66, .1, 5, cloud), s1=slm(W_, (.06, .30, .60), 6), s2=slm(B_, (.03, .20, .42), 7), s3=slm(C_y, (.10, .55, .60), 8, False), skin=M.mask((.84, .87, .88), marks=mk, markc=(.62, .07, .10), eyes=eye, seed=2, gloss=.35), hair=M.fur((.085, .11, .19), (.012, .014, .030), seed=7, st=(1, 1, .12), gloss=.62), gold=M.gold(), sash=M.cloth((.05, .16, .50)), pearl=M.glowm((.8, .95, 1), .85), rope=M.fire(0, 0, .8, .8, seed=3, con=.5), bead=M.fire(0, 0, .3, 1., seed=4))
-    s.rev([(.010, .0), (.07, .10), (.15, .20), (.205, .32), (.20, .44), (.165, .58), (.120, .72), (.115, .78)], warpf=WP, r=.010, k=.02, mat='r1', bone=bb, flut=fl, disp=folds(9, .026, .08, .55, 1.)); s.rev([(.150, .215), (.255, .240), (.262, .30), (.225, .45), (.170, .60), (.125, .74), (.10, .76), (.06, .45), (.12, .25)], warpf=WP, r=.010, k=.010, mat='r2', bone=bb, flut=fl, disp=folds(11, .024, .20, .62, .4)); s.rev([(.17, .405), (.262, .425), (.258, .47), (.205, .60), (.140, .74), (.10, .77), (.08, .55)], warpf=WP, r=.010, k=.010, mat='r3', bone=bb, flut=lambda P, t: .15, disp=folds(9, .024, .38, .70, 2.))
+    s.mats = dict(r1=robe((.55, .70, .82), (.03, .20, .34), .05, .40, .55, 3), r2=robe(B_, (.03, .08, .22), .10, .60, .15, 4, seig), r3=robe(W_, (.26, .46, .66), .40, .66, .1, 5, cloud), s1=slm(W_, (.06, .30, .60), 6), s2=slm(B_, (.03, .20, .42), 7), s3=slm((.70, .78, .86), (.36, .50, .62), 8, False), skin=M.mask((.84, .87, .88), marks=mk, markc=(.62, .07, .10), eyes=eye, seed=2, gloss=.35), hair=M.fur((.085, .11, .19), (.012, .014, .030), seed=7, st=(1, 1, .12), gloss=.62), gold=M.gold(), sash=M.cloth((.05, .16, .50)), pearl=M.glowm((.8, .95, 1), .85), rope=M.fire(0, 0, .8, .8, seed=3, con=.5), bead=M.fire(0, 0, .3, 1., seed=4))
+    s.rev([(.010, .0), (.07, .10), (.15, .20), (.205, .32), (.20, .44), (.165, .58), (.120, .72), (.115, .78)], warpf=WP, r=.010, k=.02, mat='r1', bone=bb, flut=fl, disp=folds(9, .042, .08, .55, 1.)); s.rev([(.150, .215), (.255, .240), (.262, .30), (.225, .45), (.170, .60), (.125, .74), (.10, .76), (.06, .45), (.12, .25)], warpf=WP, r=.010, k=.010, mat='r2', bone=bb, flut=fl, disp=folds(11, .036, .20, .62, .4)); s.rev([(.17, .405), (.262, .425), (.258, .47), (.205, .60), (.140, .74), (.10, .77), (.08, .55)], warpf=WP, r=.010, k=.010, mat='r3', bone=bb, flut=lambda P, t: .15, disp=folds(9, .036, .38, .70, 2.))
     s.curve([(.02, .19, .12), (.10, .30, .06), (.04, .42, .10)], [.05, .032, .004], k=.05, mat='r1', bone='skirt', flut=.7); s.curve([(-.05, .17, .14), (-.13, .30, .12), (-.20, .33, .22)], [.042, .028, .004], k=.05, mat='r1', bone='skirt', flut=.8)
     s.curve([(0, 0, .70), (0, -.012, .82), (0, .0, .92), (0, 0, .98)], [.115, .118, .060, .040], .78, up=(0, 1, 0), k=.02, mat='r3', bone='body'); s.curve([(.10, -.055, .92), (.045, -.108, .84), (-.03, -.120, .76)], [.022, .026, .022], .5, up=(0, -1, 0), k=.008, mat='r2', bone='body'); s.curve([(-.10, -.055, .92), (-.045, -.112, .84), (.03, -.124, .76)], [.022, .026, .022], .5, up=(0, -1, 0), k=.008, mat='r1', bone='body'); s.rev([(.125, 0), (.140, .02), (.137, .085), (.120, .10)], (0, 0, .695), r=.005, k=.006, mat='sash', bone='body'); s.curve([(.143 * C_(a), .143 * S_(a), .745) for a in np.linspace(0, TAU, 13)], .010, k=.003, mat='gold', bone='body', smooth=False)
     for sx in (-1, 1): s.ell((sx * .085, .155, .76), (.095, .032, .058), R=rot(0, sx * 25, 0), k=.02, mat='sash', bone='body'); s.curve([(sx * .03, .155, .73), (sx * .09, .22, .55), (sx * .06, .30, .33)], [.030, .038, .018], .35, up=(1, 0, 0), k=.01, mat='sash', bone='skirt', flut=.5)
@@ -383,9 +390,11 @@ def bell_l():
     # 三重長袖
     for sx, b in ((-1, 'armL'), (1, 'armR')):
         for q, (r, L, dz, mt) in enumerate(((.052, .53, 0, 's1'), (.074, .45, -.015, 's2'), (.092, .36, -.03, 's3'))): s.curve([(sx * .09, -.015, .885), (sx * (.10 + L * .42), -.055, .850 + dz * .5), (sx * (.10 + L * .82), -.105, .800 + dz), (sx * (.10 + L), -.13, .755 + dz)], [.040 + .008 * q, r * .85, r * 1.15, r * 1.25], .55, up=(0, 1, .25), k=.006, mat=mt, bone=b, flut=lambda P, t: .4 * t ** 2); s.curve([(sx * (.10 + L * .66), -.08, .80 + dz), (sx * (.10 + L * .90), -.09, .62 + dz - .06 * q), (sx * (.10 + L * .84), -.03, .40 - .03 * q)], [r * .95, r * .95, .014], .34, up=(0, 1, 0), k=.03, mat=mt, bone=b, flut=lambda P, t: t ** 1.2)
-    # 環身鈴鐺
-    n = 8
-    for k in range(n): a = k / n * TAU; r = .50; z = .62 + .10 * S_(a * 2); bell(s, (C_(a) * r, S_(a) * r, z), .056 if k % 2 else .078, 'ring'); s.curve([(C_(a) * r, S_(a) * r, z + .05), (C_(a) * r * 1.01, S_(a) * r * 1.01, z + .11)], .010, k=.004, mat='gold', bone='ring', smooth=False)
-    s.curve([(C_(a) * .505, S_(a) * .505, .735 + .10 * S_(a * 2)) for a in np.linspace(0, TAU, 33)], .0125, k=.004, mat='rope', bone='ring', smooth=False)
+    # 背後的光輪：立起來的雙環，六個鈴朝外
+    rc = np.array([0, .24, 1.02]); n = 6
+    for k in range(n):
+        a = k / n * TAU + .26; d = np.array([C_(a), 0, S_(a)]); R = rot(0, math.degrees(math.atan2(-d[0], -d[2])), 0); s.curve([rc + d * .47, rc + d * .60], .016, k=.004, mat='gold', bone='ring', smooth=False); bell(s, tuple(rc + d * .665), .098, 'ring', R=R)
+        q = a + TAU / 12; d = np.array([C_(q), 0, S_(q)]); s.ell(tuple(rc + d * .545), (.030, .022, .030), k=.004, mat='pearl', bone='ring')
+    s.curve([rc + np.array([C_(a) * .50, 0, S_(a) * .50]) for a in np.linspace(0, TAU, 37)], .021, k=.004, mat='gold', bone='ring', smooth=False); s.curve([rc + np.array([C_(a) * .565, .0, S_(a) * .565]) for a in np.linspace(0, TAU, 37)], .010, k=.003, mat='rope', bone='ring', smooth=False)
     s.dens = lambda V: V + np.stack([V[:, 0], V[:, 1], V[:, 2] - 1.08], 1) * (.55 * ss(.93, 1.0, V[:, 2]) * ss(.2, .13, np.hypot(V[:, 0], V[:, 1])))[:, None]
     return s

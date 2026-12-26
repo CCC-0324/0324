@@ -41,7 +41,7 @@ for (const [, A, n] of LAYOUT) { BYTES = Math.ceil(BYTES / 4) * 4 + A.BYTES_PER_
 BYTES = Math.ceil(BYTES / 4) * 4;
 
 const SCALARS = ['seed', 'rs', 'stepN', 'time', 'stage', 'stageT', 'phase', 'phaseT', 'axis', 'span', 'sx', 'sz', 'spx', 'spz', 'svx', 'svz', 'syaw', 'spyaw', 'shp', 'shpMax', 'sInv', 'moving', 'idleT', 'mdx', 'mdz',
-  'nA', 'nE', 'pending', 'kills', 'souls', 'soulsTotal', 'gauge', 'chargeT', 'chargeCd', 'cdx', 'cdz', 'sacCd', 'sacN', 'sacI', 'sacT', 'hyT', 'hyN', 'hySweep', 'spawnAcc', 'upN', 'upNext', 'choosing', 'dmgAll', 'rateAll', 'chargeUp', 'sacUp', 'wardUp', 'bossOn', 'bossKind', 'bossT', 'bossCount', 'bossSplit', 'bossHold', 'bossStun', 'bossStart', 'belly', 'bellyMax', 'bellyN', 'fullT', 'quotaT', 'stageKills', 'saveReq', 'armyR', 'dmgDealt', 'charmN', 'mode', 'stress', 'slowT', 'merges', 'recruits', 'lost', 'fullSeen', 'seenWarn', 'lookYaw'];
+  'sqN', 'sqK', 'sqX', 'sqZ', 'nA', 'nE', 'pending', 'kills', 'souls', 'soulsTotal', 'gauge', 'chargeT', 'chargeCd', 'cdx', 'cdz', 'sacCd', 'sacN', 'sacI', 'sacT', 'hyT', 'hyN', 'hySweep', 'spawnAcc', 'upN', 'upNext', 'choosing', 'dmgAll', 'rateAll', 'chargeUp', 'sacUp', 'wardUp', 'bossOn', 'bossKind', 'bossT', 'bossCount', 'bossSplit', 'bossHold', 'bossStun', 'bossStart', 'belly', 'bellyMax', 'bellyN', 'fullT', 'quotaT', 'stageKills', 'saveReq', 'armyR', 'dmgDealt', 'charmN', 'mode', 'stress', 'slowT', 'merges', 'recruits', 'lost', 'fullSeen', 'seenWarn', 'lookYaw'];
 
 export class World {
   constructor(seed = 1, opt = {}) {

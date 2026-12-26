@@ -44,6 +44,14 @@ export function spawnPoint(w, out) {
   out[0] = Math.max(-lx, Math.min(lx, x)); out[1] = Math.max(-lz, Math.min(lz, z));
 }
 const pt = [0, 0];
+// 楔形小隊：同一隊從同一處出發，隊長在前、兩翼往後拉開；隊與隊之間留空，遠看是一股一股湧上來
+export function wedge(k, out) { const r = Math.floor(Math.sqrt(k)), c = k - r * r - r; out[0] = c * 0.92; out[1] = r * 0.95; return out; }
+const wd = [0, 0];
+function squadPoint(w, out) {
+  if (w.sqN <= 0) { spawnPoint(w, out); w.sqX = out[0]; w.sqZ = out[1]; w.sqK = 0; w.sqN = w.time < 15 ? 3 : 7 + Math.floor(w.rnd() * 7); }
+  wedge(w.sqK++, wd); w.sqN--; const b = bounds(w.stage), dx = w.sx - w.sqX, dz = w.sz - w.sqZ, d = Math.hypot(dx, dz) || 1, fx = dx / d, fz = dz / d, lx = b.hw + 1.5, lz = b.hl + 1.5, back = wd[1] * 0.45; // 後排較晚出生，本來就落在後面
+  out[0] = Math.max(-lx, Math.min(lx, w.sqX - fx * back - fz * wd[0] + (w.rnd() - 0.5) * 0.4)); out[1] = Math.max(-lz, Math.min(lz, w.sqZ - fz * back + fx * wd[0] + (w.rnd() - 0.5) * 0.4));
+}
 
 function pickType(w) {
   const mix = waves.stages[w.stage].mix;
@@ -65,7 +73,7 @@ export function stepWaves(w) {
   w.spawnAcc = Math.min(36, w.spawnAcc + rate * DT);
   let n = 0, exo = 0, cst = 0;
   while (w.spawnAcc >= 1 && w.nE < ME - 6 && n < 5) {
-    spawnPoint(w, pt); w.spawnAcc--; n++;
+    squadPoint(w, pt); w.spawnAcc--; n++;
     let t = pickType(w);
     if (t === E.EXORCIST || t === E.CASTER) {
       exo = cst = 0;

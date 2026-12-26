@@ -8,7 +8,7 @@ import { hyFront } from '../sim/commands.js';
 const HA = [0, 0, 0, 0], HB = [0, 0, 0, 0];
 
 const STRIDE = 28, SMALL = ['lantern_s', 'fox_s', 'lion_s', 'crow_s', 'bell_s'], LARGE = ['lantern_l', 'fox_l', 'lion_l', 'crow_l', 'bell_l'], FOES = ['grunt', 'shield', 'caster', 'assassin', 'bomber', 'exorcist'];
-export const FOE_SCALE = [1.02, 1.3, 1.12, 1.12, 1.25, 1.18];
+export const FOE_SCALE = [1.06, 1.42, 1.16, 1.18, 1.25, 1.28];
 export const SHADE = /* glsl */`
 // 由圖集高度導出的凹凸：沿螢幕軸各多取一點，避免 2×2 區塊
 vec3 bump(vec3 N,vec3 W,vec2 uv,float h0,float k){ vec2 ux=dFdx(uv),uy=dFdy(uv); float hx=texture(tAtlas,uv+ux).b-h0,hy=texture(tAtlas,uv+uy).b-h0; vec3 dx=dFdx(W),dy=dFdy(W),r1=cross(dy,N),r2=cross(N,dx); float det=dot(dx,r1); vec3 g=sign(det)*(hx*r1+hy*r2); return normalize(abs(det)*N-g*k); }
@@ -54,7 +54,7 @@ void main(){
   // 紙：火在裡面，正面透亮、邊緣沉下去；火焰：白芯往外轉深
   if(uFoe<.5&&gw>.12){ float fk=.86+.14*sin(uT*7.3+vX.w*9.+vW.x*3.1)*sin(uT*4.1+vW.z*2.7); if(reg<.5){ float hot=pow(nv,1.4)*smoothstep(.10,.62,gw)*(.60+.95*at.g)*fk*1.55; c=c*(.10+.16*nv)+vE*(.045+.10*nv*gw)+vE*hot*.78*(1.+vX.w)+vec3(1.,1.,.93)*smoothstep(.45,1.05,hot)*.55; } else if(reg==2.||reg==14.){ c+=vE*(.05+1.5*at.g*at.g*gw)*fk*(1.+vX.w); } else if(reg==6.){ float hot=pow(nv,1.7)*(.45+.75*at.r)*fk; c=c*.30+vE*vE*(.16+.30*nv)*(1.+vX.w)+mix(vE,vec3(1.,.99,.96),smoothstep(.45,1.05,hot))*hot*.72*(1.+vX.w); } }
 #endif
-  c=mix(c+(c*2.2+vE*.35*pow(1.-nv,2.5)+vec3(.30,.28,.27)*pow(1.-nv,3.))*vX.z,vec3(1.,.97,.95)*1.05,vX.z*vX.z*vX.z*.45);                                                            // 命中白閃
+  if(uFoe>.5) c*=mix(.42,1.18,smoothstep(.05,1.25,vW.y)); /* 敵人：頭亮腳暗 */ c=mix(c+(c*1.5+vE*.30*pow(1.-nv,2.5)+vec3(.42,.38,.36)*pow(1.-nv,2.5))*vX.z,vec3(1.,.97,.95)*1.05,vX.z*vX.z*vX.z*.16);                                                            // 命中白閃
   float burn=max(vX.x,smoothstep(.10,.0,vX.y)); c=mix(c,vE*2.6+.35,burn*step(vX.y,2.));
   c=fogMix(c,vW); o=vec4(c*uDim,1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.);
 }`;
@@ -89,12 +89,12 @@ export class Units {
       else if (this.lc[i] !== w.clip[i] || this.lcT[i] !== w.clipT[i]) { this.pc[i] = this.lc[i]; this.pcT[i] = w.time - this.lcT[i]; this.lc[i] = w.clip[i]; this.lcT[i] = w.clipT[i]; }
       const ally = i < MA, k = w.kind[i], seed = w.spin[i]; let b, sc, col, glow = 0, lean = 0, top = 9, bot = -9; const ft = w.flash[i]; if (ft > this.f0[i] + 0.38 || ft < this.f0[i]) this.f0[i] = ft; let flash = 0.8 * Math.max(0, 1 - (w.time - this.f0[i]) / 0.075); // 連續挨打時最多每 0.38 秒閃一次
       if (ally) {
-        const t = w.tier[i]; b = this.b[(t > 2 ? LARGE : SMALL)[k]]; sc = w.r[i] * 2 * (t === 1 ? 1.06 : 1); col = TIERC[t - 1]; glow = t > 2 ? 0.35 : 0; if (rush) lean = 0.32; if (w.charm[i] > 0) { col = PAL.poison; glow = 0.4; } if (w.lk[i] > 0 && st === S.ROOT) { col = PAL.poison; } flash *= 0.28;
+        const t = w.tier[i]; b = this.b[(t > 2 ? LARGE : SMALL)[k]]; sc = w.r[i] * 2 * (t === 1 ? 1.06 : 1); col = TIERC[t - 1]; glow = t > 2 ? 0.35 : 0; if (rush) lean = 0.32; if (w.charm[i] > 0) glow = -0.45; /* 被奪走的靈體維持本色但黯淡，紫煙由 director 畫 */ if (w.lk[i] > 0 && st === S.ROOT) { col = PAL.poison; } flash *= 0.28;
         if (st === S.RISE) { glow += 1.2 * (1 - w.stT[i] / 0.55); } if (st === S.SAC) { glow += 1.6; flash = 0.35 + 0.3 * Math.sin(w.time * 50); } if (st === S.MERGE) { sc *= 1 - w.stT[i] * 0.9; glow += 1.5; }
       } else {
         b = this.b[FOES[k]]; sc = FOE_SCALE[k]; col = PAL.blood; if (k === 5 || k === 2) col = k === 5 ? PAL.poison : PAL.blood;
         // 攻擊前裂縫變亮，兼作警示
-        glow = st === S.ATK ? Math.max(0, 1 - Math.abs(w.stT[i] - 0.2) / 0.2) * 1.8 : st === S.FUSE ? 1.2 + 2 * (Math.sin(w.stT[i] * w.stT[i] * 60) > 0 ? 1 : 0) : st === S.CAST ? 0.6 + w.stT[i] : 0; if (st === S.FUSE) flash = Math.max(flash, Math.sin(w.stT[i] * w.stT[i] * 60) > 0.3 ? 0.45 : 0);
+        glow = st === S.ATK ? Math.max(0, 1 - Math.abs(w.stT[i] - 0.2) / 0.2) * 1.8 : st === S.FUSE ? 1.2 + 2 * (Math.sin(w.stT[i] * w.stT[i] * 60) > 0 ? 1 : 0) : st === S.CAST ? 0.6 + w.stT[i] : k === 4 ? 0.25 + 0.55 * Math.max(0, Math.sin(w.time * 6 + seed * 6.3)) : 0; if (st === S.FUSE) flash = Math.max(flash, Math.sin(w.stT[i] * w.stT[i] * 60) > 0.3 ? 0.45 : 0);
       }
       if (st === S.HY) { // 浮起 → 化為光河的一員
         const T = w.hyT, u = this.hy.pos(w, i, T, HA); glow += 0.9; lean = u ? 0.35 : 0;

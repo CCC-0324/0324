@@ -5,12 +5,15 @@ import { TIERC } from './units.js';
 import { T, EV, MA, BOSS, S, F } from '../sim/const.js';
 const FL = 32;
 export class Director {
-  constructor(R) { this.R = R; this.tail = 0; this.fl = new Float32Array(FL * 8); this.fi = 0; this.slow = 0; this.slowK = 1; this.stop = 0; this.hurt = 0; this.dim = 1; this.dimT = 1; this.lampPulse = 0; this.river = 0; this.fullFx = 0; this.sfx = null; this.warnN = 0; }
+  constructor(R) { this.R = R; this.tail = 0; this.fl = new Float32Array(FL * 8); this.fi = 0; this.slow = 0; this.slowK = 1; this.stop = 0; this.hurt = 0; this.dim = 1; this.dimT = 1; this.lampPulse = 0; this.river = 0; this.fullFx = 0; this.sfx = null; this.warnN = 0; this.chT = 0; }
   // 短暫光團（進光照圖）
   flash(x, z, r, col, k, life) { const o = (this.fi++ % FL) * 8, f = this.fl; f[o] = x; f[o + 1] = z; f[o + 2] = r; f[o + 3] = life; f[o + 4] = G.uT.value; f[o + 5] = col.r * k; f[o + 6] = col.g * k; f[o + 7] = col.b * k; }
   lights(L) { const t = G.uT.value, f = this.fl, c = this.c || (this.c = { r: 0, g: 0, b: 0 }); for (let i = 0; i < FL; i++) { const o = i * 8, k = (t - f[o + 4]) / f[o + 3]; if (!(k >= 0 && k < 1)) continue; c.r = f[o + 5]; c.g = f[o + 6]; c.b = f[o + 7]; L.add(f[o], f[o + 1], f[o + 2] * (0.6 + 0.4 * k), c, (1 - k) * (1 - k)); } }
   run(w) {
     let i = Math.max(this.tail, w.evHead - EV); for (; i < w.evHead; i++) { const j = i % EV, o = j * 6, e = w.ev; this.on(w, w.evT[j], e[o], e[o + 1], e[o + 2], e[o + 3], e[o + 4], e[o + 5]); } this.tail = w.evHead;
+    if (w.time > this.chT || w.time < this.chT - 1) { // 被奪走的靈體冒紫煙
+      this.chT = w.time + 0.14; for (let i = 0; i < MA; i++) if (w.alive[i] && w.charm[i] > 0 && w.state[i] !== S.GONE) { const h = w.r[i]; this.R.part.put(w.x[i] + (Math.random() - 0.5) * h, 0.3 + h, w.z[i] + (Math.random() - 0.5) * h, (Math.random() - 0.5) * 0.5, 1.2, (Math.random() - 0.5) * 0.5, 0.75, 0.24 + h * 0.4, 0.5 + h * 0.6, P.SMOKE, PAL.poison, 1.1); }
+    }
   }
   on(w, t, a, b, c, d, e, f) {
     const R = this.R, p = R.part, dc = R.decal, rb = R.ribbon, q = p.k; this.sfx?.(t, a, b, c, d, e, f, w); R.hero?.on(t); R.foe?.on(t, a, b, c, d, e, f, w);

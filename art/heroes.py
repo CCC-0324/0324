@@ -207,7 +207,7 @@ def splitter():
         a = k / 7 * TAU + .3; b0 = O + Vector((Cc(a) * .30, S(a) * .30, .46)); L = .50 + .20 * S(k * 2.7); tp = b0 + Vector((Cc(a) * .36, S(a) * .36, L)); md = b0.lerp(tp, .5) + Vector((-S(a), Cc(a), 0)) * .09; m.tube([b0, md, tp], [.062, .042, .006], 5, cap=False, twist=2, col=BARK * 1.1, glow=.4, region='bark', bone='crown', sharp=45)
         for q in (.45, .72): c0 = b0.lerp(tp, q) + (md - b0.lerp(tp, .5)) * (1 - abs(q - .5) * 2); cone(m, c0, c0 + Vector((Cc(a + 1.9 * (1 if q < .6 else -1)) * .20, S(a + 1.9 * (1 if q < .6 else -1)) * .20, .16)), .024, 3, 'crown', BARK, .3, 'bark')
     # 面具：八張，各自有骨頭（掉血時一張張脫落）
-    MK = [(-1.57, .14, .40, 0), (-.72, .34, .29, 1), (-2.42, .30, .31, 2), (.18, .18, .30, 0), (2.95, .12, .29, 1), (1.20, .30, .30, 2), (2.05, -.02, .27, 0), (-1.30, .62, .25, 2), (-1.92, -.34, .23, 1)]
+    MK = [(-1.57, .52, .42, 1), (-.62, .62, .31, 0), (-2.50, .58, .33, 2), (.30, .46, .31, 0), (2.85, .42, .30, 2), (1.25, .55, .31, 1), (2.05, .30, .28, 0), (-1.45, 1.10, .27, 2), (-2.05, -.10, .25, 0)]
     for k, (a, el, sz, ty) in enumerate(MK):
         n = Vector((Cc(a) * Cc(el), S(a) * Cc(el), S(el))); c = O + Vector((n.x * 1.06, n.y, n.z * .96)) * .80; sd = Vector((-S(a), Cc(a), 0)); sd = -sd if False else sd; upv = n.cross(sd); upv = upv if upv.z > 0 else -upv; roll = .35 * S(k * 2.6) if k else .06; s2 = sd * Cc(roll) + upv * S(roll); u2 = upv * Cc(roll) - sd * S(roll); bn = f'm{k}'; B[bn] = (tuple(c - n * .05), 'core'); br = [.10, -.16, .22][ty]
         def fc(u, v, z=0):  # 臉的高度場：額、眉骨、鼻、嘴、下巴
@@ -293,3 +293,7 @@ def devourer():
     def rise(t): k = key(t, [(0, 1), (.5, .35), (.72, -.10), (1, 0)]); r = key(t, [(.52, 0), (.74, 1), (.88, .9), (1, 0)]) if t > .52 else 0; q = max(0, k); return tong(arms(dict(root=dict(t=(0, 0, -2.1 * q)), body=dict(r=(-18 * r + 20 * q, 0, 0)), belly=dict(s=(1 + .06 * r, 1 + .06 * r, 1)), jaw=dict(r=(-66 * r, 0, 5 * r * sn(t, 9)))), (-120 * q - 20 * r, 46 * r), -30 * q - 20 * r, 0), 30 * r, t * 2, 1 + r)
     return m, Rig(B), dict(idle=(16, 2.8, 1, idle), walk=(20, 1.5, 1, walk), atk=(32, 1.9, 0, atk), alt=(36, 2.6, 0, inhale), hit=(12, 1.2, 1, hit), die=(16, 1.2, 0, die), rise=(24, 2.0, 0, rise))
 ALL = dict(summoner=summoner, colossus=colossus, splitter=splitter, devourer=devourer)
+def _t(o, n):
+    def g(): import titans; r = o(); f = titans.TC[n]; return f(), r[1], r[2], f.opt
+    return g
+for _n in ('summoner', 'colossus', 'splitter', 'devourer'): ALL[_n] = _t(ALL[_n], _n)

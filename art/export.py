@@ -83,7 +83,9 @@ def baked_block(d):
     return uv.tobytes() + col.tobytes() + misc.tobytes()
 def vat(pack, name, mesh, rig, clips, scale=1.0, tris=800, size=256, **kw):
     """動作貼圖的來源：靜止頂點＋權重＋每格骨頭矩陣，由載入程式逐格展開（同一支腳本、同一個頂點順序）"""
-    if hasattr(mesh, 'pr'): import sculpt; d = sculpt.bake(mesh, name, tris, size, rig); P = d['pos']; Nn = d['nor']; J, W = d['J'], d['W']; st = baked_block(d); idx = np.array(d['idx'], np.uint16); tx = size
+    if hasattr(mesh, 'pr'):
+        import sculpt; d = sculpt.bake(mesh, name, tris, size, rig); d = owners(d) if split else d   # Boss 崩解用
+        J, W = d['J'], d['W']; st = baked_block(d); tx = size
     else: d = finalize(mesh, **kw); J, W = skin_arrays(mesh, rig, d['src']); P = np.array([list(p) for p in d['pos']]); Nn = np.array([list(n) for n in d['nor']]); st = static_block(mesh, d); idx = np.array(d['idx'], np.uint16); tx = 0
     n = len(P); M, meta, row = clip_mats(rig, clips); G = lambda A: np.stack([A[:, 0], A[:, 2], -A[:, 1]], 1); Ph = np.concatenate([G(P), np.ones((n, 1))], 1); w8 = np.round(W * 255).astype(int); w8[:, 0] += 255 - w8.sum(1); hm = 0
     for r in range(row): hm = max(hm, float((np.einsum('nk,nkj->nj', w8 / 255., M[r][J][:, :, 1]) * Ph).sum(1).max()))
@@ -91,8 +93,28 @@ def vat(pack, name, mesh, rig, clips, scale=1.0, tris=800, size=256, **kw):
     pack.h[name] = dict(k='vat', nv=n, ni=len(idx), rows=row, nb=len(rig.names), tx=tx, clips=meta, st=pack.put(st), ix=pack.put(idx.tobytes()), pos=pack.put(G(P).astype(np.float32).tobytes()), nor=pack.put(nb.tobytes()), ji=pack.put(J.astype(np.uint8).tobytes()), jw=pack.put(w8.astype(np.uint8).tobytes()), bm=pack.put(M.tobytes()), h=hm)
     if not tx: print(f'{name:12s} 面 {len(idx)//3:5d} 頂點 {n:5d} 格 {row}')
 
-def skinned(pack, name, mesh, rig, clips, fps=20, **kw):
-    d = finalize(mesh, **kw); J, W = skin_arrays(mesh, rig, d['src']); n = len(d['pos']); pos = np.array([[p.x, p.z, -p.y] for p in d['pos']], np.float32); nor = np.array([[q.x, q.z, -q.y] for q in d['nor']]); nb = np.zeros((n, 4), np.int8); nb[:, :3] = np.round(nor * 127); idx = np.array(d['idx'], np.uint16); anim = {}
+def owners(d):
+    """每個三角形歸給一根骨頭：該骨頭排到頂點的第一格，邊界頂點複製。崩解時只用第一格，三角形就不會被拉長"""
+    J, W = np.array(d['J']), np.array(d['W'], float); F = np.array(d['idx']).reshape(-1, 3); nb = J.max() + 1; S = np.zeros((len(F), nb))
+    for c in range(3):
+        for k in range(4): np.add.at(S, (np.arange(len(F)), J[F[:, c], k]), W[F[:, c], k])
+    own = S.argmax(1); mp = {}; src = []; J2 = []; W2 = []; idx = []
+    for f, o in zip(F, own):
+        for v in f:
+            q = (v, o)
+            if q not in mp:
+                j, w = list(J[v]), list(W[v]); hit = [k for k in range(4) if j[k] == o and w[k] > 0]
+                if hit: k = hit[0]; j[0], j[k] = j[k], j[0]; w[0], w[k] = w[k], w[0]
+                else: k = int(np.argmin(w[1:])) + 1; j[k], w[k] = j[0], w[0]; j[0], w[0] = o, 0.
+                t = sum(w) or 1; mp[q] = len(src); src.append(v); J2.append(j); W2.append([x / t for x in w])
+            idx.append(mp[q])
+    src = np.array(src); return {**d, **{k: np.asarray(d[k])[src] for k in ('pos', 'nor', 'uv', 'reg', 'flut')}, 'idx': np.array(idx), 'J': np.array(J2), 'W': np.array(W2)}
+def skinned(pack, name, mesh, rig, clips, fps=20, tris=8000, size=512, split=False, **kw):
+    if hasattr(mesh, 'pr'):
+        import sculpt; d = sculpt.bake(mesh, name, tris, size, rig); d = owners(d) if split else d   # split：Boss 崩解用
+        J, W = d['J'], d['W']; st = baked_block(d); tx = size
+    else: d = finalize(mesh, **kw); J, W = skin_arrays(mesh, rig, d['src']); st = static_block(mesh, d); tx = 0
+    n = len(d['pos']); pos = np.array([[p[0], p[2], -p[1]] for p in d['pos']], np.float32); nor = np.array([[q[0], q[2], -q[1]] for q in d['nor']]); nb = np.zeros((n, 4), np.int8); nb[:, :3] = np.round(nor * 127); idx = np.array(d['idx'], np.uint16); anim = {}
     def q3(e): r = Euler([math.radians(a) for a in e], 'XYZ').to_quaternion(); return (r.x, r.z, -r.y, r.w)
     for cn, (cnt, dur, loop, fn) in clips.items():
         A = np.zeros((cnt, len(rig.names), 8), np.float32)
@@ -100,7 +122,7 @@ def skinned(pack, name, mesh, rig, clips, fps=20, **kw):
             p = fn(k / cnt if loop else k / (cnt - 1))
             for b, bn in enumerate(rig.names): r = p.get(bn, {}); t = r.get('t', (0, 0, 0)); sc = r.get('s', 1); sc = sc if np.isscalar(sc) else sum(sc) / 3; A[k, b] = (*q3(r.get('r', (0, 0, 0))), t[0], t[2], -t[1], sc)
         anim[cn] = [cnt, dur, int(loop), pack.put(A.tobytes())]
-    pack.h[name] = dict(k='skin', nv=n, ni=len(idx), bones=[[bn, [rig.head[bn].x, rig.head[bn].z, -rig.head[bn].y], rig.names.index(rig.par[bn]) if rig.par[bn] else -1] for bn in rig.names], clips=anim, pos=pack.put(pos.tobytes()), nor=pack.put(nb.tobytes()), st=pack.put(static_block(mesh, d)), ix=pack.put(idx.tobytes()), ji=pack.put(J.astype(np.uint8).tobytes()), jw=pack.put(np.round(W * 255).astype(np.uint8).tobytes()))
+    pack.h[name] = dict(k='skin', tx=tx, nv=n, ni=len(idx), bones=[[bn, [rig.head[bn].x, rig.head[bn].z, -rig.head[bn].y], rig.names.index(rig.par[bn]) if rig.par[bn] else -1] for bn in rig.names], clips=anim, pos=pack.put(pos.tobytes()), nor=pack.put(nb.tobytes()), st=pack.put(st), ix=pack.put(idx.tobytes()), ji=pack.put(J.astype(np.uint8).tobytes()), jw=pack.put(np.round(W * 255).astype(np.uint8).tobytes()))
     print(f'{name:12s} 面 {len(idx)//3:5d} 頂點 {n:5d} 骨 {len(rig.names)}')
 
 def static(pack, name, mesh, **kw):

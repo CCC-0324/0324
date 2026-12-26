@@ -8,7 +8,7 @@ const VERT = N => /* glsl */`
 uniform vec4 uBone[${N * 3}]; uniform vec4 uFx; uniform vec4 uEm; uniform mat4 viewMatrix,projectionMatrix;
 in vec3 position,normal; in vec2 uv; in vec4 aCol,aMisc,aJ,aW; out vec2 vUv; out vec4 vCol; out vec3 vN,vW; out vec4 vM; out vec4 vX; out vec3 vE;
 void main(){
-  ivec4 j=ivec4(aJ+.5)*3; vec4 r0=uBone[j.x]*aW.x+uBone[j.y]*aW.y+uBone[j.z]*aW.z+uBone[j.w]*aW.w, r1=uBone[j.x+1]*aW.x+uBone[j.y+1]*aW.y+uBone[j.z+1]*aW.z+uBone[j.w+1]*aW.w, r2=uBone[j.x+2]*aW.x+uBone[j.y+2]*aW.y+uBone[j.z+2]*aW.z+uBone[j.w+2]*aW.w;
+  vec4 bw=uFx.y>.5?vec4(1.,0.,0.,0.):aW; ivec4 j=ivec4(aJ+.5)*3; vec4 r0=uBone[j.x]*bw.x+uBone[j.y]*bw.y+uBone[j.z]*bw.z+uBone[j.w]*bw.w, r1=uBone[j.x+1]*bw.x+uBone[j.y+1]*bw.y+uBone[j.z+1]*bw.z+uBone[j.w+1]*bw.w, r2=uBone[j.x+2]*bw.x+uBone[j.y+2]*bw.y+uBone[j.z+2]*bw.z+uBone[j.w+2]*bw.w;
   float fl=aMisc.y,T=uT*2.2; vec4 p=vec4(position+fl*fl*vec3(sin(T*1.7+position.y*7.),.35*sin(T*2.3+position.x*5.),cos(T*1.3+position.y*6.))*.06,1.);
   vec3 w=vec3(dot(r0,p),dot(r1,p),dot(r2,p)); vN=vec3(dot(r0.xyz,normal),dot(r1.xyz,normal),dot(r2.xyz,normal)); vUv=uv; vCol=aCol; vM=aMisc; vW=w; vE=uEm.rgb; vX=vec4(0.,99.,uFx.x,uEm.a); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 }`;

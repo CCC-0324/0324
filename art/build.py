@@ -10,7 +10,7 @@ def build(a):
     kind, name = a; import export as X, lib, importlib
     mod = importlib.import_module(kind); pk = X.Pack(); r = mod.ALL[name]()
     if kind in ('allies', 'enemies'): X.vat(pk, name, r[0], r[1], r[2], **(r[3] if len(r) > 3 else {}))
-    elif kind in ('heroes',): X.skinned(pk, name, r[0], r[1], r[2], ao_dist=.40)
+    elif kind in ('heroes',): X.skinned(pk, name, r[0], r[1], r[2], ao_dist=.40, **(r[3] if len(r) > 3 else {}))
     else: X.static(pk, name, r, ao_dist=getattr(r, 'ao_dist', .9))
     return name, pk.h, bytes(pk.b)
 if __name__ == '__main__':

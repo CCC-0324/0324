@@ -4,10 +4,11 @@ import { FRAG } from './units.js';
 import { G, PAL } from './glsl.js';
 import * as THREE from 'three';
 import { BOSS, S, C, T, DT } from '../sim/const.js';
-const NAMES = ['colossus', 'splitter', 'devourer'], SC = [2.35, 1.95, 2.25], N8 = 40;
+const NAMES = ['colossus', 'splitter', 'devourer'], SC = [2.35, 2.25, 2.25], N8 = 40;
 const BELLY = FRAG.replace('c=fogMix(c,vW);', `
-  if(reg==11.&&uBel.w>0.&&vCol.a>.03){ vec3 acc=vec3(0.); for(int i=0;i<7;i++){ float f=float(i); vec3 s=uBel.xyz+uBR*vec3(sin(uT*.9+f*2.1)*.52,sin(uT*.7+f*1.3)*.34-.12,cos(uT*.8+f*1.7)*.52); vec3 q=s-vW; float b=max(0.,dot(q,-V)); float d2=dot(q,q)-b*b; acc+=(f>4.5?vec3(1.,.55,.12):vec3(.06,.75,.62))*.10/(d2*1.1+.05)*exp(-b*.32); }
-    float vein=1.-at.g*1.6; c+=acc*uBel.w*smoothstep(.02,.35,vCol.a)*(.25+.75*vein)*sat(dot(N,V)*1.2); c+=vec3(.05,.62,.55)*at.g*.5*uBel.w*vCol.a; }
+  { vec4 ta=texture(tTex,vec2(vUv.x*.5,vUv.y)), tb=texture(tTex,vec2(vUv.x*.5+.5,vUv.y)); float th=ta.a*smoothstep(.115,.14,tb.a)*(1.-smoothstep(.21,.27,tb.a)); // 半透肚皮：沿視線往肚裡找被吞的光點
+    if(uBel.w>0.&&th>.02){ vec3 acc=vec3(0.); for(int i=0;i<7;i++){ float f=float(i); vec3 s=uBel.xyz+uBR*vec3(sin(uT*.9+f*2.1)*.52,sin(uT*.7+f*1.3)*.34-.12,cos(uT*.8+f*1.7)*.52); vec3 q=s-vW; float b=max(0.,dot(q,-V)); float d2=dot(q,q)-b*b; acc+=(f>4.5?vec3(1.,.55,.12):vec3(.06,.75,.62))*.10/(d2*1.1+.05)*exp(-b*.32); }
+      float vein=smoothstep(.13,.36,dot(ta.rgb,vec3(.4,.4,.2))); c=mix(c,c*.40,th)+acc*uBel.w*smoothstep(.02,.45,th)*(.12+.88*vein)*sat(dot(N,V)*1.25)+vec3(.04,.42,.38)*uBel.w*th*vein*.30; } }
   c=fogMix(c,vW);`).replace('uniform float uFoe;', 'uniform float uFoe; uniform vec4 uBel; uniform float uBR;');
 export class Foe {
   constructor(R) {
@@ -25,7 +26,7 @@ export class Foe {
     // 動作
     const alt = w.bossKind === 0 ? w.lk[i] > 2.2 : w.bossKind === 1 ? w.bossHold === 2 : w.bossT === -1; let cl = 'idle'; if (st === S.DIE) cl = 'die'; else if (st === S.RISE) cl = 'rise'; else if (w.bossStun > 0) cl = 'hit'; else if (st === S.SPECIAL) cl = alt ? 'alt' : 'atk'; else if (w.clip[i] === C.WALK) cl = 'walk';
     if (cl !== k.clip || (st === S.SPECIAL && w.bossCount !== this.lastClip)) { k.play(cl, 0, cl === 'rise' ? 0.001 : 0.18); this.lastClip = w.bossCount; }
-    const fl = Math.max(0, 1 - (w.time - w.flash[i]) / 0.09); this.fl = Math.max((this.fl || 0) - dt * 5, fl > 0.5 && (this.fl || 0) <= -0.6 ? 1 : -1); k.u.uFx.value.x = live ? Math.max(0, this.fl) * 0.16 : 0; const e = k.u.uEm.value, col = w.bossKind === 2 ? PAL.poison : PAL.blood; e.set(col.r, col.g, col.b, st === S.SPECIAL ? 0.5 + 0.9 * Math.min(1, w.stT[i]) : st === S.RISE ? 1.2 : w.bossStun > 0 ? -0.45 : w.hp[i] < w.maxhp[i] * 0.5 ? 0.35 : 0.05);
+    const fl = Math.max(0, 1 - (w.time - w.flash[i]) / 0.09); this.fl = Math.max((this.fl || 0) - dt * 5, fl > 0.5 && (this.fl || 0) <= -0.6 ? 1 : -1); k.u.uFx.value.x = live ? Math.max(0, this.fl) * 0.30 : 0; k.u.uFx.value.y = this.shT > 0.74 ? 1 : 0; const e = k.u.uEm.value, col = w.bossKind === 2 ? PAL.poison : PAL.blood; e.set(col.r, col.g, col.b, st === S.SPECIAL ? 0.5 + 0.9 * Math.min(1, w.stT[i]) : st === S.RISE ? 1.2 : w.bossStun > 0 ? -0.45 : w.hp[i] < w.maxhp[i] * 0.5 ? 0.35 : 0.05);
     if (w.bossKind === 1) { const n = Math.floor((1 - w.hp[i] / w.maxhp[i]) * 9.01); for (let m = 0; m < 9; m++) { const id = k.id[`m${m}`]; if (live && 8 - m < n && this.mk[m] === 1) { this.mk[m] = 0; this.detach(k, id, x, z, 3.4); } } }
     if (w.bossKind === 2) { this.bk += ((live ? (w.bellyN > 0 ? 0.75 + w.bellyN * 0.06 : 0.34) : 0) - this.bk) * (1 - Math.exp(-dt * 4)); this.bel.uBel.value.set(x, 0.95 * sc, z, this.bk); this.bel.uBR.value = 0.9 * sc; }
     k.world(x, 0, z, this.pos[2], sc); k.update(live || this.shT >= 0 ? dt : 0);

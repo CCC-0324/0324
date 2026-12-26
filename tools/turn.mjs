@@ -7,7 +7,7 @@ await Promise.all(list.map(async (it, i) => {
   let n = 0; const snap = async () => { const o = `.tmp/turn/${i}_${n++}.png`; files.push(o); await p.screenshot({ path: o }); };
   const big = +k, names = ['lantern', 'fox', 'lion', 'crow', 'bell'], nm = isNaN(+f) ? f : names[+f];
   if (!isNaN(+f)) for (const yaw of [0.45, -0.7, 2.6]) { await p.evaluate(([f, k, yaw]) => window.__X.portrait(f, k, { yaw, d: k ? 6.6 : 6.0, h: k ? 1.15 : 1.1 }), [+f, big, yaw]); await snap(); }
-  for (const yaw of isNaN(+f) ? [0.45, -0.7, 2.6, 0.45] : [0.45]) { await p.evaluate(([nm, clip, T, yaw, sp, t]) => window.__X.view(nm, clip, T, yaw, sp, t), [nm, clip, +T, yaw, isNaN(+f) ? (big ? 7 : 2.7) : big ? 3.6 : 1.5, big ? 4 : 1]); await snap(); }
+  for (const yaw of isNaN(+f) ? [0.45, -0.7, 2.6, 0.45] : [0.45]) { await p.evaluate(([nm, clip, T, yaw, sp, t]) => window.__X.view(nm, clip, T, yaw, sp, t), [nm, clip, +T, yaw, isNaN(+f) ? (big ? 9 : 2.7) : big ? 3.6 : 1.5, big ? 4 : 1]); await snap(); }
 })); await b.close(); files.sort(); execFileSync('.venv/bin/python', ['-c', `
 from PIL import Image
 import sys

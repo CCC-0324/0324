@@ -232,9 +232,10 @@ function signature(w, i, j, f, sz) {
 }
 
 export function stepEnemies(w) {
-  const ph = w.stepN % 6, b = bounds(w.stage), hush = w.alive[BOSS] && w.state[BOSS] === S.DIE; // Boss 倒下那幾秒小怪愣住
+  if (w.supT > 0) w.supT -= DT; const ph = w.stepN % 6, b = bounds(w.stage), hush = w.alive[BOSS] && w.state[BOSS] === S.DIE; // Boss 倒下那幾秒小怪愣住
   for (let i = MA; i < BOSS; i++) {
     if (!w.alive[i]) continue;
+    if (w.supT > 0 && (w.x[i] - w.supX) ** 2 + (w.z[i] - w.supZ) ** 2 < 27) { integrate(w, i, 0, 0, 0.12); continue; } // 沉在四階的墨陣裡：看不見的時候也不能出手
     const ty = w.kind[i], d = ET[ty], st = w.state[i]; w.stT[i] += DT;
     if (w.slow[i] > 0) w.slow[i] -= DT; if (w.brk[i] > 0) w.brk[i] -= DT; w.cd[i] -= DT * (w.slow[i] > 0 ? 0.6 : 1);
     if (st === S.RISE) { if (w.stT[i] > 0.5) { w.state[i] = S.FREE; w.stT[i] = 0; } continue; }

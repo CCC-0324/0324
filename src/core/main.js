@@ -28,7 +28,7 @@ const game = {
     w.axis = axis(); R.dir.tail = w.evHead; R.snap(w); R.setStage(w.stage); R.dir.dimT = 1; R.sync(w); st.acc = 0; st.choosing = false; game.go('play'); w.emit(T.STAGE, w.stage, 0, 0, 0, 0, 0); if (w.phase === PH.DEAD) w.phase = PH.PLAY;
   },
   retry() { const s = st.stage0; if (s) { w.restore(s); w.axis = axis(); R.snap(w); R.sync(w); R.dir.tail = w.evHead; R.dir.dimT = 1; R.setStage(w.stage); game.go('play'); } else game.start(); },
-  go(m) { st.mode = m; input.enabled = m === 'play'; if (m !== 'play') input.release(); ui.show(m, w, game); au.mode?.(m); st.last = 0; },
+  go(m) { st.mode = m; if (m === 'play') st.ended = false; input.enabled = m === 'play'; if (m !== 'play') input.release(); ui.show(m, w, game); au.mode?.(m); st.last = 0; },
   pause() { if (st.mode === 'play' && !w.choosing) game.go('pause'); }, resume() { game.go('play'); }, quit() { Save.snap(w, st.stage0); game.go('title'); },
   pick(i) { w.input.pick = i; w.step(); st.choosing = false; R.dir.run(w); input.enabled = true; ui.show('play', w, game); },
   unlock() { au.unlock(); }, best: () => Save.best(), saved: () => Save.load(), settings: Save.settings(), setSettings(s) { Object.assign(game.settings, s); Save.setSettings(game.settings); au.apply?.(game.settings); R.digits.on = game.settings.num !== false; },
@@ -49,7 +49,7 @@ function loop(now) {
       let vx = st.bot ? w.svx : input.x, vz = st.bot ? w.svz : input.z; if (!st.bot) { const k = 4.7 * (w.chargeT > 0 ? 1.25 : 1); vx *= k; vz *= k; } if (w.phase === PH.CLEAR) { vx = w.svx; vz = w.svz; }
       R.frame(w, dt * st.ts, st.acc / DT, vx * st.ts, vz * st.ts, st.acc);
     }
-    ui.hud(w, R, dt); if (w.phase === PH.DEAD && w.phaseT === 0 && !st.over) { st.over = setTimeout(() => { st.over = 0; game.go('dead'); }, 2600); Save.clear(); } if (w.phase === PH.WIN && !st.over) { st.over = setTimeout(() => { st.over = 0; const b = Save.best(); if (!b.kills || w.kills > b.kills) Save.setBest({ kills: w.kills, t: Math.round(w.time) }); Save.clear(); game.go('win'); }, 1800); }
+    ui.hud(w, R, dt); if (w.phase === PH.DEAD && !st.over && !st.ended) { st.ended = true; st.over = setTimeout(() => { st.over = 0; game.go('dead'); }, 2600); Save.clear(); } if (w.phase === PH.WIN && !st.over && !st.ended) { st.ended = true; st.over = setTimeout(() => { st.over = 0; const b = Save.best(); if (!b.kills || w.kills > b.kills) Save.setBest({ kills: w.kills, t: Math.round(w.time) }); Save.clear(); game.go('win'); }, 1800); }
   } else if (st.mode === 'stress') stress(ms, dt); else R.idle?.(w, dt, st.mode) ?? R.frame(w, dt, 1, 0, 0, 0);
   au.update?.(w, dt);
 }
@@ -73,11 +73,12 @@ addEventListener('pagehide', () => { if (st.mode === 'play' || st.mode === 'paus
 let rz; const onSize = () => { clearTimeout(rz); rz = setTimeout(size, 60); }; addEventListener('resize', onSize); addEventListener('orientationchange', onSize); visualViewport?.addEventListener('resize', onSize);
 R.q.onCap = () => ui.toast('手機正在省電模式，畫面被限制在每秒 30 格');
 
+game.au = au; game.setStage0 = s => { st.stage0 = s; }; ui.bindGame(game, input);
 window.__hy = { w, R, st, input, game, ui, G, au, LEVELS, get lost() { return lost; }, Save };
 (async () => {
   try {
     ui.loading?.(0); try { await document.fonts.load('900 40px HY', '百鬼夜行0123456789'); } catch { /* 用系統字 */ }
-    if (opt.shot) R.dpr = 9; await R.load(p => ui.loading?.(p)); size(); R.dir.sfx = (...a) => au.on?.(...a); game.setSettings({}); R.snap(w); R.sync(w); R.dir.tail = w.evHead; R.setStage(0); await R.warm(w); st.ready = true; ui.loading?.(1);
+    if (opt.shot) R.dpr = 9; await R.load(p => ui.loading?.(p)); size(); R.dir.sfx = (t, a, b, c, d, e, f, w) => { au.on?.(t, a, b, c, d, e, f, w); if (st.mode === 'play') ui.event(t, a, b, c); }; game.setSettings({}); R.snap(w); R.sync(w); R.dir.tail = w.evHead; R.setStage(0); await R.warm(w); st.ready = true; ui.loading?.(1);
     if (opt.shot) { await runShot(opt.shot, { w, R, ui, game, st, input }); return; }
     requestAnimationFrame(loop); let res = false; try { res = sessionStorage.getItem('hy.resume'); sessionStorage.removeItem('hy.resume'); } catch { /* 忽略 */ }
     if (opt.stress) startStress(); else if (opt.auto) { st.bot = new Bot(opt.seed || 5); game.start(); } else game.go('title'); window.__ready = true;

@@ -41,7 +41,7 @@ for (const [, A, n] of LAYOUT) { BYTES = Math.ceil(BYTES / 4) * 4 + A.BYTES_PER_
 BYTES = Math.ceil(BYTES / 4) * 4;
 
 const SCALARS = ['seed', 'rs', 'stepN', 'time', 'stage', 'stageT', 'phase', 'phaseT', 'axis', 'span', 'sx', 'sz', 'spx', 'spz', 'svx', 'svz', 'syaw', 'spyaw', 'shp', 'shpMax', 'sInv', 'moving', 'idleT', 'mdx', 'mdz',
-  'nA', 'nE', 'pending', 'kills', 'souls', 'soulsTotal', 'gauge', 'chargeT', 'chargeCd', 'cdx', 'cdz', 'sacCd', 'sacN', 'sacI', 'sacT', 'hyT', 'hyN', 'hySweep', 'spawnAcc', 'upN', 'upNext', 'choosing', 'dmgAll', 'rateAll', 'chargeUp', 'sacUp', 'wardUp', 'bossOn', 'bossKind', 'bossT', 'bossCount', 'bossSplit', 'bossHold', 'bossStun', 'bossStart', 'belly', 'bellyMax', 'bellyN', 'fullT', 'quotaT', 'stageKills', 'saveReq', 'armyR', 'dmgDealt', 'charmN', 'mode', 'stress', 'slowT', 'merges', 'recruits', 'lost', 'fullSeen', 'seenWarn'];
+  'nA', 'nE', 'pending', 'kills', 'souls', 'soulsTotal', 'gauge', 'chargeT', 'chargeCd', 'cdx', 'cdz', 'sacCd', 'sacN', 'sacI', 'sacT', 'hyT', 'hyN', 'hySweep', 'spawnAcc', 'upN', 'upNext', 'choosing', 'dmgAll', 'rateAll', 'chargeUp', 'sacUp', 'wardUp', 'bossOn', 'bossKind', 'bossT', 'bossCount', 'bossSplit', 'bossHold', 'bossStun', 'bossStart', 'belly', 'bellyMax', 'bellyN', 'fullT', 'quotaT', 'stageKills', 'saveReq', 'armyR', 'dmgDealt', 'charmN', 'mode', 'stress', 'slowT', 'merges', 'recruits', 'lost', 'fullSeen', 'seenWarn', 'lookYaw'];
 
 export class World {
   constructor(seed = 1, opt = {}) {
@@ -61,7 +61,7 @@ export class World {
     for (const k of SCALARS) this[k] = 0;
     this.bossLog[0] = this.bossLog[1] = this.bossLog[2] = 0;
     this.seed = seed >>> 0; this.rs = (seed * 2654435761) >>> 0 || 1; this.axis = axis;
-    this.shp = this.shpMax = 100; this.span = 8.6; this.sz = bounds(0).hl * 0.45; this.spz = this.sz; this.syaw = this.spyaw = Math.PI; this.mdz = -1;
+    this.shp = this.shpMax = 100; this.span = 8.6; this.sz = bounds(0).hl * 0.45; this.spz = this.sz; this.syaw = this.spyaw = this.lookYaw = Math.PI; this.mdz = -1;
     this.dmgAll = 1; this.rateAll = 1; this.chargeUp = 1; this.sacUp = 1; this.wardUp = 1;
     for (let f = 0; f < 5; f++) { this.famDmg[f] = 0; this.famArea[f] = 1; this.famRate[f] = 1; this.famHp[f] = 1; }
     this.famOwn[units.start.family] = 1; this.upNext = waves.upgradeBase;

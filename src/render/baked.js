@@ -2,14 +2,32 @@
 import * as THREE from 'three';
 import { QUAD } from './glsl.js';
 import { loadImage } from './assets.js';
+const BOSSES = ['colossus', 'splitter', 'devourer'];
 let sc, cam, u;
 function init() { sc = new THREE.Scene(); cam = new THREE.Camera(); u = { t: { value: null } }; const m = new THREE.Mesh(QUAD, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: u, vertexShader: 'in vec3 position; out vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'precision highp float; in vec2 v; out vec4 o; uniform sampler2D t; vec3 s(float k){ vec2 z=vec2(textureSize(t,0)); return texelFetch(t,ivec2((fract(v.x*2.)+k)*z.y,v.y*z.y),0).rgb; } void main(){ if(v.x<.5) o=vec4(s(0.),s(4.).g); else o=vec4(s(1.).g,s(2.).g,s(3.).g,s(5.).g); }' })); m.frustumCulled = false; sc.add(m); }
+// 再呼叫一次就會重畫進同一張貼圖（繪圖環境被收回後用）
 export async function loadBaked(gl, models) {
-  if (!sc) init(); for (const [n, g] of Object.entries(models)) if (g.tx) g.tex = await packOne(gl, n);
+  if (!sc) init(); for (const [n, g] of Object.entries(models)) if (g.tx && !BOSSES.includes(n)) { g.rt = await packOne(gl, n, g.rt); g.tex = g.rt.texture; }
 }
-async function packOne(gl, n) {
-  const src = await loadImage(`a-t_${n}`, { aniso: 1 }); src.generateMipmaps = false; src.minFilter = src.magFilter = THREE.NearestFilter; const h = src.image.height, rt = new THREE.WebGLRenderTarget(h * 2, h, { format: THREE.RGBAFormat, type: THREE.UnsignedByteType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 2 });
-  const old = gl.getRenderTarget(); u.t.value = src; gl.setRenderTarget(rt); gl.render(sc, cam); gl.setRenderTarget(old); src.dispose(); u.t.value = null; return rt.texture;
+const packOne = async (gl, n, rt) => pack(gl, await loadImage(`a-t_${n}`, { aniso: 1 }), rt);
+function pack(gl, src, rt) {
+  src.generateMipmaps = false; src.minFilter = src.magFilter = THREE.NearestFilter; const h = src.image.height; rt ||= new THREE.WebGLRenderTarget(h * 2, h, { format: THREE.RGBAFormat, type: THREE.UnsignedByteType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 2 });
+  const old = gl.getRenderTarget(); u.t.value = src; gl.setRenderTarget(rt); gl.render(sc, cam); gl.setRenderTarget(old); src.dispose(); u.t.value = null; return rt;
+}
+// 三個 Boss 共用一張貼圖：過關時先解碼下一個，換場景那一刻重畫。顯示記憶體只佔一份，貼圖數量也不變
+export class BossTex {
+  constructor(gl, models, keep) { if (!sc) init(); this.gl = gl; this.g = BOSSES.map(n => models[n]); this.src = [null, null, null]; this.cur = -1; this.want = 0; this.keep = keep; this.rt = null; }
+  async decode(i) { if (!this.src[i]) this.src[i] = await loadImage(`a-t_${BOSSES[i]}`, { aniso: 1 }); }
+  use(i) { this.want = i; if (this.cur === i) return; if (!this.src[i]) { this.decode(i).then(() => { if (this.want === i) this.use(i); }); return; } this.rt = pack(this.gl, this.src[i], this.rt); for (const g of this.g) g.tex = this.rt.texture; if (!this.keep) this.src[i] = null; this.cur = i; }
+  async redo() { const i = Math.max(0, this.want); this.cur = -1; await this.decode(i); this.use(i); }
+}
+// 粒子與貼花只用到兩個通道，存成 RG8
+let rgs, rgm; const packs = [];
+export async function loadRG(gl, id) { const p = { id, rt: null }; packs.push(p); await drawRG(gl, p); return p.rt.texture; }
+export async function redoRG(gl) { for (const p of packs) await drawRG(gl, p); }
+async function drawRG(gl, p) {
+  if (!sc) init(); if (!rgs) { rgs = new THREE.Scene(); rgm = { t: { value: null } }; const m = new THREE.Mesh(QUAD, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: rgm, vertexShader: 'in vec3 position; void main(){ gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'precision highp float; out vec4 o; uniform sampler2D t; void main(){ o=vec4(texelFetch(t,ivec2(gl_FragCoord.xy),0).rg,0.,1.); }' })); m.frustumCulled = false; rgs.add(m); }
+  const src = await loadImage(p.id, { aniso: 1 }); src.generateMipmaps = false; src.minFilter = src.magFilter = THREE.NearestFilter; p.rt ||= new THREE.WebGLRenderTarget(src.image.width, src.image.height, { format: THREE.RGFormat, type: THREE.UnsignedByteType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 2 }); const old = gl.getRenderTarget(); rgm.t.value = src; gl.setRenderTarget(p.rt); gl.render(rgs, cam); gl.setRenderTarget(old); src.dispose(); rgm.t.value = null;
 }
 // 光滑通道兼存材質類別：<.11 火、.12~.25 透光的紙、>=.3 一般（.3~1 → 光滑 0~1，.72 以上當金屬）
 export const BAKED = /* glsl */`

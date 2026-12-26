@@ -9,6 +9,7 @@ class Ring { // 環形實例緩衝
   }
   next() { const i = this.h; this.h = (this.h + 1) % this.lim; if (this.h === 0) this.full = true; if (!this.dirty) { this.a = i; this.b = i; this.dirty = true; this.wrap = false; } else if (i < this.a) this.wrap = true; else this.b = Math.max(this.b, i); return i * this.st; }
   flush(t, life = 6) { const s = this.st; if (this.dirty) { this.ib.clearUpdateRanges(); if (this.wrap) this.ib.addUpdateRange(0, this.lim * s); else this.ib.addUpdateRange(this.a * s, (this.b - this.a + 1) * s); this.ib.needsUpdate = true; this.dirty = false; this.last = t; } this.geo.instanceCount = t - this.last > life ? 0 : this.full ? this.lim : this.h; }
+  live(t) { let n = 0; for (let i = 0; i < this.lim; i++) { const o = i * this.st, k = t - this.d[o + 3]; if (this.d[o + 7] > 0 && k >= 0 && k < this.d[o + 7]) n++; } return n; } // 還活著的粒子數（量測用）
   setLimit(n) { n = Math.min(this.cap, n); if (n !== this.lim) { this.lim = n; this.h = 0; this.full = false; } }
 }
 

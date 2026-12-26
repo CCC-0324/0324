@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 // 標準鏡頭：固定種子、固定時間點重現同一個畫面。由 tools/shots.mjs 呼叫 window.__shot。
 import { World } from '../sim/world.js';
 import { spawnAlly } from '../sim/souls.js';
@@ -18,7 +19,15 @@ export async function runShot(id, X) {
     S07() { init(17); toStage(w, 0, 211); army(w, [86, 10, 0, 0], [0, 1, 2]); cut(); w.phase = PH.BOSS; spawnBoss(w, 0); horde(w, 30, MIX, 7, 13, true); w.stress = 1; adv(4.6); }, S08() { init(18, 1); w.stageT = 211; army(w, [64, 30, 6, 0], [0, 1, 3]); cut(); w.phase = PH.BOSS; spawnBoss(w, 1); w.stress = 1; adv(4.4); }, S09() { init(19, 2); w.stageT = 211; army(w, FULL, [0, 1, 2]); cut(); w.phase = PH.BOSS; spawnBoss(w, 2); w.stress = 1; adv(4.2); },
     S10() { init(20); army(w, [16, 2, 0, 0], [0, 1]); w.stageT = -99; cut(); w.span = 15; R.snap(w); hook.f = () => { w.span = 15; }; z = -0.7; adv(2.2); }, S11() { init(21, 1); army(w, [16, 2, 0, 0], [0, 1]); w.stageT = -99; cut(); w.span = 15; R.snap(w); hook.f = () => { w.span = 15; }; z = -0.7; adv(2.2); }, S12() { init(22, 2); army(w, [16, 2, 0, 0], [0, 1]); w.stageT = -99; cut(); w.span = 15; R.snap(w); hook.f = () => { w.span = 15; }; z = -0.7; adv(2.2); },
   };
-  window.__D = D; window.__X = { ...X, adv, init, cut, army, horde, step, hook, set: (a, b) => { x = a; z = b; }, toStage, spawnBoss, clearArmy, FULL, MIX, T, C, S, MA, BOSS, G, World };
+  // 量測（驗證用）：半透明疊加＝除錯模式下每層輸出 1/64，讀回平均；貼圖與動作資料＝逐張累加
+  const measure = () => {
+    const r = R.gl, N = 256, H = Math.round(N * R.ch / R.cw), rt = new THREE.WebGLRenderTarget(N, H, { type: THREE.HalfFloatType, depthBuffer: true }), buf = new Uint16Array(N * H * 4), old = r.getClearColor(new THREE.Color()).getHex(); G.uDebug.value = 1; r.setRenderTarget(rt); r.setClearColor(0, 1); r.clear(true, true, false); r.render(R.scene, R.cam.c); r.readRenderTargetPixels(rt, 0, 0, N, H, buf); G.uDebug.value = 0; r.setRenderTarget(null); r.setClearColor(old, 1); rt.dispose(); let sum = 0, mx = 0; for (let i = 0; i < N * H; i++) { const v = THREE.DataUtils.fromHalfFloat(buf[i * 4]) * 64; sum += v; mx = Math.max(mx, v); }
+    const seen = new Set(), geo = new Set(); let tex = 0, gb = 0; const list = []; const BP = { [THREE.HalfFloatType]: 2, [THREE.FloatType]: 4, [THREE.UnsignedByteType]: 1 }, CH = { [THREE.RGBAFormat]: 4, [THREE.RGFormat]: 2, [THREE.RedFormat]: 1 };
+    const add = t => { if (!t?.isTexture || seen.has(t)) return; if (t === R.post.rt.texture || R.post.bl.some(b => b.texture === t)) return; seen.add(t); const m = t.image || {}, w0 = m.width || 0, h0 = m.height || 0, b = w0 * h0 * (BP[t.type] || 1) * (CH[t.format] || 4) * (t.generateMipmaps ? 4 / 3 : 1); tex += b; list.push([(b / 1048576).toFixed(2), w0, h0, t.type, t.format]); };
+    const uni = u => { for (const k in u) { const v = u[k]?.value; if (Array.isArray(v)) v.forEach(add); else add(v); } }; uni(G); R.scene.traverse(o => { if (o.material) uni(o.material.uniforms || {}); if (o.geometry && !geo.has(o.geometry)) { geo.add(o.geometry); const bs = new Set(); for (const k in o.geometry.attributes) { const A = o.geometry.attributes[k]; bs.add((A.data || A).array); } if (o.geometry.index) bs.add(o.geometry.index.array); for (const b of bs) gb += b.byteLength; } }); add(R.lm.rt.texture); add(R.field.a.texture); add(R.field.b.texture);
+    let parts = 0; const t = G.uT.value, P = R.part.r; if (P.live) parts = P.live(t); return { over: sum / (N * H), overMax: mx, texMB: tex / 1048576, geoMB: gb / 1048576, texN: seen.size, list, parts, calls: R.stats.calls, tris: R.stats.tris, px: R.w * R.h, q: R.q.L.name, A: w.nA, E: w.nE };
+  };
+  window.__D = D; window.__X = { ...X, measure, adv, init, cut, army, horde, step, hook, set: (a, b) => { x = a; z = b; }, toStage, spawnBoss, clearArmy, FULL, MIX, T, C, S, MA, BOSS, G, World };
   // 近看一個模型：X.view(名稱, 動作, 時間, 角度, 視野)
   window.__X.view = (name, clip = 'idle', t = 0, yaw = 0.5, span = 3, tier = 1) => {
     init(3); w.stress = 1; clearArmy(w); w.zAlive.fill(0); w.syaw = yaw; R.ryaw = yaw; w.sx = w.spx = w.sz = w.spz = 0; R.rx = R.rz = 0; R.vx = R.vz = 0; const U = R.units, own = { lantern: 0, fox: 1, lion: 2, crow: 3, bell: 4 }, foes = ['grunt', 'shield', 'caster', 'assassin', 'bomber', 'exorcist'], ci = ['idle', 'walk', 'atk', 'hit', 'die', 'rise'].indexOf(clip); let i = -1;
@@ -30,7 +39,7 @@ export async function runShot(id, X) {
   };
   // 卡片肖像：站在月亮前面
   window.__X.portrait = (f, big, o = {}) => {
-    stand(() => { w.sx = w.spx = -40; const i = ally(f, big ? 4 : 1, 0, 0, o.yaw ?? 0.45); w.y[i] = w.py[i] = f === 3 ? 0.45 : 0; }, 8, 0); const r = big ? 1.3 : 0.37, c = R.cam; c.fix = null; c.x = 0; c.z = 0; c.lx = c.lz = 0; c.span = 8; c.fk = 1; const d = r * (o.d || 6.6), h = r * (o.h || 1.05); c.free.p.set(0, h + r * 0.35, d); c.free.l.set(0, h, 0); c.free.fov = 26; const S = R.parade.sky; S.mesh.visible = true; S.u.uM.value.set(0, 0.0 + (o.my ?? -0.02), 0.175, 0); R.stage.bake.mesh.visible = false; R.stage.leaves.visible = false; G.uLamp.value.set(-r * 2, r * 3.4, r * 3.2, 0.55); c.place(R.cw, R.ch); G.uFocus.value.z = 0; R.draw(); c.fk = 0;
+    stand(() => { w.sx = w.spx = -40; const i = ally(f, big ? 4 : 1, 0, 0, o.yaw ?? 0.45); w.y[i] = w.py[i] = f === 3 ? 0.45 : 0; }, 8, 0); const r = big ? 1.3 : 0.37, c = R.cam; c.fix = null; c.x = 0; c.z = 0; c.lx = c.lz = 0; c.span = 8; c.fk = 1; const d = r * (o.d || 6.6), h = r * (o.h || 1.05), y0 = r * (o.y ?? 0.35); c.free.p.set(0, y0, d); c.free.l.set(0, h, 0); const pit = Math.atan2(h - y0, d); c.free.fov = o.fov || 32; const S = R.parade.sky; S.mesh.visible = true; S.u.uM.value.set(o.mx ?? 0.03, pit + (o.my ?? 0.035), 0.165, 0); R.stage.bake.mesh.visible = false; R.stage.leaves.visible = false; G.uLamp.value.set(-r * 2, r * 3.4, r * 3.2, 0.55); c.place(R.cw, R.ch); G.uFocus.value.z = 0; R.draw(); c.fk = 0;
   };
   // 多格鏡頭：先跑到起點，再依序推進到各時間點
   const F = [], at = (ts, before) => { let t = 0; ts.forEach((q, i) => F.push(() => { if (!i) before?.(); adv(q - t); t = q; })); };

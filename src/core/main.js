@@ -68,7 +68,7 @@ function startStress() {
 }
 // ---- 繪圖環境被收回 ----
 let lost = false; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; if (st.mode === 'play') Save.snap(w, st.stage0); clearTimeout(st.lostT); st.lostT = setTimeout(() => { if (lost) { try { sessionStorage.setItem('hy.resume', '1'); } catch { /* 忽略 */ } location.reload(); } }, 4000); }, false);
-cv.addEventListener('webglcontextrestored', () => { lost = false; clearTimeout(st.lostT); st.restored = (st.restored || 0) + 1; R.restore?.(); size(); if (st.mode === 'play') game.pause(); }, false);
+cv.addEventListener('webglcontextrestored', () => { clearTimeout(st.lostT); if (st.mode === 'play') game.pause(); R.restore(w).then(() => { lost = false; size(); st.last = 0; st.restored = (st.restored || 0) + 1; }).catch(() => location.reload()); }, false);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (st.mode === 'play') { Save.snap(w, st.stage0); if (!st.bot) game.pause(); } au.suspend?.(); } else { st.last = 0; au.resume?.(); } });
 addEventListener('pagehide', () => { if (st.mode === 'play' || st.mode === 'pause') Save.snap(w, st.stage0); });
 let rz; const onSize = () => { clearTimeout(rz); rz = setTimeout(size, 60); }; addEventListener('resize', onSize); addEventListener('orientationchange', onSize); visualViewport?.addEventListener('resize', onSize);

@@ -182,7 +182,8 @@ export function stepAllies(w) {
     integrate(w, i, vx, vz, f === F.LION ? 0.2 : 0.28);
     const v = Math.hypot(w.vx[i], w.vz[i]);
     if (v > 0.5) { w.yaw[i] = turn(w.yaw[i], Math.atan2(w.vx[i], w.vz[i]), 0.25); w.setClip(i, C.WALK); }
-    else { if (j >= 0) w.yaw[i] = turn(w.yaw[i], Math.atan2(w.x[j] - w.x[i], w.z[j] - w.z[i]), 0.2); else if (!arr) w.yaw[i] = turn(w.yaw[i], w.lookYaw ?? w.syaw, 0.06); w.setClip(i, C.IDLE); }
+    else { if (j >= 0) w.yaw[i] = turn(w.yaw[i], Math.atan2(w.x[j] - w.x[i], w.z[j] - w.z[i]), 0.2); else if (!arr) { const c = (w.x[i] - w.sx) * Math.sin(w.lookYaw) + (w.z[i] - w.sz) * Math.cos(w.lookYaw); w.yaw[i] = turn(w.yaw[i], c < -w.armyR * 0.35 ? w.lookYaw + Math.PI : w.lookYaw, 0.05); } // 前半看敵人來的方向，後半守住背後
+      w.setClip(i, C.IDLE); }
     if (f === F.CROW) { const base = 1.5 + sz * 0.8 + Math.sin(w.time * 1.7 + w.spin[i] * 9) * 0.18; w.y[i] += (base - w.y[i]) * 0.14; }
   }
 }

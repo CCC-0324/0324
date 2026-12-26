@@ -73,7 +73,7 @@ export function stepWaves(w) {
       if (exo >= 2 && t === E.EXORCIST) t = 0;
       if (cst >= 6 && t === E.CASTER) t = 0;
     }
-    spawnEnemy(w, t, pt[0], pt[1]);
+    spawnEnemy(w, t, pt[0], pt[1]); if (n === 1) w.lookYaw = Math.atan2(pt[0] - w.sx, pt[1] - w.sz); // 待命的軍團看向這裡
   }
   if (w.phase === PH.PLAY && w.stageT >= waves.stageSpawn) { w.phase = PH.BOSS; w.phaseT = 0; spawnBoss(w, w.stage); }
 }

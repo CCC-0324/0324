@@ -15,21 +15,23 @@ import { Hyakki } from './hyakki.js';
 import { Field } from './field.js';
 import { Bolts } from './bolts.js';
 import { Quality } from './quality.js';
-import { loadBaked } from './baked.js';
+import { loadBaked, BossTex, loadRG, redoRG } from './baked.js';
 import { Parade } from './parade.js';
 import { MZ, PH } from '../sim/const.js';
 
 export class Renderer {
   constructor(canvas, opt = {}) {
-    this.cv = canvas; this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.keep }); this.gl.outputColorSpace = THREE.LinearSRGBColorSpace; this.gl.toneMapping = THREE.NoToneMapping; this.gl.info.autoReset = false; this.gl.autoClear = false; this.gl.debug.checkShaderErrors = !!opt.debug;
+    this.cv = canvas; this.keep = !!opt.keep; this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.keep }); this.gl.outputColorSpace = THREE.LinearSRGBColorSpace; this.gl.toneMapping = THREE.NoToneMapping; this.gl.info.autoReset = false; this.gl.autoClear = false; this.gl.debug.checkShaderErrors = !!opt.debug;
     this.scene = new THREE.Scene(); this.cam = new Cam(); this.q = new Quality(opt.q ?? 2, opt.lock); this.q.onChange = () => this.resize(); this.rx = 0; this.rz = 0; this.ryaw = Math.PI; this.stats = { calls: 0, tris: 0 }; this.cw = this.ch = 0; this.lampK = 0.4; this.timeScale = 1; this.vx = this.vz = 0;
   }
   async load(onP = () => {}) {
-    const img = async (id, r) => loadImage(id, { repeat: r }); onP(0.1); G.tAtlas.value = await img('a-atlas'); const sp = await img('a-sprites'), dc = await img('a-decals'); G.tNoise.value = await img('a-noise', true); onP(0.3); await tick();
-    this.models = unpack(b64('a-models')); await loadBaked(this.gl, this.models); onP(0.6); await tick();
+    const img = async (id, r) => loadImage(id, { repeat: r }); onP(0.1); G.tAtlas.value = await img('a-atlas'); const sp = await loadRG(this.gl, 'a-sprites'), dc = await loadRG(this.gl, 'a-decals'); G.tNoise.value = await img('a-noise', true); onP(0.3); await tick();
+    this.models = unpack(b64('a-models')); await loadBaked(this.gl, this.models); this.boss = new BossTex(this.gl, this.models, this.keep); if (this.keep) for (const i of [1, 2]) await this.boss.decode(i); await this.boss.redo(); onP(0.6); await tick();
     this.post = new Post(this.gl); this.lm = new LightMap(this.post.type); this.units = new Units(this.models, this.scene); this.decal = new Decals(dc, this.scene); this.part = new Particles(sp, this.scene); this.ribbon = new Ribbons(this.scene); this.warn = new Warnings(dc, this.scene); this.digits = new Digits(this.scene, 'HY'); this.stage = new Stage(this); this.field = new Field(this.post.type); await this.stage.load(); this.dir = new Director(this); this.hero = new Hero(this); this.foe = new Foe(this); this.hy = new Hyakki(this); this.units.hy = this.hy; this.bolts = new Bolts(sp, this.scene); this.parade = new Parade(this); onP(0.8); await tick();
   }
-  setStage(i) { this.stage.set(i); }
+  setStage(i) { this.stage.set(i); this.boss.use(i); }
+  // 繪圖環境被收回後重建：three 會自己重傳幾何與圖片，用 GPU 畫出來的貼圖要重畫一次
+  async restore(w) { await loadBaked(this.gl, this.models); await redoRG(this.gl); await this.boss.redo(); await this.stage.redo(); this.field.first = true; this.post.rt.dispose(); this.resize(); await this.warm(w); }
   onShift(dx, dz) { this.rx += dx; this.rz += dz; this.cam.x += dx; this.cam.z += dz; }
   resize(cw = this.cw, ch = this.ch) {
     this.cw = cw; this.ch = ch; const [w, h] = this.q.size(cw, ch, this.dpr || Math.min(3, devicePixelRatio || 1)); this.w = w; this.h = h; this.gl.setPixelRatio(1); this.gl.setSize(w, h, false); this.post.resize(w, h, this.q.L.msaa, this.q.L.bloom); this.part.r.setLimit(this.q.L.parts); this.part.k = this.q.L.parts >= 2000 ? 1 : 0.5;

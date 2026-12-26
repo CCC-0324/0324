@@ -10,7 +10,7 @@ const disc = (fill, op) => `<path d="M50 3C73 1 97 21 97 49S78 98 50 97 2 77 3 5
 const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 export class UI {
   constructor(root) {
-    this.root = root; const E = this.el = {}; this.c = {};
+    this.root = root; const E = this.el = {}; this.c = {}; this.pics = [...Array(10)].map((_, i) => { const e = document.getElementById(`a-p${i >> 1}${i & 1}`); return e ? 'data:image/webp;base64,' + e.textContent.trim() : ''; }); // 族×2＋（0 小型、1 大型）
     E.hud = h('div', 'hud hide', `<div class="top"><div class="cnt"><b class="n">0</b><small>/ 100</small><div class="tiers">${TC.map(c => `<i style="color:${c}"><span></span></i>`).join('')}</div></div><div class="road"><i class="rl"></i><i class="rp"></i><svg class="rm"></svg></div><button class="pz" aria-label="暫停"></button></div>
       <div class="boss"><h3></h3><div><s></s><u></u></div><em></em></div>
       <div class="btns"><button class="bt b3 hide" aria-label="百鬼夜行"><svg viewBox="0 0 100 100">${disc('#14110F', .82)}<circle class="fl" cx="50" cy="50" r="46" fill="#FFC24A" opacity="0"/><circle class="arc" cx="50" cy="50" r="45" stroke="#FFC24A" pathLength="100"/></svg><span>百鬼\n夜行</span></button><button class="bt b2" aria-label="獻祭"><svg viewBox="0 0 100 100">${disc('#14110F', .78)}<circle class="arc" cx="50" cy="50" r="45" stroke="#3FE0D0" pathLength="100"/></svg><span>祭</span></button><button class="bt b1" aria-label="衝鋒"><svg viewBox="0 0 100 100">${disc('#14110F', .78)}<circle class="arc" cx="50" cy="50" r="45" stroke="#FF9A3D" pathLength="100"/></svg><span>衝</span></button></div><div class="hp"><i></i></div>`);

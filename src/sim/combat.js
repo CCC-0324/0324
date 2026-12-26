@@ -125,7 +125,7 @@ function wedge(w, ux, uz) {
   for (let i = 0; i < MA; i++) if (w.alive[i]) { key[i] = -Math.round(w.r[i] * 5) * 100 - (w.x[i] - w.sx) * ux - (w.z[i] - w.sz) * uz; let k = n++; /* 同級的照目前前後順序分，少繞路 */ while (k > 0 && key[order[k - 1]] > key[i]) { order[k] = order[k - 1]; k--; } order[k] = i; }
   let k = 0, f = A * WT;
   while (k < n) {
-    const r0 = w.r[order[k]], big = w.tier[order[k]] > 2, sp = big ? 1.42 : 1.1, rk = big ? 1.26 : 1.04, hw = Math.min(A * WC, 0.4 + (big ? 1.0 : 0.72) * (A * WT - f + r0)); /* 高大的前鋒左右、前後都拉開：斜俯視時才不會疊成一根柱子 */ f -= r0 * rk;
+    const r0 = w.r[order[k]], big = w.tier[order[k]] > 2, sp = big ? 1.42 : 1.26, rk = big ? 1.26 : 1.18, hw = Math.min(A * WC * 1.12, 0.4 + (big ? 1.0 : 0.72) * (A * WT - f + r0)); /* 高大的前鋒左右、前後都拉開：斜俯視時才不會疊成一根柱子 */ f -= r0 * rk;
     let m = 0, wide = 0; while (k + m < n && (m === 0 || (big === w.tier[order[k + m]] > 2 && wide + w.r[order[k + m]] * 2 * sp <= hw * 2))) { wide += w.r[order[k + m]] * 2 * sp; m++; }
     for (let a = k + 1; a < k + m; a++) { const i = order[a], l = (w.x[i] - w.sx) * -uz + (w.z[i] - w.sz) * ux; let b = a; while (b > k && (w.x[order[b - 1]] - w.sx) * -uz + (w.z[order[b - 1]] - w.sz) * ux > l) { order[b] = order[b - 1]; b--; } order[b] = i; } // 同一排照目前左右順序站，不互相穿過
     let l = -wide / 2;

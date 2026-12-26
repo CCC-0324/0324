@@ -121,9 +121,10 @@ function reslot(w) {
 export function stepAllies(w) {
   if (w.stepN % 15 === 1) reslot(w);
   const mv = w.moving, tight = !mv && w.idleT > 0.25, rush = w.chargeT > 0;
-  const lead = mv ? (rush ? 3.4 : 1.7) : 0, comp = tight ? 0.9 : 1.06;
+  const um = Math.hypot(w.mdx, w.mdz), ux = um > 0.1 ? w.mdx / um : w.cdx, uz = um > 0.1 ? w.mdz / um : w.cdz, fwd = rush && !w.bossOn ? 6 : 0; // 衝鋒：全軍往移動方向壓過去，先找前面的敵人，不各自散開。Boss 戰照舊貼著打：玩家多半在繞圈閃躲，整隊跟著衝會丟下 Boss（40 局勝率掉到 35%）
+  const lead = mv ? (fwd ? 4.6 : rush ? 3.4 : 1.7) : 0, comp = tight ? 0.9 : 1.06;
   const ccx = w.sx + w.mdx * lead, ccz = w.sz + w.mdz * lead;
-  const leash = w.armyR + (rush ? 9 : tight ? 2.8 : 5.0);
+  const leash = w.armyR + (fwd ? 4.5 : rush ? 9 : tight ? 2.8 : 5.0);
   const ph = w.stepN % 6;
   for (let i = 0; i < MA; i++) {
     if (!w.alive[i]) continue;
@@ -141,7 +142,8 @@ export function stepAllies(w) {
     if (i % 6 === ph) {
       let j;
       if (charmed) { j = -1; let bd = 30; for (let k = 0; k < MA; k++) if (k !== i && w.alive[k] && w.charm[k] <= 0) { const d = (w.x[k] - w.x[i]) ** 2 + (w.z[k] - w.z[i]) ** 2; if (d < bd) { bd = d; j = k; } } }
-      else j = nearest(w, w.x[i], w.z[i], fd.aggro + sz, 0, w.sx, w.sz, leash + (f === F.FOX || f === F.CROW ? 3 : 0));
+      else j = nearest(w, w.x[i] + ux * fwd * 0.4, w.z[i] + uz * fwd * 0.4, fd.aggro + sz + fwd * 0.4, 0, w.sx + ux * fwd, w.sz + uz * fwd, leash + (f === F.FOX || f === F.CROW ? 3 : 0));
+      if (fwd && j < 0 && !charmed) j = nearest(w, w.x[i], w.z[i], fd.aggro + sz, 0, w.sx, w.sz, w.armyR + 9); // 前面沒有敵人才找身邊的，不空跑
       w.target[i] = j; if (j >= 0) w.tgen[i] = w.gen[j];
     }
     if (t < 4 && !charmed && st !== S.DIVE && f !== F.CROW) { const dx = w.x[i] - w.sx, dz = w.z[i] - w.sz, d = Math.hypot(dx, dz) || 1, g = 2.05 + 0.75 * Math.max(0, dz / d) + sz + (w.tier[i] > 2 && w.kind[i] === F.FOX ? 0.9 : 0) - d; if (g > 0) { const q = Math.min(g, 0.09); w.x[i] += dx / d * q; w.z[i] += dz / d * q; } } // 不貼到召喚師身上

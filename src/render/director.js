@@ -22,7 +22,7 @@ export class Director {
       case T.BEAM: { const l = G.uLamp.value; this.lampPulse = 1; rb.put(l.x, l.y, l.z, l.x + (a - l.x) * 0.3, l.y + 1.6, l.z + (b - l.z) * 0.3, a, 2.4, b, a, 0.3, b, 0.42, 0.16, 1, PAL.lamp, 2.6, 1, 0, 1); this.flash(a, b, 2.6, PAL.lamp, 0.9, 0.4); dc.put(a, b, 0, 0.3, 1.25, 1.1, D.HALO, PAL.cyan, 0.8, 1, 0, 0.3, 2); break; }
       case T.RISE: { const cl = TIERC[0]; dc.put(a, b, 0, 0.3, 1.9, 0.6, D.SHOCK, cl, 1.1); this.flash(a, b, 3.0, cl, 1.0, 0.55); p.burst(5, a, 0.2, b, 0.9, 3.0, 0.6, 0.16, P.FLAME, cl, 1.1, 1, -1.5, 1.5, 1, 0); p.burst(3, a, 0.4, b, 1.6, 3.4, 0.6, 0.09, P.SPARK, PAL.frost, 1.6, 1, 7, 1, 0, 1); break; }
       case T.MERGE: { const cl = TIERC[c - 1]; dc.put(a, b, 0, 1.7, 0.3, 0.55, D.SWIRL, cl, 0.9, 1, 0, 0.1, 1.5, 7); for (let k = 0; k < 6; k++) { const an = k / 6 * 6.283, r = 1.3; rb.put(a + Math.cos(an) * r, 0.3, b + Math.sin(an) * r, a + Math.cos(an + 1) * r, 0.9, b + Math.sin(an + 1) * r, a + Math.cos(an + 2) * 0.6, 1.3, b + Math.sin(an + 2) * 0.6, a, 0.9, b, 0.5, 0.06, 0.6, cl, 1.6, 0, 0); } break; }
-      case T.MERGED: { const cl = TIERC[c - 1], s = [0, 0, 2.2, 3.4, 6][c]; dc.put(a, b, 0, 0.4, s, 0.6, D.SHOCK, cl, 1.4); this.flash(a, b, s * 1.3, cl, 1.1, 0.6); p.burst(4 + c * 3, a, 0.6, b, 2 + c, 3.5 + c * 0.6, 0.7, 0.10 + c * 0.02, P.SPARK, cl, 1.7, 1, 8, 0.8, 0, 1); if (c > 2) { dc.put(a, b, Math.random() * 6, 0.8, s * 0.6, 1.6, D.CRACK, cl, 0.9, 1); R.cam.shake(c === 4 ? 0.22 : 0.08); } if (c === 4) { dc.put(a, b, 0, 1, 4.4, 1.5, D.RUNE, PAL.gold, 0.8, 1, 0, 0.1, 3, 1); this.kickOut(w, a, b, 3.2); } break; }
+      case T.MERGED: { const cl = TIERC[c - 1], s = [0, 0, 2.2, 3.4, 6][c]; dc.put(a, b, 0, 0.4, s, 0.6, D.SHOCK, cl, 1.4); this.flash(a, b, s * 1.3, cl, 1.1, 0.6); p.burst(4 + c * 3, a, 0.6, b, 2 + c, 3.5 + c * 0.6, 0.7, 0.10 + c * 0.02, P.SPARK, cl, 1.7, 1, 8, 0.8, 0, 1); if (c > 2) { dc.put(a, b, Math.random() * 6, 0.8, s * 0.6, 1.6, D.CRACK, cl, 0.9, 1); R.cam.shake(c === 4 ? 0.22 : 0.08); } if (c === 4) { dc.put(a, b, 0, 1, 4.4, 1.5, D.RUNE, PAL.gold, 0.8, 1, 0, 0.1, 3, 1); } break; }
       case T.ALLYDIE: { const cl = TIERC[d - 1]; p.burst(5, a, 0.5, b, 1.5, 2.2, 0.8, 0.13, P.SPIRIT, cl, 0.9, 1, -1.5, 1.2, 0, 2); p.burst(3, a, 0.4, b, 2, 2, 0.6, 0.1, P.PAPER, PAL.paper, 0.6, 0, 5, 1.4, 6, 3); break; }
       case T.SHOT: { if (d === 0 && Math.random() < q) p.put(a, c, b, 0, 0.4, 0, 0.16, 0.34, 0.1, P.STAR, PAL.cyan, 1.2); break; }
       case T.BOOM: { if (c > 0.3) { const cl = TIERC[Math.max(0, e - 1)]; dc.put(a, b, 0, 0.2, c * 1.25, 0.32, D.SHOCK, cl, 0.8); if (e > 1 || Math.random() < 0.5) p.burst(2 + e, a, 0.4, b, 2, 1.8, 0.4, 0.2 + e * 0.03, P.FLAME, cl, 0.9, 1, -2, 3, 1, 0); this.flash(a, b, c * 1.8, cl, 0.5, 0.25); } break; }
@@ -55,7 +55,5 @@ export class Director {
       case T.DEAD: this.slow = 2.5; this.slowK = 0.25; this.dimT = 0.45; this.flash(a, b, 9, PAL.lamp, 1.4, 1.6); break;
     }
   }
-  // 4 階登場：把周圍的人推開
-  kickOut(w, x, z, r) { for (let i = 0; i < MA; i++) if (w.alive[i]) { const dx = w.x[i] - x, dz = w.z[i] - z, d = Math.hypot(dx, dz); if (d < r && d > 0.2) { w.kx[i] += dx / d * 6; w.kz[i] += dz / d * 6; } } }
   update(dt) { this.hurt *= Math.exp(-dt * 4); this.dim += (this.dimT - this.dim) * (1 - Math.exp(-dt * 3)); this.lampPulse *= Math.exp(-dt * 6); this.fullFx *= Math.exp(-dt * 0.8); }
 }

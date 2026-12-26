@@ -12,7 +12,7 @@ export function spawnAlly(w, fam, tier, x, z) {
   w.alive[i] = 1; w.gen[i]++; w.kind[i] = fam; w.tier[i] = tier; w.nA++;
   w.x[i] = w.px[i] = x; w.z[i] = w.pz[i] = z; w.y[i] = w.py[i] = 0; w.yaw[i] = w.pyaw[i] = w.syaw;
   w.vx[i] = w.vz[i] = w.kx[i] = w.kz[i] = 0; w.r[i] = DIA[tier - 1] / 2;
-  w.maxhp[i] = w.hp[i] = FAM[fam].hp * POW[tier - 1] * w.famHp[fam] * (0.75 + 0.25 * w.dmgAll) * Math.pow(1.16, w.time / 60);
+  w.maxhp[i] = w.hp[i] = FAM[fam].hp * POW[tier - 1] * units.tiers.hpMul[tier - 1] * w.famHp[fam] * (0.75 + 0.25 * w.dmgAll) * Math.pow(1.16, w.time / 60);
   w.atk[i] = 0; w.cd[i] = 0.2 + w.rnd() * 0.5; w.sig[i] = 2 + w.rnd() * 2; w.stT[i] = 0; w.flash[i] = -9; w.born[i] = w.time;
   w.slow[i] = w.haste[i] = w.charm[i] = w.brk[i] = w.lk[i] = 0; w.spin[i] = w.rnd(); w.target[i] = -1; w.rank[i] = i;
   const a = w.spin[i] * 6.28; w.slotx[i] = Math.cos(a) * w.armyR * 0.8 || 1; w.slotz[i] = Math.sin(a) * w.armyR * 0.8 || 1;
@@ -60,7 +60,7 @@ function tryMerge(w) {
   }
   return false;
 }
-const merging = w => { for (let m = 0; m < MM; m++) if (w.mAlive[m]) return true; return false; };
+const merging = w => { let n = 0; for (let m = 0; m < MM; m++) if (w.mAlive[m]) n++; return n; };
 const free = (w, i) => (w.state[i] === S.FREE || w.state[i] === S.ATK) && w.charm[i] <= 0;
 export function quotasFull(w) { return tierCount(w, 2) >= Q[1] && tierCount(w, 3) >= Q[2] && tierCount(w, 4) >= Q[3]; }
 function pickFamily(w) {
@@ -87,6 +87,7 @@ export function stepSouls(w) {
     if (u >= 1) {
       w.mAlive[m] = 0; for (let n = 0; n < 3; n++) { const i = n === 0 ? w.mA[m] : n === 1 ? w.mB[m] : w.mC[m]; w.alive[i] = 0; w.gen[i]++; w.nA--; }
       const i = spawnAlly(w, w.mFam[m], w.mTier[m], w.mX[m], w.mZ[m]); w.emit(T.MERGED, w.mX[m], w.mZ[m], w.mTier[m], w.mFam[m], 0, i);
+      if (w.mTier[m] === 4) for (let k = 0; k < MA; k++) if (w.alive[k] && k !== i) { const dx = w.x[k] - w.mX[m], dz = w.z[k] - w.mZ[m], d = Math.hypot(dx, dz); if (d < 3.2 && d > 0.2) { w.kx[k] += dx / d * 6; w.kz[k] += dz / d * 6; } } // 4 階登場，周圍讓開
     }
   }
   if (w.phase === PH.CLEAR || w.hyT > 0) return;
@@ -98,7 +99,7 @@ export function stepSouls(w) {
       if (best < 0) break;
       w.souls -= w.need(); w.cState[best] = 1; w.cConv[best] = 0; w.cFam[best] = pickFamily(w); w.pending++;
       w.emit(T.BEAM, w.cX[best], w.cZ[best], w.cFam[best], best, 0, 0);
-    } else if (merging(w)) break; // 等合成落地，空出位置再補兵
+    } else if (w.souls < w.need() * (merging(w) * 2 + 1)) break; // 等合成落地，空出位置再補兵；魂夠多就同時合成好幾組
     else if (tryMerge(w)) break;
     else {
       if (!w.quotaT && w.time > 60 && quotasFull(w)) w.quotaT = w.time;

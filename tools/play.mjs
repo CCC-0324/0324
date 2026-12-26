@@ -1,0 +1,9 @@
+// 瀏覽器自動打完整局：node tools/play.mjs 種子:寬x高 ... → .tmp/p/*.png，回報進度與錯誤
+import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { ARGS } from './shot1.mjs'; const { chromium } = createRequire(import.meta.url)('playwright');
+fs.mkdirSync('.tmp/p', { recursive: true }); const b = await chromium.launch({ args: ARGS }), T0 = Date.now(), LIM = +(process.env.LIM || 100) * 1000, FAST = process.env.FAST || 24;
+await Promise.all(process.argv.slice(2).map(async it => {
+  const [seed, sz] = it.split(':'), [W, H] = sz.split('x').map(Number), p = await b.newPage({ viewport: { width: W, height: H } }), err = []; p.on('pageerror', e => err.push(String(e.stack).slice(0, 400))); p.on('console', m => { if (m.type() === 'error') err.push(m.text().slice(0, 400)); });
+  await p.goto(`file://${path.resolve('dist/index.html')}?auto=1&seed=${seed}&fast=${FAST}&q=5&debug=1`); await p.waitForFunction('window.__ready', null, { timeout: 60000 }); const log = []; let last = '', n = 0;
+  while (Date.now() - T0 < LIM) { const s = await p.evaluate(() => { const h = window.__hy, w = h.w; return { t: Math.round(w.time), st: w.stage, ph: w.phase, a: w.nA, e: w.nE, k: w.kills, hp: Math.round(w.shp), hy: w.hyT > 0, m: h.st.mode, g: h.R.gl.info.memory.geometries, x: h.R.gl.info.memory.textures }; }); const key = `${s.st}${s.ph}${s.hy}${s.m}`; if (key !== last) { last = key; log.push(`${((Date.now() - T0) / 1000).toFixed(0)}s t${s.t} 關${s.st + 1} 相${s.ph} A${s.a} E${s.e} k${s.k} hp${s.hp} ${s.hy ? '夜行 ' : ''}${s.m} g${s.g}/x${s.x}`); if (n < 14) await p.screenshot({ path: `.tmp/p/${seed}_${String(n++).padStart(2, '0')}.png` }); } if (s.m === 'win' || s.m === 'dead') break; await p.waitForTimeout(250); }
+  console.log(`== ${it}\n${log.join('\n')}\n錯誤 ${err.length} ${[...new Set(err)].slice(0, 5).join('\n')}`);
+})); await b.close();

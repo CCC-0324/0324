@@ -8,7 +8,7 @@ export async function runShot(id, X) {
   const { w, R, ui, game, st } = X; let x = 0, z = 0; const hook = {};
   Math.random = (() => { let s = 12345; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();
   const step = () => { w.input.x = x; w.input.z = z; if (hook.f) hook.f(); w.step(); if (w.choosing) { w.input.pick = 0; w.step(); } R.sync(w); R.frameNoDraw ? R.frame(w, DT, 1, x * 4.7, z * 4.7, 0) : R.frame(w, DT, 1, x * 4.7, z * 4.7, 0); };
-  const adv = (t, draw = 0.6) => { const n = Math.round(t / DT); for (let i = 0; i < n; i++) { R.skip = (n - i) * DT > draw; step(); } R.skip = false; };
+  const adv = t => { const n = Math.round(t / DT); for (let i = 0; i < n; i++) { R.skip = i < n - 1; step(); } R.skip = false; };
   const init = (seed, stage = 0) => { w.reset(seed, w.axis); R.dir.tail = w.evHead; if (stage) toStage(w, stage); R.setStage(stage); };
   const cut = () => { w.span = 0; for (let i = 0; i < 1; i++); let a = 0; for (let i = 0; i < MA; i++) if (w.alive[i]) a += w.r[i] ** 2 * 3.1416; w.armyR = Math.sqrt(a / 0.7 / 3.1416) + 0.7; w.span = Math.min(21, Math.max(8, w.armyR * 2 / 0.6)); R.snap(w); };
   const D = {

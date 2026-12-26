@@ -47,7 +47,7 @@ export class Renderer {
     const L = this.lm, B = this.cam.box, m = 3; L.begin((B.x0 + B.x1) / 2, (B.z0 + B.z1) / 2, B.x1 - B.x0 + m * 2, B.z1 - B.z0 + m * 2); L.units(w, a, w.hyT > 0.9); L.add(this.rx, this.rz, 5.2, PAL.lamp, 0.75 * li); D.lights(L); this.stage.lights?.(L, w); this.foe?.lights(L, w); this.hy.lights(L, w);
     const W = this.warn; W.begin(); for (let i = 0; i < MZ; i++) if (w.zAlive[i]) W.add(w.zX[i], w.zZ[i], w.zYaw[i], w.zR[i], Math.min(1, (w.zT[i] + a / 30) / w.zDur[i]), w.zLen[i], w.zType[i]); this.extraWarn?.(W, w); W.end();
     const t = G.uT.value; this.part.r.flush(t, 4); this.decal.r.flush(t, 7); this.ribbon.r.flush(t, 3); this.digits.update(TIERC, this.digitSize());
-    if (!this.skip) this.draw();
+    if (!this.skip) this.draw(); else this.stage.pre?.(this.gl);
   }
   digitSize() { return this.cam.d * 0.0052; }
   draw() {

@@ -124,7 +124,7 @@ export class World {
       if (this.phase !== PH.CLEAR) this.clampPos();
       this.syaw = turn(this.syaw, Math.atan2(ix, iz), 0.42);
     } else this.idleT += DT;
-    this.shp = Math.min(this.shpMax, this.shp + 0.35 * DT);
+    this.shp = Math.min(this.shpMax, this.shp + enemies.summonerRegen * DT);
     if (this.sInv > 0) this.sInv -= DT;
     if (this.slowT > 0) this.slowT -= DT;
     // 鏡頭跨距由軍團大小決定
@@ -140,7 +140,7 @@ export class World {
   }
   hurtSummoner(d, x, z) {
     if (this.sInv > 0 || this.phase === PH.CLEAR || this.hyT > 0 || this.stress) return;
-    d /= this.wardUp; this.shp -= d; this.sInv = 0.35; this.emit(T.PHURT, x, z, d, this.shp, 0, 0);
+    d *= enemies.stageSummonerDmg[this.stage] / this.wardUp; this.shp -= d; this.sInv = 0.35; this.emit(T.PHURT, x, z, d, this.shp, 0, 0);
     if (this.shp <= 0) { this.shp = 0; this.phase = PH.DEAD; this.phaseT = 0; this.emit(T.DEAD, this.sx, this.sz, 0, 0, 0, 0); }
   }
   // ---- 存檔 ----

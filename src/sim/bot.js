@@ -23,7 +23,7 @@ export class Bot {
     for (let k = 0; k < MZ; k++) if (w.zAlive[k] && w.zT[k] > 0.5) { const dx = w.sx - w.zX[k], dz = w.sz - w.zZ[k], d = Math.hypot(dx, dz) || 1; if (w.zType[k] === 3 || w.zType[k] === 4) { const s = Math.sin(w.zYaw[k]) * dz - Math.cos(w.zYaw[k]) * dx > 0 ? 1 : -1; if (d < w.zLen[k] + 1) { x = -Math.cos(w.zYaw[k]) * s; z = Math.sin(w.zYaw[k]) * s; } } else if (d < w.zR[k] + 0.5) { x = dx / d; z = dz / d; } }
     I.x = x; I.z = z;
     I.charge = w.chargeCd <= 0 && (this.near > 6 || w.bossOn) && (x || z) !== 0;
-    I.sac = w.sacCd <= 0 && w.nA > 60 && (this.near > 45 || (w.bossOn && w.nA >= 98 && w.phaseT > 4 && w.stage < 2));
+    I.sac = w.sacCd <= 0 && w.nA > 60 && (this.near > 45 || (w.bossOn && w.nA >= 98 && w.phaseT > 4 && w.stage < 1));
     I.hy = w.gauge >= units.gauge && (this.near > 15 || w.bossOn);
   }
 }

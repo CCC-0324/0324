@@ -5,7 +5,7 @@
 | 目錄 | 內容 |
 | --- | --- |
 | `src/sim` | 純邏輯，30 Hz 固定步，不得 import three，可在 Node 執行 |
-| `src/render` | 畫面。只讀模擬狀態與事件，不回寫（唯一例外：4 階登場把周圍推開） |
+| `src/render` | 畫面。只讀模擬狀態與事件，不回寫 |
 | `src/core` | 主迴圈、輸入、存檔、標準鏡頭 |
 | `src/ui`、`src/audio` | DOM 介面、WebAudio 合成 |
 | `data` | 兵種、敵人、波次、升級 |

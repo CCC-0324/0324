@@ -1,6 +1,8 @@
 // 飛行物與警示區
 import { DT, MA, BOSS, MP, MZ, S, T, E } from './const.js';
 import { hurt, areaHurt, areaHurtAllies } from './combat.js';
+import enemies from '../../data/enemies.json';
+const ZD = enemies.zoneSummonerDmg; // 警示區打到召喚師的傷害，依類型
 
 export function shoot(w, type, team, tier, x, z, y, tgt, dmg, spl, ang, speed = 11) {
   for (let i = 0; i < MP; i++) if (!w.pAlive[i]) {
@@ -62,7 +64,7 @@ export function stepZones(w) {
     if (ty === 4) continue;
     areaHurtAllies(w, x, z, r, d, ty === 1 ? 3.2 : 1.8);
     const ds = Math.hypot(w.sx - x, w.sz - z);
-    if (ds < r) w.hurtSummoner(ty === 0 ? 9 : ty === 2 ? 11 : 16, x, z);
+    if (ds < r) w.hurtSummoner(ZD[ty], x, z);
     if (ty === 2) areaHurt(w, x, z, r * 1.15, d * 3.2 * (w.growth() / w.dgrowth()), 4, 3, -1);
   }
 }
@@ -74,5 +76,5 @@ function lineHurt(w, x, z, yaw, len, r, d) {
     if (u > 0 && u < len && v < r + w.r[a]) hurt(w, a, d, fx, fz, 3, 0, 0);
   }
   const dx = w.sx - x, dz = w.sz - z, u = dx * fx + dz * fz, v = Math.abs(dx * fz - dz * fx);
-  if (u > 0 && u < len && v < r + 0.3) w.hurtSummoner(16, x, z);
+  if (u > 0 && u < len && v < r + 0.3) w.hurtSummoner(ZD[3], x, z);
 }

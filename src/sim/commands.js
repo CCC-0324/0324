@@ -1,5 +1,5 @@
 // 衝鋒、獻祭、百鬼夜行
-import { DT, MA, NU, S, C, T, PH, HY_T, HY_IN, HY_SWEEP, CHARGE_T, CHARGE_CD, SAC_CD, SAC_N, SAC_MIN, SAC_STEP } from './const.js';
+import { DT, MA, NU, MZ, BOSS, S, C, T, PH, HY_T, HY_SW, CHARGE_T, CHARGE_CD, SAC_CD, SAC_N, SAC_MIN, SAC_STEP } from './const.js';
 import units from '../../data/units.json';
 import { areaHurt, hurt, dmgOf } from './combat.js';
 
@@ -44,17 +44,22 @@ function startHy(w) {
   w.gauge = 0; w.hyT = DT; w.hySweep = 0; w.hyN++; w.emit(T.HY, w.sx, w.sz, w.axis, 0, 0, 0);
   for (let i = 0; i < MA; i++) if (w.alive[i]) { if (w.state[i] !== S.MERGE && w.state[i] !== S.GONE) { w.state[i] = S.HY; w.stT[i] = 0; w.charm[i] = 0; } }
   w.hyHit.fill(0);
+  // 聲音抽空的那一刻，敵人正在蓄力的招全部打斷
+  for (let z = 0; z < MZ; z++) if (w.zAlive[z] && (w.zType[z] === 0 || w.zType[z] === 2)) w.zAlive[z] = 0;
+  for (let j = MA; j < BOSS; j++) if (w.alive[j] && (w.state[j] === S.CAST || w.state[j] === S.FUSE)) { w.state[j] = S.FREE; w.stT[j] = 0; }
 }
 // 橫掃前緣沿長軸的位置（以召喚師為原點），畫面與判定共用
+// 第幾掃＋進度（0–2.999），不在橫掃中回傳 -1
+export function hyPhase(t) { for (let s = 0; s < 3; s++) { const a = HY_SW[s]; if (t >= a[0] && t < a[0] + a[1]) return s + (t - a[0]) / a[1]; } return -1; }
 export function hyFront(w, t = w.hyT) {
-  const u = (t - HY_IN) / HY_SWEEP; if (u < 0 || u >= 3) return null;
+  const u = hyPhase(t); if (u < 0) return null;
   const s = Math.floor(u), f = u - s, L = w.span * 1.35; return (s % 2 === 0 ? 1 : -1) * (L - f * 2 * L);
 }
 function stepHy(w) {
   w.hyT += DT; w.sInv = 0.2;
   const p = hyFront(w);
   if (p !== null) {
-    const sw = Math.floor((w.hyT - HY_IN) / HY_SWEEP) + 1;
+    const sw = Math.floor(hyPhase(w.hyT)) + 1;
     if (sw !== w.hySweep) { w.hySweep = sw; w.emit(T.HYSWEEP, w.sx, w.sz, sw, w.axis, 0, 0); }
     let pw = 0; for (let k = 0; k < MA; k++) if (w.alive[k]) pw += POW[w.tier[k] - 1];
     const d = pw * w.dmgAll * 0.55;

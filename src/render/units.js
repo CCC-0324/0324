@@ -3,8 +3,9 @@ import * as THREE from 'three';
 import { mat, PAL } from './glsl.js';
 import { staticAttrs, lod } from './assets.js';
 import { BAKED } from './baked.js';
-import { MA, MC, MM, NU, BOSS, S, C, CONV_T, SAC_STEP, F, DT, HY_IN, HY_SWEEP } from '../sim/const.js';
-import { hyFront } from '../sim/commands.js';
+import { MA, MC, MM, NU, BOSS, S, C, CONV_T, SAC_STEP, F, DT, HY_OUT } from '../sim/const.js';
+import { hyFront, hyPhase } from '../sim/commands.js';
+import { SLP, LAN } from './hyakki.js';
 const HA = [0, 0, 0, 0], HB = [0, 0, 0, 0];
 
 const STRIDE = 28, SMALL = ['lantern_s', 'fox_s', 'lion_s', 'crow_s', 'bell_s'], LARGE = ['lantern_l', 'fox_l', 'lion_l', 'crow_l', 'bell_l'], FOES = ['grunt', 'shield', 'caster', 'assassin', 'bomber', 'exorcist'];
@@ -28,7 +29,7 @@ vec3 shade(vec3 alb, vec3 atl, vec3 N, vec3 W, vec3 V, float ao, float glow, vec
 `;
 const VERT = /* glsl */`
 uniform highp usampler2D tPos; uniform vec3 uPMin,uPSize; in vec2 uv; in vec4 aCol,aMisc; in vec4 iA,iB,iC,iD,iE,iF,iG; uniform mat4 viewMatrix,projectionMatrix;
-out vec2 vUv; out vec4 vCol; out vec3 vN,vW; out vec4 vM; out vec4 vX; out vec3 vE;
+out vec2 vUv; out vec4 vCol; out vec3 vN,vW; out vec4 vM; out vec4 vX; out vec3 vE; flat out float vHy;
 void fetchV(ivec2 a,out vec3 p,out vec3 n){ uvec4 q=texelFetch(tPos,a,0); p=uPMin+uPSize*(vec3(q.xyz)/65535.); vec2 o=vec2(float(q.w>>8),float(q.w&255u))/127.-1.; n=vec3(o.x,1.-abs(o.x)-abs(o.y),o.y); if(n.y<0.) n.xz=(1.-abs(n.zx))*vec2(n.x<0.?-1.:1.,n.z<0.?-1.:1.); n=normalize(n); }
 void clip(vec4 c,out vec3 p,out vec3 n){ int v=gl_VertexID; float cnt=c.y, dur=abs(c.z), t=(uSim-c.w)/dur; float f; int a,b; if(c.z>0.){ f=fract(t)*cnt; a=int(f); b=(a+1)%int(cnt); } else { f=clamp(t,0.,1.)*(cnt-1.); a=int(f); b=min(a+1,int(cnt)-1); } float k=fract(f); int r=int(c.x);
   vec3 p1,n1; fetchV(ivec2(v,r+a),p,n); fetchV(ivec2(v,r+b),p1,n1); p=mix(p,p1,k); n=mix(n,n1,k); }
@@ -37,13 +38,13 @@ void main(){
   float seed=iE.w, fl=aMisc.y; float T=uT*2.2+seed*40.;                                          // 尾、符紙、流蘇各自飄動
   p+=fl*fl*vec3(sin(T*1.7+p.y*7.),.35*sin(T*2.3+p.x*5.),cos(T*1.3+p.y*6.))*.075;
   vec4 P=mix(iA,iB,uA); float yaw=iA.z+(iB.z-iA.z)*uA; 
-  float top=iF.x, bot=iF.y;                                                                      // 燃燒線：把頂點壓到線上，不用 discard
+  vHy=step(20.,iF.x); float top=iF.x, bot=iF.y;                                                                      // 燃燒線：把頂點壓到線上，不用 discard
   float h=p.y; vX=vec4(0.); if(h>top){ vX.x=1.; p.y=top; p.xz*=.86; } if(h<bot){ vX.x=1.; p.y=bot; p.xz*=.86; } vX.y=min(abs(h-top),abs(h-bot));
   p*=iE.x; float lean=iF.z; float cy=cos(yaw), sy=sin(yaw); p.z+=p.y*lean; vec3 w=vec3(p.x*cy+p.z*sy,p.y,-p.x*sy+p.z*cy); vN=vec3(n.x*cy+n.z*sy,n.y,-n.x*sy+n.z*cy); w+=vec3(P.x,P.w,P.y);
   vUv=uv; vCol=aCol; vM=aMisc; vW=w; vE=iG.rgb; vX.z=iE.y; vX.w=iF.w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 }`;
 export const FRAG = SHADE + '#ifdef BAKED\n' + BAKED + '#endif\n' + /* glsl */`
-uniform float uFoe; in vec2 vUv; in vec4 vCol; in vec3 vN,vW; in vec4 vM; in vec4 vX; in vec3 vE; out vec4 o;
+uniform float uFoe; in vec2 vUv; in vec4 vCol; in vec3 vN,vW; in vec4 vM; in vec4 vX; in vec3 vE; flat in float vHy; out vec4 o;
 void main(){
   vec3 V=normalize(uCam-vW), N=normalize(vN); if(!gl_FrontFacing) N=-N;
 #ifdef BAKED
@@ -56,9 +57,9 @@ void main(){
   if(uFoe<.5&&gw>.12){ float fk=.86+.14*sin(uT*7.3+vX.w*9.+vW.x*3.1)*sin(uT*4.1+vW.z*2.7); if(reg<.5){ float hot=pow(nv,1.4)*smoothstep(.10,.62,gw)*(.60+.95*at.g)*fk*1.55; c=c*(.10+.16*nv)+vE*(.045+.10*nv*gw)+vE*hot*.78*(1.+vX.w)+vec3(1.,1.,.93)*smoothstep(.45,1.05,hot)*.55; } else if(reg==2.||reg==14.){ c+=vE*(.05+1.5*at.g*at.g*gw)*fk*(1.+vX.w); } else if(reg==6.){ float hot=pow(nv,1.7)*(.45+.75*at.r)*fk; c=c*.30+vE*vE*(.16+.30*nv)*(1.+vX.w)+mix(vE,vec3(1.,.99,.96),smoothstep(.45,1.05,hot))*hot*.72*(1.+vX.w); } }
 #endif
   if(uFoe>.5) c*=mix(.42,1.18,smoothstep(.05,1.25,vW.y)); /* 敵人：頭亮腳暗 */ if(uFoe>.5&&vX.w<-.1){ float q=smoothstep(-.1,-.5,vX.w); c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.9,.85,1.),.55*q)*(1.-.58*q)+vE*q*.10*pow(1.-nv,2.); } /* 屍體：褪色、壓暗 */ if(uFoe<.5) c*=mix(.58,1.,smoothstep(.8,2.6,length(vW.xz-uLamp.xz))); /* 貼近召喚師的靈體壓暗，讓出主角 */ c=mix(c+(c*1.5+vE*.30*pow(1.-nv,2.5)+vec3(.42,.38,.36)*pow(1.-nv,2.5))*vX.z,vec3(1.,.97,.95)*1.05,vX.z*vX.z*vX.z*.16);                                                            // 命中白閃
-  c=mix(c,vE*.9+vec3(1.),smoothstep(1.,2.,vX.z)); /* 閃光值超過 1 變成整隻發白的剪影 */
+  float wk=smoothstep(1.,2.,vX.z); if(vHy>.5) c=mix(c*(1.-wk*.75),vE*(.13+.85*pow(1.-nv,1.5))+vec3(.55,.88,1.)*pow(1.-nv,4.)*.42+(vE*.7+vec3(.2))*smoothstep(.75,1.,wk)*.34,min(1.,wk*3.)); /* 百鬼夜行：身體溶成光，只剩輪廓與臉 */ else c=mix(c,vE*.9+vec3(1.),wk); /* 閃光值超過 1 變成整隻發白的剪影 */
   float bn=.05+.16*noi(vW.xz*.9+vW.y*.7).r, burn=max(vX.x,smoothstep(bn,bn*.35,vX.y)); if(vX.y<2.){ if(uFoe>.5) c=mix(c,vec3(.012,.008,.010)+vec3(1.,.30,.05)*smoothstep(bn*2.6,bn,vX.y)*.8,smoothstep(bn*6.,bn*1.6,vX.y)); c=mix(c,uFoe>.5?vec3(2.6,1.7,.8):vE*1.6+vec3(1.1,.8,.4),burn); } /* 線上焦黑、線邊橘紅、線心白熱 */
-  c=fogMix(c,vW); o=vec4(c*uDim,1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.);
+  c=fogMix(c,vW); o=vec4(c*mix(uDim,1.,vHy),1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.);
 }`;
 
 class Batch {
@@ -99,19 +100,22 @@ export class Units {
         // 攻擊前裂縫變亮，兼作警示
         glow = st === S.ATK ? Math.max(0, 1 - Math.abs(w.stT[i] - 0.2) / 0.2) * 1.8 : st === S.FUSE ? 1.2 + 2 * (Math.sin(w.stT[i] * w.stT[i] * 60) > 0 ? 1 : 0) : st === S.CAST ? 0.6 + w.stT[i] : k === 4 ? 0.25 + 0.55 * Math.max(0, Math.sin(w.time * 6 + seed * 6.3)) : 0; if (st === S.FUSE) flash = Math.max(flash, Math.sin(w.stT[i] * w.stT[i] * 60) > 0.3 ? 0.45 : 0);
       }
-      if (st === S.HY) { // 浮起 → 化為光河的一員
-        const T = w.hyT, u = this.hy.pos(w, i, T, HA); glow += 0.9; lean = u ? 0.35 : 0;
-        const o = this.put(b, i, w, seed, u ? sc * 1.15 : sc * (1 - 0.3 * Math.max(0, T - 0.7)), col.r, col.g, col.b, glow, top, bot, lean, 0, u ? C.WALK : C.IDLE, 0, 255, 0, -9); if (o === undefined) continue; const d = b.data;
-        if (u) { const v = this.hy.pos(w, i, T - DT, HB), q = v && Math.abs(v[2] - u[2]) < 0.1 ? v : u; d[o] = q[0]; d[o + 1] = q[1]; d[o + 2] = u[2]; d[o + 3] = q[3]; d[o + 4] = u[0]; d[o + 5] = u[1]; d[o + 6] = u[2]; d[o + 7] = u[3]; }
-        else { const f = k => k * k * 3.2; d[o] = d[o + 4] = w.x[i]; d[o + 1] = d[o + 5] = w.z[i]; d[o + 2] = w.pyaw[i] + T * T * 3; d[o + 6] = w.yaw[i] + T * T * 3; d[o + 3] = f(Math.max(0, T - DT)) + w.py[i]; d[o + 7] = f(T) + w.y[i]; if (T > HY_IN + HY_SWEEP * 3) { d[o + 3] = d[o + 7] = -9; } } continue;
+      if (st === S.HY) { // 浮起 → 溶成光、只留輪廓 → 光點落回隊形
+        const T = w.hyT, u = this.hy.pos(w, i, T, HA), big = w.tier[i] > 3, crow = k === F.CROW, q = this.hy.land(w, i, T); let fl = 0, sc2 = sc, clip = C.IDLE, y0 = 0, y1 = 0, X = w.x[i], Z = w.z[i], spin2 = 0;
+        if (u) { sc2 = sc * (crow ? 1.5 : big ? 1.3 : 1.12); fl = big ? 0 : 1.30 + 0.14 * Math.sin(w.time * 9 + i * 1.7); glow += big ? 1.4 : 2.0; clip = C.WALK; }
+        else if (T < HY_OUT) { const f = e => e * e * 2.6; if (T > 1.6) continue; const e = Math.max(0, T - 0.12 - (i % 9) * 0.02), dx = X - w.sx, dz = Z - w.sz, an = e * e * 1.5, c = Math.cos(an), s2 = Math.sin(an), pl = 1 - 0.25 * Math.min(1, e); X = w.sx + (dx * c - dz * s2) * pl; Z = w.sz + (dx * s2 + dz * c) * pl; y1 = f(e); y0 = f(Math.max(0, e - DT)); spin2 = e * e * 3; fl = big ? 0 : Math.max(0, Math.min(1.55, (e - 0.25) * 2.4)); glow += 0.6 + e * 1.6; }
+        else { if (q < 0) continue; X = w.sx + w.slotx[i]; Z = w.sz + w.slotz[i]; const fall = v => v < 1 ? 7.5 * (1 - v * v) : 0; y1 = fall(q); y0 = fall(q - DT / 0.4); fl = q < 1 ? 1.95 : Math.max(0, 1.9 - (q - 1) * 3.2); sc2 = sc * (q < 1 ? 0.55 + 0.2 * q : 1 + 0.16 * Math.sin(Math.min(1, (q - 1) * 1.4) * 3.14)); glow += 1.2 * Math.max(0, 2 - q); }
+        const o = this.put(b, i, w, seed, sc2, col.r, col.g, col.b, glow, 29, bot, u ? 0.35 : 0, fl, clip, 0, 255, 0, -9); if (o === undefined) continue; const d = b.data; // top=29：不受全場壓暗影響
+        if (u) { const v = this.hy.pos(w, i, T - DT, HB), q2 = v && Math.abs(v[2] - u[2]) < 0.1 ? v : u; d[o] = q2[0]; d[o + 1] = q2[1]; d[o + 2] = u[2]; d[o + 3] = q2[3]; d[o + 4] = u[0]; d[o + 5] = u[1]; d[o + 6] = u[2]; d[o + 7] = u[3]; }
+        else { d[o] = d[o + 4] = X; d[o + 1] = d[o + 5] = Z; d[o + 2] = w.pyaw[i] + spin2; d[o + 6] = w.yaw[i] + spin2; d[o + 3] = y0 + (T < HY_OUT ? w.py[i] : 0); d[o + 7] = y1 + (T < HY_OUT ? w.y[i] : 0); } continue;
       }
       const o = this.put(b, i, w, seed, sc, col.r, col.g, col.b, glow, top, bot, lean, flash, w.clip[i], w.clipT[i], this.pc[i], this.pcT[i], w.clipT[i]); if (o === undefined) continue; const d = b.data; d[o + 22] += inert; if (spin) { d[o + 2] += spin; d[o + 6] += spin; }
       if (kick) { d[o + 22] -= 0.42 * kick; d[o + 16] *= 1 + 0.07 * kick; } // 挨打往後一頓
       d[o] = w.px[i]; d[o + 1] = w.pz[i]; d[o + 2] = w.pyaw[i]; d[o + 3] = w.py[i]; d[o + 4] = w.x[i]; d[o + 5] = w.z[i]; d[o + 6] = w.yaw[i]; d[o + 7] = w.y[i]; if (lift) { d[o + 3] += lift; d[o + 7] += lift; } if (mm >= 0) { const c = Math.cos(orb), s = Math.sin(orb); for (const k of [0, 4]) { const X = d[o + k] - w.mX[mm], Z = d[o + k + 1] - w.mZ[mm]; d[o + k] = w.mX[mm] + X * c - Z * s; d[o + k + 1] = w.mZ[mm] + X * s + Z * c; } } // 繞著中心絞緊
       if (w.stage === 2 && !ally) { const e = Math.abs(w.x[i]) - 8.2, g = w.time - w.born[i]; if (e > 0 && g < 1.1) { const f = q => -2.1 * Math.max(0, 1 - q / 0.9) ** 2; d[o + 3] += f(g - DT); d[o + 7] += f(g); } } // 從橋緣的雲裡爬上來
     }
-    if (w.hyT > 0) { const u = this.hy.pos(w, 0, w.hyT, HA); if (u) { const v = this.hy.pos(w, 0, w.hyT - DT, HB), L = w.axis, sg = u[2] === 0 || u[2] > 0 && u[2] < 3 ? -1 : 1, P = hyFront(w, w.hyT), Q = v && Math.abs(v[2] - u[2]) < 0.1 ? hyFront(w, w.hyT - DT) : P; // 巨燈籠領頭
-      const o = this.put(this.b.lantern_l, 0, w, 0.3, 4.6, PAL.gold.r, PAL.gold.g, PAL.gold.b, 1.0, 9, -9, 0.22, 0, C.WALK, 0, 255, 0, -9); if (o !== undefined) { const d = this.b.lantern_l.data; d[o] = L ? w.sx : w.sx + Q; d[o + 1] = L ? w.sz + Q : w.sz; d[o + 4] = L ? w.sx : w.sx + P; d[o + 5] = L ? w.sz + P : w.sz; d[o + 2] = d[o + 6] = u[2]; d[o + 3] = d[o + 7] = 0.6; } } }
+    if (w.hyT > 0) { const ph = hyPhase(w.hyT); if (ph >= 0) { const s = Math.floor(ph), L = w.axis, sg = s % 2 ? 1 : -1, P = hyFront(w, w.hyT), P0 = hyFront(w, w.hyT - DT), Q = P0 !== null && Math.floor(hyPhase(w.hyT - DT)) === s ? P0 : P, sl = SLP[L][s], yw = L ? (sg > 0 ? 0 : Math.PI) : sg * Math.PI / 2; // 巨燈籠領頭，一次比一次大；身體半側向鏡頭
+      const o = this.put(this.b.lantern_l, 0, w, 0.3, LAN[s], PAL.gold.r, PAL.gold.g, PAL.gold.b, 2.6 + 0.4 * Math.sin(w.time * 6), 29, -9, 0.22, 0, C.WALK, 0, 255, 0, -9); if (o !== undefined) { const d = this.b.lantern_l.data; d[o] = L ? w.sx + Q * sl : w.sx + Q; d[o + 1] = L ? w.sz + Q : w.sz + Q * sl; d[o + 4] = L ? w.sx + P * sl : w.sx + P; d[o + 5] = L ? w.sz + P : w.sz + P * sl; d[o + 2] = d[o + 6] = yw * 0.6; d[o + 3] = d[o + 7] = 0.5 + 0.25 * Math.sin(w.time * 3); } } }
     // 屍體與轉化：敵人外殼由腳往上燒掉，我方由腳往上長出來
     let ember = 0; for (let c = 0; c < MC; c++) {
       if (!w.cAlive[c]) continue; const k = w.cKind[c], b = this.b[FOES[k]], cv = w.cState[c] ? w.cConv[c] : -1; let bot = -9, sc = FOE_SCALE[k], glow = -0.75, flash = 0, col = PAL.blood; const h = b.g.h;
@@ -119,7 +123,7 @@ export class Units {
       const ct = cv >= 0 ? cv / CONV_T : -1;
       if (cv >= 0) { col = PAL.lamp; u = Math.max(0, ct - 0.09) / 0.61; glow = ct < 0.09 ? -0.6 : 0.2 + ct; flash = ct < 0.09 ? 1.8 * (1 - ct / 0.09) : 0; const hold = Math.max(0, Math.min(1, (ct - 0.70) / 0.16)); sq = 1 - 0.15 * hold; if (u > 0) { u = Math.min(1, u); line = (u * u * 0.6 + u * 0.4) * FACE[k] * sc - 0.05; bot = line / sc; } } else { const f = w.cT[c]; if (f < 0.09) flash = 1.2 * (1 - f / 0.09); if (f > 0.35 && ember < 8 && (w.cX[c] - w.sx) ** 2 + (w.cZ[c] - w.sz) ** 2 < 70) { ember++; glow = -0.55 + 0.75 * (0.5 + 0.5 * Math.sin(w.time * 7.8 + c)); col = PAL.lamp; } if (f > 5.4) { bot = (f - 5.4) / 0.6 * h * 0.62 - 0.05; col = PAL.blood; } }
       const o = this.put(b, c, w, 0.5, sc * sq, col.r, col.g, col.b, glow, 9, bot, 0, flash, cv >= 0.12 ? C.HIT : C.DIE, cv >= 0.12 ? w.time - cv + 0.12 - 0.0 : w.time - w.cT[c], cv >= 0.12 ? C.DIE : 255, 9, cv >= 0.12 ? w.time - cv + 0.12 : -99); if (o === undefined) continue; const d = b.data;
-      d[o] = d[o + 4] = w.cX[c]; d[o + 1] = d[o + 5] = w.cZ[c]; d[o + 2] = d[o + 6] = w.cYaw[c]; const up = q => q > 0.12 ? 0.55 * (1 - (1 - Math.min(1, (q - 0.12) / 0.34)) ** 3) + 0.03 * Math.sin(q * 14) : 0, sp = q => q > 0.12 ? 0.5 * Math.sin(Math.min(1, (q - 0.12) / 0.93) * 3.14) ** 2 : 0; const hop = q => q > 0 && q < 0.34 ? 0.55 * Math.sin(q / 0.34 * 3.14) : 0; const cs = 1.05 / CONV_T, c0 = (cv - DT) * cs, c1 = cv * cs; d[o + 3] = cv > 0 ? up(c0) : hop(w.cT[c] - DT); d[o + 7] = cv > 0 ? up(c1) : hop(w.cT[c]); d[o + 2] += cv > 0 ? sp(c0) : 0; d[o + 6] += cv > 0 ? sp(c1) : 0;
+      d[o] = d[o + 4] = w.cX[c]; d[o + 1] = d[o + 5] = w.cZ[c]; d[o + 2] = d[o + 6] = w.cYaw[c]; const up = q => q > 0.12 ? 0.55 * (1 - (1 - Math.min(1, (q - 0.12) / 0.34)) ** 3) + 0.03 * Math.sin(q * 14) : 0, sp = q => q > 0.12 ? 0.5 * Math.sin(Math.min(1, (q - 0.12) / 0.93) * 3.14) ** 2 : 0; const swept = w.hyT > 0 && w.cT[c] < w.hyT - 0.9, hop = q => swept ? (q > 0 && q < 0.85 ? 2.6 * Math.sin(q / 0.85 * 3.14) : 0) : q > 0 && q < 0.34 ? 0.55 * Math.sin(q / 0.34 * 3.14) : 0; if (swept && cv < 0) { const q = Math.min(0.85, w.cT[c]) * 9; d[o + 2] += q; d[o + 6] += q; } const cs = 1.05 / CONV_T, c0 = (cv - DT) * cs, c1 = cv * cs; d[o + 3] = cv > 0 ? up(c0) : hop(w.cT[c] - DT); d[o + 7] = cv > 0 ? up(c1) : hop(w.cT[c]); d[o + 2] += cv > 0 ? sp(c0) : 0; d[o + 6] += cv > 0 ? sp(c1) : 0;
       if (u > 0) { // 燒掉的地方露出我方靈體
         const f = w.cFam[c], B = this.b[SMALL[f]], as = 0.36 * 2 * 1.06 * sq, cy = TIERC[0], q = this.put(B, c, w, 0.5, as, cy.r, cy.g, cy.b, 0.9 + (1 - sq) * 6, ct > 0.70 ? 9 : line / as, -9, 0, 1.72 + (1 - sq) * 1.6, C.IDLE, 0, 255, 9, -99); if (q !== undefined) { const e = B.data; for (let k = 0; k < 8; k++) e[q + k] = d[o + k]; }
       }

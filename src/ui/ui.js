@@ -3,7 +3,7 @@ import upgrades from '../../data/upgrades.json';
 import waves from '../../data/waves.json';
 import enemies from '../../data/enemies.json';
 import units from '../../data/units.json';
-import { PH, MA, S, SAC_MIN, CHARGE_CD, SAC_CD, HY_T, T } from '../sim/const.js';
+import { PH, MA, S, SAC_MIN, CHARGE_CD, SAC_CD, HY_T, HY_OUT, T } from '../sim/const.js';
 const h = (t, c, s = '') => { const e = document.createElement(t); if (c) e.className = c; if (s) e.innerHTML = s; return e; };
 const TC = ['#3FE0D0', '#3A8DFF', '#E6FBFF', '#FFC24A'], TN = ['一階', '二階', '三階', '四階'];
 const disc = (fill, op) => `<path d="M50 3C73 1 97 21 97 49S78 98 50 97 2 77 3 50 27 5 50 3Z" fill="${fill}" opacity="${op}"/>`;
@@ -57,7 +57,7 @@ export class UI {
     c.boss.classList.toggle('on', !!w.bossOn && w.phaseT > 1.6); if (w.bossOn) { const b = enemies.bosses[w.bossKind], k = Math.max(0, w.hp[300] / w.maxhp[300]); if (v.bk !== w.bossKind) { v.bk = w.bossKind; c.bn.textContent = b.name; } c.bu.style.transform = c.bs.style.transform = `scaleX(${k.toFixed(3)})`; c.be.textContent = w.bellyN > 0 ? `肚子裡有 ${w.bellyN} 隻，打破它` : ''; }
     // 第一次玩：不用文字，浮出搖桿示範；敵人靠近時衝鋒鈕發光
     if (!v.moved && this.input) { v.idle += dt; this.el.ghost.classList.toggle('on', v.idle > 0.5 && !this.input.touched); if (this.input.touched) { v.moved = 1; this.el.ghost.classList.remove('on'); } } if (!v.nud && w.time > 9 && w.chargeCd <= 0 && w.nE > 8) { v.nud = 1; c.b1.classList.add('nudge'); setTimeout(() => c.b1.classList.remove('nudge'), 5000); } if (!v.nud2 && w.nA >= 60 && w.sacCd <= 0 && w.nE > 25) { v.nud2 = 1; c.b2.classList.add('nudge'); setTimeout(() => c.b2.classList.remove('nudge'), 5000); }
-    c.b1.parentNode.parentNode.classList.toggle('dim', w.phase === PH.CLEAR || w.phase === PH.DEAD);
+    c.b1.parentNode.parentNode.classList.toggle('dim', w.phase === PH.CLEAR || w.phase === PH.DEAD || w.hyT > 0 && w.hyT < HY_OUT);
   }
   event(t, a, b, c) { if (t === T.STAGE) { const s = waves.stages[a]; this.word(s.name, ['第一夜', '第二夜', '第三夜'][a]); } else if (t === T.BOSSIN) { const b2 = enemies.bosses[c]; this.word(b2.name, b2.title, true); } else if (t === T.FULL) this.word('百鬼', '滿一百'); else if (t === T.HY) this.word('夜行', '百鬼'); }
 }

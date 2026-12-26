@@ -34,7 +34,7 @@ export function killEnemy(w, i, dx, dz) {
   // 屍體環：優先覆蓋最舊的
   let c = -1, old = -1;
   for (let k = 0; k < MC; k++) { if (!w.cAlive[k]) { c = k; break; } if (w.cState[k] === 0 && w.cT[k] > old) { old = w.cT[k]; c = k; } }
-  if (c >= 0) { w.cAlive[c] = 1; w.cKind[c] = ty; w.cState[c] = 0; w.cX[c] = x; w.cZ[c] = z; w.cYaw[c] = w.yaw[i]; w.cT[c] = 0; w.cKx[c] = w.kx[i] * 0.5 + dx * 4.4; w.cKz[c] = w.kz[i] * 0.5 + dz * 4.4; }
+  const kk = w.hyT > 0 ? 13 : 4.4; if (c >= 0) { w.cAlive[c] = 1; w.cKind[c] = ty; w.cState[c] = 0; w.cX[c] = x; w.cZ[c] = z; w.cYaw[c] = w.yaw[i]; w.cT[c] = 0; w.cKx[c] = w.kx[i] * 0.5 + dx * kk; w.cKz[c] = w.kz[i] * 0.5 + dz * kk; }
   w.emit(T.KILL, x, z, ty, dx, dz, i);
   if (w.hyT > 0) return; // 大招期間的擊倒不回充
   w.souls++; w.soulsTotal++; w.emit(T.SOUL, x, z, 0, 0, 0, 0);

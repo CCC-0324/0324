@@ -38,7 +38,7 @@ export class Particles {
 }
 
 // ---- 貼地圖形 ----
-export const D = { SHOCK: 0, CRACK: 1, RUNE: 2, SLAM: 3, SWIRL: 4, INK: 5, SOUND: 6, HALO: 7, BIND: 8, ARROW: 9, CONE: 10, GUARD: 11, RIPPLE: 12, SCORCH: 13, CLAW: 14, PILLAR: 15 };
+export const D = { SHOCK: 0, CRACK: 1, RUNE: 2, SLAM: 3, SWIRL: 4, INK: 5, SOUND: 6, HALO: 7, BIND: 8, ARROW: 9, CONE: 10, GUARD: 11, PROW: 12, SCORCH: 13, CLAW: 14, TOMOE: 15 };
 export class Decals {
   constructor(tex, scene) {
     const g = quad(); this.r = new Ring(g, ['a', 'b', 'c', 'e'], 384);
@@ -56,7 +56,7 @@ export class Warnings {
     const g = quad(); this.d = new Float32Array(96 * 8); this.ib = new THREE.InstancedInterleavedBuffer(this.d, 8, 1).setUsage(THREE.DynamicDrawUsage); g.setAttribute('a', new THREE.InterleavedBufferAttribute(this.ib, 4, 0)); g.setAttribute('b', new THREE.InterleavedBufferAttribute(this.ib, 4, 4)); this.geo = g; this.n = 0;
     const mk = gh => new THREE.Mesh(g, mat({ ...PMA, depthFunc: gh ? THREE.GreaterDepth : THREE.LessEqualDepth, uniforms: { t: { value: tex }, uGh: { value: gh } }, vertexShader: `in vec3 position; in vec4 a,b; uniform mat4 viewMatrix,projectionMatrix; out vec2 u,q; flat out vec4 v; void main(){ v=b; q=position.xy; float ty=b.z; vec2 p=position.xy*a.w; if(ty>2.5&&ty<3.5) p=vec2(position.x*a.w,(position.y*.5+.5)*b.y); if(ty>3.5&&ty<4.5) p=position.xy*a.w; float spin=ty<.5?b.x*.8:0.; float yw=a.z+spin; vec3 w=vec3(a.x+p.x*cos(yw)+p.y*sin(yw),.05,a.y-p.x*sin(yw)+p.y*cos(yw)); float cell=ty<.5?2.:ty<2.5?3.:ty<3.5?9.:ty<4.5?10.:ty<5.5?3.:ty<6.5?8.:11.; vec2 uvq=position.xy*.5+.5; if(cell==10.) uvq.y=1.-uvq.y; if(cell==9.) uvq.y=fract(1.-uvq.y); u=(vec2(mod(cell,4.),floor(cell/4.))+uvq*.98+.01)/4.; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
       fragmentShader: `uniform sampler2D t; uniform float uGh; in vec2 u,q; flat in vec4 v; out vec4 o; void main(){ if(uDebug>.5){ o=vec4(1./64.,0.,0.,0.); return; } vec2 s=texture(t,u).rg; float k=v.x, ty=v.z; float r=ty>2.5&&ty<3.5?q.y*.5+.5:length(q); vec3 bl=vec3(.86,.07,.10), hot=vec3(1.,.42,.26); if(ty>5.5){ bl=v.z>6.5?vec3(.9,.12,.16):vec3(.42,.14,.86); hot=vec3(.8,.6,1.); }
-        float fill=smoothstep(k+.01,k-.02,r), in1=smoothstep(0.,.12,k), late=smoothstep(.72,1.,k); float ed=exp(-pow((r-k)/.022,2.))*s.g; float rim=smoothstep(.90,.95,r)*smoothstep(1.,.97,r); vec3 c=mix(bl,hot,s.r*(.10+.25*late)+ed*.6+late*.12); float a=sat(s.r*(.62+.30*late)+s.g*(.07+.15*fill+.10*late)+ed*.55+rim*s.g*.25)*in1; a*=mix(1.,.34*s.r,uGh); o=vec4(c*a*(.92+.30*late),a*.62); }` }));
+        float fill=smoothstep(k+.01,k-.02,r), in1=smoothstep(0.,.12,k), late=smoothstep(.72,1.,k); float ed=exp(-pow((r-k)/.022,2.))*s.g; float rim=smoothstep(.90,.95,r)*smoothstep(1.,.97,r); float inn=exp(-pow((r-.925)/.012,2.))*step(ty,2.5); vec3 c=mix(bl,hot,s.r*(.16+.25*late)+ed*.6+late*.12)+vec3(.55,.40,.36)*inn; float bk=smoothstep(.98,.90,r)*.30*(1.-uGh); float a=sat(s.r*(.62+.30*late)+s.g*(.07+.15*fill+.10*late)+ed*.55+rim*s.g*.25)*in1; a=max(a,inn*.7*in1)*(1.-.30*late*step(.5,fract(k*9.))); a*=mix(1.,.55*max(s.r,inn),uGh); o=vec4(c*a*(1.+.35*late),max(a*.62,bk*in1)); }` }));
     this.mesh = mk(0); this.ghost = mk(1); for (const m of [this.mesh, this.ghost]) { m.frustumCulled = false; m.renderOrder = 40; scene.add(m); }
   }
   begin() { this.n = 0; }

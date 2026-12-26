@@ -31,7 +31,7 @@ N = 256; y, x = (np.mgrid[0:N, 0:N] + .5) / N * 2 - 1; r = np.hypot(x, y); a = n
 D = {}; ring = lambda c, w: np.exp(-((r - c) / w) ** 2); C = lambda s, t, R: (s * (.5 + .5 * R * math.cos(t)), s * (.5 + .5 * R * math.sin(t)))
 def L(d, s, p, q, w, f=255): d.line((*p, *q), fill=f, width=max(1, int(s * w)))
 def arc(d, s, R, w, a0=0, a1=360, f=255): q = s * .5 * R; d.arc((s / 2 - q, s / 2 - q, s / 2 + q, s / 2 + q), a0, a1, fill=f, width=max(1, int(s * w)))
-D[0] = (cl(ring(.82, .05) * (.7 + .6 * n1) + .35 * sm(.3, .82, r) * (r < .82) * n1), ring(.86, .025))
+D[0] = (cl(ring(.82, .042) * (.7 + .6 * n1) + .20 * sm(.45, .82, r) * (r < .82) * n1), ring(.86, .025))
 # 1 地裂：由中心放射的折線
 def crack(d, s):
     R = np.random.default_rng(5)
@@ -67,9 +67,18 @@ v = draw(rune(12, 5, 400, 2), N); D[8] = (cl(v + draw(rune(12, 5, 400, 2), N, bl
 ar = (y * 4 + abs(x) * 1.2) % 1; D[9] = (cl(sm(.86, .94, abs(x)) * sm(1, .97, abs(x)) + sm(.0, .12, ar) * sm(.34, .2, ar) * sm(.9, .7, abs(x)) * .8), sm(1, .9, abs(x)))
 rp = np.hypot(x, y); D[10] = (cl((((rp * 7) % 1) < .22) * .6 + ring(.96, .02)) * sm(.95, .8, abs(np.arctan2(x, -y)) / .92), sm(1, .9, abs(np.arctan2(x, -y)) / .92) * sm(1, .97, rp))
 D[11] = (cl(ring(.90, .018) * (np.sin(a * 40) > -.4) + ring(.82, .01)), 0 * x)
-# 12 水花漣漪 13 焦痕 14 爪痕弧 15 光柱底
-D[12] = (cl(ring(.86, .05) + ring(.62, .05) * .6 + ring(.38, .05) * .35), 0 * x); D[13] = (cl(sm(.95, .2, r + (n1 - .5) * .8)) * .9, cl(sm(.6, .72, n2) * sm(.8, .2, r)))
-c = [np.exp(-((np.hypot(x + .55, y) - (.75 + k * .17)) / (.030 * sm(1, .2, abs(y)) + .002)) ** 2) * sm(.85, .3, abs(y)) for k in range(3)]; D[14] = (cl(sum(c)), 0 * x); D[15] = (cl(np.exp(-r * r * 9) + ring(.55, .06) * .6), np.exp(-r * r * 40))
+# 12 破浪尖頭 13 焦痕 14 爪痕弧 15 三巴紋符陣
+px = x - .0; bow = .62 - 1.05 * np.abs(y) ** 1.35; dl = bow - px; D[12] = (cl(np.exp(-(np.maximum(dl, 0) / .075) ** 1.0) * (dl > -.012) * sm(.95, .35, abs(y)) + .5 * np.exp(-((dl - .26) / .035) ** 2) * sm(.8, .2, abs(y))) * sm(-.9, .1, px), cl(np.exp(-((dl - .012) / .022) ** 2) * sm(.9, .3, abs(y))))   # 12 破浪尖頭，朝 +x
+def tomoe(d, s):
+    arc(d, s, .965, .016); arc(d, s, .925, .006); arc(d, s, .62, .010); arc(d, s, .585, .004)
+    for k in range(16):   # 一圈符紙
+        t = k / 16 * T; e = np.array([math.cos(t), math.sin(t)]); f = np.array([-e[1], e[0]]); c = lambda i, j: tuple(np.array(C(s, t, .775)) + (e * j + f * i) * s * .5)
+        d.polygon([c(-.05, -.10), c(.05, -.10), c(.05, .10), c(-.05, .10)], outline=255, width=max(1, int(s * .006))); d.line((*c(0, -.07), *c(0, .07)), fill=255, width=max(1, int(s * .008)))
+        for j in (-.035, .005, .04): d.line((*c(-.028, j), *c(.028, j + .012 * (-1) ** k)), fill=255, width=max(1, int(s * .006)))
+    for k in range(3):    # 三巴紋
+        for j in range(60): u_ = j / 59; t = k / 3 * T + u_ * 2.25; q = C(s, t, .255 + .235 * u_ ** .8); w_ = s * .5 * (.165 * (1 - u_) ** .85 + .004); d.ellipse((q[0] - w_, q[1] - w_, q[0] + w_, q[1] + w_), fill=255)
+tm = draw(tomoe, N); D[13] = (cl(sm(.95, .2, r + (n1 - .5) * .8)) * .9, cl(sm(.6, .72, n2) * sm(.8, .2, r)))
+c = [np.exp(-((np.hypot(x + .55, y) - (.75 + k * .17)) / (.030 * sm(1, .2, abs(y)) + .002)) ** 2) * sm(.85, .3, abs(y)) for k in range(3)]; D[14] = (cl(sum(c)), 0 * x); D[15] = (tm, cl(draw(tomoe, N, blur=4) * 1.4))
 A = np.zeros((1024, 1024, 3))
 for k, (p, q) in D.items(): X, Y = (k % 4) * N, (k // 4) * N; A[Y:Y + N, X:X + N] = np.dstack([cl(p), cl(q), .5 * np.ones((N, N))])
 Image.fromarray((A * 255).astype(np.uint8)).save('assets/decals.webp', quality=88, method=6); Image.fromarray((A * 255).astype(np.uint8)).save('.tmp/decals.png')

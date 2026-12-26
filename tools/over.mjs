@@ -1,0 +1,6 @@
+// 半透明疊層由誰貢獻：node tools/over.mjs S06 [寬 高 倍率]；逐格量總層數，再逐一藏起半透明物件看差多少
+import { createRequire } from 'node:module'; import path from 'node:path'; import { ARGS } from './shot1.mjs'; const { chromium } = createRequire(import.meta.url)('playwright');
+const [id = 'S06', W = 1180, H = 820, D = 1.4] = process.argv.slice(2), b = await chromium.launch({ args: ARGS }), c = await b.newContext({ viewport: { width: +W, height: +H }, deviceScaleFactor: +D }), p = await c.newPage();
+await p.goto(`file://${path.resolve(process.env.HTML || 'dist/index.html')}?shot=${id}&q=2&debug=1`); await p.waitForFunction('window.__ready', null, { timeout: 90000 }); const F = await p.evaluate(() => window.__frames);
+for (let i = 0; i < F; i++) { if (i) await p.evaluate(k => window.__frame(k), i); const r = await p.evaluate(() => { const R = __hy.R, t = window.__X.measure().over, L = []; R.scene.traverse(o => { if (o.isMesh && o.visible && (o.material.transparent || o.material.blending !== 1)) L.push(o); }); const out = L.map(o => { o.visible = false; const v = t - window.__X.measure().over; o.visible = true; return [o.renderOrder + ':' + (o.geometry.instanceCount ?? 1), +v.toFixed(2)]; }).filter(x => x[1] > .04).sort((a, b) => b[1] - a[1]); return { t: +t.toFixed(2), out }; }); console.log(i, r.t, r.out.map(x => x.join('=')).join('  ')); }
+await b.close();

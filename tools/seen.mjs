@@ -1,0 +1,4 @@
+// 各層特效佔畫面多少：node tools/seen.mjs S03 [寬 高 倍率]（與 verify 的「真的畫在畫面上」同一個量法）
+import { createRequire } from 'node:module'; import path from 'node:path'; import { ARGS } from './shot1.mjs'; const { chromium } = createRequire(import.meta.url)('playwright');
+const [id = 'S03', W = 1180, H = 820, D = 1.4] = process.argv.slice(2), b = await chromium.launch({ args: ARGS }), p = await (await b.newContext({ viewport: { width: +W, height: +H }, deviceScaleFactor: +D })).newPage();
+await p.goto(`file://${path.resolve(process.env.HTML || 'dist/index.html')}?shot=${id}&q=2&debug=1`); await p.waitForFunction('window.__ready', null, { timeout: 90000 }); console.log(JSON.stringify(await p.evaluate(() => { const m = window.__X.measure(); return { 疊層: m.over, ...window.__X.seen() }; }), (k, v) => typeof v === 'number' ? +v.toFixed(2) : v)); await b.close();

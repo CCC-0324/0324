@@ -121,7 +121,7 @@ export class Stage {
   update(dt, w) {
     this.t += dt; const R = this.R, B = R.cam.box; if (!this.L) return; if (w.phase === PH.CLEAR && w.stage < 2 && w.stage === this.i) this.prepare(this.i + 1);
     const rr = w.armyR + 3.2, boss = w.bossOn && w.time - w.bossStart < 2.2; for (let i = 0; i < this.lamps.length; i++) { const l = this.lamps[i], d = Math.hypot(l[0] - R.rx, l[1] - R.rz), on = d < rr && !boss ? 1 : 0, k = this.lit[i]; if (on && k < 0.05) { R.part.burst(4, l[0], l[3] * l[2], l[1], 0.5, 1.8, 0.8, 0.22, P.SPIRIT, PAL.frost, 1, 1, -1.5, 1.2, 0, 2); R.dir.sfx?.(99, l[0], l[1], 0, 0, 0, 0, w); } this.lit[i] += (on - k) * (1 - Math.exp(-dt * (boss ? 9 : on ? 4 : 0.45))); }
-    if (R.q.L.deco === 0) this.leaves.visible = false; this.bake.cull(B, R.cam.span > 15.5); if (this.i === 2) this.gu.uMoonP.value.set(R.cam.x * 0.45 + 34, R.cam.z * 0.6 - 26, 27, 0);
+    if (R.q.L.deco === 0) this.leaves.visible = false; this.bake.cull(B, R.cam.span > 15.5 && R.cam.fk < 0.01); if (this.i === 2) { const q = this.gu.uMoonP.value; q.set(R.cam.x * 0.45 + 34, R.cam.z * 0.6 - 26, q.w > 0 || R.cam.fk > 0.05 ? 0.01 : 27, q.w); }
   }
   lights(L) { const c = this.lc || (this.lc = PAL.cyan.clone().lerp(PAL.frost, 0.45)); for (let i = 0; i < this.lamps.length; i++) if (this.lit[i] > 0.02) { const l = this.lamps[i]; L.add(l[0], l[1], 4.6 * l[2], c, this.lit[i] * (0.62 + 0.07 * Math.sin(this.t * 9 + i * 3))); } }
 }

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { G } from './glsl.js';
 const PITCH = 52 * Math.PI / 180, FOV = 32, TAN = Math.tan(FOV * Math.PI / 360);
 export class Cam {
-  constructor() { this.c = new THREE.PerspectiveCamera(FOV, 1, 1, 300); this.x = 0; this.z = 0; this.lx = 0; this.lz = 0; this.span = 8.6; this.kick = 0; this.sh = 0; this.sx = this.sz = 0; this.asp = 1; this.box = { x0: 0, x1: 0, z0: 0, z1: 0 }; this.zoom = 1; this.t = 0; this.pull = 0; this.v = new THREE.Vector3(); }
+  constructor() { this.c = new THREE.PerspectiveCamera(FOV, 1, 1, 300); this.x = 0; this.z = 0; this.lx = 0; this.lz = 0; this.span = 8.6; this.kick = 0; this.sh = 0; this.sx = this.sz = 0; this.asp = 1; this.box = { x0: 0, x1: 0, z0: 0, z1: 0 }; this.zoom = 1; this.t = 0; this.pull = 0; this.v = new THREE.Vector3(); this.fk = 0; this.free = { p: new THREE.Vector3(1.5, 1.8, 7), l: new THREE.Vector3(0, 2.4, -4), fov: 46 }; this.fv = new THREE.Vector3(); }
   snap(x, z, span) { this.x = x; this.z = z; this.lx = this.lz = 0; this.span = span; }
   shake(a) { this.sh = Math.min(0.5, Math.max(this.sh, a)); }
   update(dt, x, z, vx, vz, span, w, h) {
@@ -15,6 +15,8 @@ export class Cam {
     const c = this.c; c.aspect = this.asp; c.near = Math.max(0.5, d - 40); c.far = d + 95; c.position.set(fx, Math.sin(PITCH) * d, fz + Math.cos(PITCH) * d); c.lookAt(fx, 0, fz); c.updateProjectionMatrix(); c.updateMatrixWorld(); G.uCam.value.copy(c.position); G.uFocus.value.set(fx, 0, fz);
     // 地面可視範圍（光照圖與場景裁切用）
     const H = c.position.y, B = this.box; const zAt = a => H / Math.tan(PITCH + a) , half = FOV * Math.PI / 360; B.z0 = c.position.z - zAt(-half); B.z1 = c.position.z - zAt(half); const far = Math.hypot(H, c.position.z - B.z0) * Math.cos(0) * TAN * this.asp * 1.02; B.x0 = fx - far; B.x1 = fx + far; this.d = d;
+    // 低角度鏡頭（開始、結算）；fk 由 1 退到 0 就是升回俯視
+    if (this.fk > 0.0005) { const k = this.fk, e = k * k * (3 - 2 * k), f = this.free, v = this.fv; c.position.lerp(v.set(this.x + f.p.x, f.p.y, this.z + f.p.z), e); v.set(this.x + f.l.x, f.l.y, this.z + f.l.z); v.x = fx + (v.x - fx) * e; v.y *= e; v.z = fz + (v.z - fz) * e; c.fov = FOV + (f.fov - FOV) * e; c.near = 0.4 + (c.near - 0.4) * (1 - e); c.far = 150; c.lookAt(v); c.updateProjectionMatrix(); c.updateMatrixWorld(); G.uCam.value.copy(c.position); G.uFocus.value.z -= 9 * e; if (e > 0.02) { B.x0 = Math.min(B.x0, this.x - 13); B.x1 = Math.max(B.x1, this.x + 13); B.z0 = Math.min(B.z0, this.z - 34); B.z1 = Math.max(B.z1, this.z + 8); } } else if (c.fov !== FOV) { c.fov = FOV; c.updateProjectionMatrix(); }
   }
   toScreen(x, y, z, w, h, o) { this.v.set(x, y, z).project(this.c); o.x = (this.v.x * 0.5 + 0.5) * w; o.y = (0.5 - this.v.y * 0.5) * h; o.z = this.v.z; return o; }
 }

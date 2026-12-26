@@ -15,6 +15,7 @@ import { Hyakki } from './hyakki.js';
 import { Field } from './field.js';
 import { Bolts } from './bolts.js';
 import { Quality } from './quality.js';
+import { Parade } from './parade.js';
 import { MZ, PH } from '../sim/const.js';
 
 export class Renderer {
@@ -25,7 +26,7 @@ export class Renderer {
   async load(onP = () => {}) {
     const img = async (id, r) => loadImage(id, { repeat: r }); onP(0.1); G.tAtlas.value = await img('a-atlas'); const sp = await img('a-sprites'), dc = await img('a-decals'); G.tNoise.value = await img('a-noise', true); onP(0.3); await tick();
     this.models = unpack(b64('a-models')); onP(0.6); await tick();
-    this.post = new Post(this.gl); this.lm = new LightMap(this.post.type); this.units = new Units(this.models, this.scene); this.decal = new Decals(dc, this.scene); this.part = new Particles(sp, this.scene); this.ribbon = new Ribbons(this.scene); this.warn = new Warnings(dc, this.scene); this.digits = new Digits(this.scene, 'HY'); this.stage = new Stage(this); this.field = new Field(this.post.type); await this.stage.load(); this.dir = new Director(this); this.hero = new Hero(this); this.foe = new Foe(this); this.hy = new Hyakki(this); this.units.hy = this.hy; this.bolts = new Bolts(sp, this.scene); onP(0.8); await tick();
+    this.post = new Post(this.gl); this.lm = new LightMap(this.post.type); this.units = new Units(this.models, this.scene); this.decal = new Decals(dc, this.scene); this.part = new Particles(sp, this.scene); this.ribbon = new Ribbons(this.scene); this.warn = new Warnings(dc, this.scene); this.digits = new Digits(this.scene, 'HY'); this.stage = new Stage(this); this.field = new Field(this.post.type); await this.stage.load(); this.dir = new Director(this); this.hero = new Hero(this); this.foe = new Foe(this); this.hy = new Hyakki(this); this.units.hy = this.hy; this.bolts = new Bolts(sp, this.scene); this.parade = new Parade(this); onP(0.8); await tick();
   }
   setStage(i) { this.stage.set(i); }
   onShift(dx, dz) { this.rx += dx; this.rz += dz; this.cam.x += dx; this.cam.z += dz; }
@@ -40,7 +41,7 @@ export class Renderer {
     // 召喚師：直接跟著搖桿走，再慢慢修正到邏輯位置
     const tx = w.sx + vx * acc, tz = w.sz + vz * acc; this.rx += vx * dt; this.rz += vz * dt; const kc = 1 - Math.exp(-dt * 22); this.rx += (tx - this.rx) * kc; this.rz += (tz - this.rz) * kc; if (Math.hypot(tx - this.rx, tz - this.rz) > 3) { this.rx = tx; this.rz = tz; }
     let dy = w.syaw - this.ryaw; while (dy > Math.PI) dy -= 6.2832; while (dy < -Math.PI) dy += 6.2832; this.ryaw += dy * (1 - Math.exp(-dt * 18)); this.vx = vx; this.vz = vz;
-    const D = this.dir; D.run(w); D.update(dt); G.uDim.value = D.dim; this.cam.pull = w.chargeT > 0 ? 0.08 : w.hyT > 0 ? 0.12 : 0; this.cam.update(dt, this.rx, this.rz, vx, vz, w.span, this.cw, this.ch);
+    if (this.riseT > 0) { this.riseT = Math.max(0, this.riseT - dt / 1.6); this.cam.fk = this.riseT; if (this.riseT === 0) this.parade.sky.mesh.visible = false; } const D = this.dir; D.run(w); D.update(dt); G.uDim.value = D.dim; this.cam.pull = w.chargeT > 0 ? 0.08 : w.hyT > 0 ? 0.12 : 0; this.cam.update(dt, this.rx, this.rz, vx, vz, w.span, this.cw, this.ch);
     this.hero?.update(this, w, dt); this.foe?.update(this, w, dt, a); this.hy.update(w, dt, a); this.stage.update(dt, w); this.fdt = (this.fdt || 0) + dt; this.field.fill(this, w, dt, a);
     // 杖頭燈：亮度就是魂量表
     const need = w.need(), sf = Math.min(1, w.souls / need); this.lampK += (0.30 + 0.70 * sf - this.lampK) * (1 - Math.exp(-dt * 8)); const li = this.lampK * (0.92 + 0.08 * Math.sin(G.uT.value * 9)) + D.lampPulse * 0.9; if (!this.hero) G.uLamp.value.set(this.rx + 0.45, 1.9, this.rz, li); else G.uLamp.value.w = li;
@@ -49,6 +50,10 @@ export class Renderer {
     const t = G.uT.value; this.part.r.flush(t, 4); this.decal.r.flush(t, 7); this.ribbon.r.flush(t, 3); this.digits.update(TIERC, this.digitSize());
     if (!this.skip) this.draw(); else { this.field.render(this.gl, this.fdt, this.cam.x, this.cam.z - this.cam.span * 0.12, 46); this.fdt = 0; }
   }
+  // 開始與結算畫面。回傳 true 表示已畫
+  idle(w, dt, mode) { if (mode !== 'title' && mode !== 'win') return undefined; this.parade.update(w, dt, mode); return true; }
+  // 離開行進畫面，鏡頭在 1.5 秒內升回俯視
+  rise() { this.parade.leave(); this.riseT = 1; }
   digitSize() { return this.cam.d * 0.0052; }
   draw() {
     const r = this.gl; r.info.reset(); this.field.render(r, this.fdt || 0, this.cam.x, this.cam.z - this.cam.span * 0.12, 46); this.fdt = 0; this.lm.render(r); r.setRenderTarget(this.post.rt); r.setClearColor(0x03060c, 1); r.clear(true, true, false); r.render(this.scene, this.cam.c); const f = this.post.fin.uniforms; f.uHurt.value = this.dir.hurt; f.uDes.value = this.des || 0; this.post.render(null); this.stats.calls = r.info.render.calls; this.stats.tris = r.info.render.triangles;

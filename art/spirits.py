@@ -287,9 +287,9 @@ def lion_l():
     # 額頭：隆起、中間一個旋渦、兩旁往上梳的三撮，不是一塊空的碗
     s.ell((0, -.47, 1.045), (.165, .150, .085), R=rot(-32, 0, 0), k=.045, mat='mane', **hd); s.spiral((0, -.545, 1.100), .098, 1.25, .036, look((0, -.72, .70)), a0=1.2, rise=.030, n=22, k=.010, mat='curl', **hd)
     for x, L in ((0, .20), (.085, .17), (-.085, .17)): flick(s, (x, -.42, 1.10), (x * 2.2, .55, 1), L, .052, 'mane', 'head', bend=(0, .45, -.1), up=(0, 1, .1), fl=0, k=.022)
-    # 鬃：十來個大卷，外圈伸出火焰狀的鬃尖；卷太多太碎時，從背後看像一顆核桃
+    # 鬃：九個大卷（原本十二個小卷，從上面看是一團渦紋），外圈伸出火焰狀的鬃尖；卷太多太碎時，從背後看像一顆核桃
     hc = np.array([0, -.28, .84]); cur = []
-    for ring, (n, th, r) in enumerate(((1, .0, .190), (5, .98, .185), (6, 1.72, .165))):
+    for ring, (n, th, r) in enumerate(((1, .0, .235), (4, 1.04, .238), (4, 1.80, .205))):
         for j in range(n): ph = (j + .5 * (ring % 2)) / n * TAU + .2; d = np.array([math.sin(th) * C_(ph), math.cos(th) * .9 + .0, math.sin(th) * S_(ph)]); cur.append((d, r * (1 + .16 * S_(j * 2.7 + ring)), 1 if (j + ring) % 2 else -1))
     for j in range(9):   # 鬃尖：往外、往後甩
         ph = (j / 8) * 1.16 * math.pi - .08 * math.pi; q = np.array([C_(ph), .34, S_(ph)]); q /= np.linalg.norm(q); L = .30 + .07 * S_(j * 2.3); flick(s, hc + q * np.array([.27, .27, .26]), q + np.array([0, .55, .10]), L, .078, 'mane', 'head' if hc[2] + q[2] * .26 > .72 else 'chest', bend=(-q[0] * .25, .25, .35), up=(0, 1, .1), fl=0, k=.03)

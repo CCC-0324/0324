@@ -213,7 +213,7 @@ def fox_l():
     def hit(t): k = key(t, [(0, 0), (.3, 1), (1, 0)]); return dict(hip=dict(r=(-7 * k, 0, 0)), head=dict(r=(-20 * k, 0, 15 * k)))
     def die(t): k = ease(t); return dict(root=dict(s=1 - .5 * k))
     def rise(t): d = tails(t, 20); d['root'] = dict(t=(0, 0, key(t, [(0, .1), (.35, .4), (.6, 0), (1, 0)])), s=key(t, [(0, .5), (.35, 1.1), (.6, .97), (1, 1)])); d['chest'] = dict(r=(key(t, [(0, 20), (.4, -20), (.7, 4), (1, 0)]), 0, 0)); d['head'] = dict(r=(key(t, [(0, 40), (.5, -20), (1, 0)]), 0, 0)); return d
-    return m, rig, dict(idle=(12, 2.2, 1, idle), walk=(14, .56, 1, walk), atk=(12, .48, 0, atk), hit=(5, .3, 0, hit), die=(5, .4, 0, die), rise=(12, .7, 0, rise))
+    return m, rig, tilt(dict(idle=(12, 2.2, 1, idle), walk=(14, .56, 1, walk), atk=(12, .48, 0, atk), hit=(5, .3, 0, hit), die=(5, .4, 0, die), rise=(12, .7, 0, rise)), head=(-10, 1.16))
 
 # ---------- 石獅 ----------
 def lion_face(m, c, r, bone, big):
@@ -280,7 +280,7 @@ def lion_l():
     def hit(t): k = key(t, [(0, 0), (.3, 1), (1, 0)]); return dict(head=dict(r=(-8 * k, 0, 9 * k)))
     def die(t): k = ease(t); return dict(root=dict(s=1 - .4 * k))
     def rise(t): z = key(t, [(0, .9), (.42, 0), (.52, .06), (.66, 0), (1, 0)]); q = key(t, [(0, 1.05), (.4, 1.05), (.5, .86), (.72, 1.03), (1, 1)]); return dict(root=dict(t=(0, 0, z), s=(1 / math.sqrt(q), 1 / math.sqrt(q), q)), head=dict(r=(key(t, [(0, -14), (.46, 24), (.75, -14), (1, 0)]), 0, 0)), jaw=dict(r=(key(t, [(0, 0), (.6, 0), (.8, 30), (1, 4)]), 0, 0)))
-    return m, rig, tilt(dict(idle=(12, 2.8, 1, idle), walk=(14, .95, 1, walk), atk=(12, .52, 0, atk), hit=(5, .3, 0, hit), die=(5, .4, 0, die), rise=(12, .75, 0, rise)), head=(-15, 1.12))
+    return m, rig, tilt(dict(idle=(12, 2.8, 1, idle), walk=(14, .95, 1, walk), atk=(12, .52, 0, atk), hit=(5, .3, 0, hit), die=(5, .4, 0, die), rise=(12, .75, 0, rise)), head=(-27, 1.24))   # 大獅：臉再抬高、頭再大，俯視才是一張獅臉
 
 # ---------- 夜鴉 ----------
 FEA = mix(P['night'], P['slate'], .75) * 1.6

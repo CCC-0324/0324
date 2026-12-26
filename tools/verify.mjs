@@ -35,8 +35,8 @@ await run('same', async () => {
 });
 
 // ---- 瀏覽器 ----
-let B = null; const need = ['view', 'budget', 'soak', 'save', 'touch'].some(on); if (need) B = await chromium.launch({ args: [...ARGS, '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
-const open = async (q, W, H, o = {}) => { const c = await B.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, ...o }), p = await c.newPage(); p.err = []; p.req = []; p.on('pageerror', e => p.err.push(String(e.stack).slice(0, 300))); p.on('console', m => { if (m.type() === 'error') p.err.push(m.text().slice(0, 300)); }); p.on('request', r => { if (!/^(file|data|blob):/.test(r.url())) p.req.push(r.url()); }); await c.setOffline(true); await p.goto(`${URL_}?${q}`); await p.waitForFunction('window.__ready', null, { timeout: 90000 }); return p; };
+let B = null, B2 = null; const need = ['view', 'budget', 'soak', 'save', 'touch'].some(on); const launch = () => chromium.launch({ args: [...ARGS, '--enable-precise-memory-info', '--js-flags=--expose-gc'] }); if (need) B = await launch(); if (on('soak')) B2 = await launch(); // 自動玩 10 分鐘用自己的瀏覽器：同一個瀏覽器只有一條繪圖執行緒，會把預算段的開頁餓到逾時
+const open = async (q, W, H, { br = B, ...o } = {}) => { const c = await br.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, ...o }), p = await c.newPage(); p.err = []; p.req = []; p.on('pageerror', e => p.err.push(String(e.stack).slice(0, 300))); p.on('console', m => { if (m.type() === 'error') p.err.push(m.text().slice(0, 300)); }); p.on('request', r => { if (!/^(file|data|blob):/.test(r.url())) p.req.push(r.url()); }); await c.setOffline(true); await p.goto(`${URL_}?${q}`); await p.waitForFunction('window.__ready', null, { timeout: 90000 }); return p; };
 const lum = async (p, buf) => p.evaluate(async b => { const im = await createImageBitmap(await (await fetch('data:image/png;base64,' + b)).blob()), c = new OffscreenCanvas(64, 64), x = c.getContext('2d'); x.drawImage(im, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data; let s = 0, s2 = 0; for (let i = 0; i < d.length; i += 4) { const l = (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11); s += l; s2 += l * l; } const n = d.length / 4; return [s / n, Math.sqrt(s2 / n - (s / n) ** 2)]; }, buf.toString('base64'));
 
 const view = () => run('view', async () => {
@@ -56,7 +56,7 @@ const budget = () => run('budget', async () => {
 
 // 自動玩 10 分鐘（遊戲時間；軟體繪圖太慢，用快轉跑同樣多的邏輯步與演出）。倒下或通關就再開一局
 const soak = () => run('soak', async () => {
-  const p = await open('auto=1&seed=5&q=5&fast=10&debug=1', 320, 480), cdp = await p.context().newCDPSession(p); let played = 0, last = 0; const S = [];
+  const p = await open('auto=1&seed=5&q=5&fast=10&debug=1', 320, 480, { br: B2 }), cdp = await p.context().newCDPSession(p); let played = 0, last = 0; const S = [];
   await p.evaluate(() => { window.__idle = setInterval(() => { const h = __hy; if (h.st.mode === 'dead' || h.st.mode === 'win') { h.game.start(); } }, 200); }); const t0 = Date.now();
   while (played < 600 && Date.now() - t0 < 420000) {
     await p.waitForTimeout(1500); const s = await p.evaluate(() => { const { w, R, st } = __hy, i = R.gl.info.memory; return { t: w.time, st: w.stage, ph: w.phase, g: i.geometries, x: i.textures, m: st.mode, load: R.stage.job.some(Boolean) }; }); played += s.t >= last ? s.t - last : s.t; last = s.t;
@@ -91,5 +91,5 @@ const touch = () => run('touch', async () => {
   }
   ok('觸控沒有錯誤', !p.err.length, p.err.slice(0, 2).join(' | ')); await p.context().close();
 });
-if (need) { await Promise.all([soak(), (async () => { await view(); await Promise.all([save(), touch()]); await budget(); })()]); await B.close(); }
+if (need) { await Promise.all([soak(), (async () => { await view(); await Promise.all([save(), touch()]); await budget(); })()]); await B.close(); await B2?.close(); }
 console.log(fails.length ? `\n${fails.length} 項失敗（共 ${total} 項，${sec()}）\n${fails.map(f => '- ' + f).join('\n')}` : `\n共 ${total} 項，${sec()}\n${only.length ? '（只跑部分項目：' + only.join('、') + '）' : 'ALL PASS'}`); process.exit(fails.length ? 1 : 0);

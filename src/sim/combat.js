@@ -201,12 +201,14 @@ export function stepAllies(w) {
     if (j >= 0) {
       const dx = w.x[j] - w.x[i], dz = w.z[j] - w.z[i], d = Math.hypot(dx, dz) || 1, reach = fd.range + sz + w.r[j];
       if (t === 4 && w.sig[i] <= 0 && !charmed && d < reach + 2.5) { signature(w, i, j, f, sz); w.sig[i] = fd.sigCd; w.cd[i] = 0.5; w.state[i] = S.ATK; w.struck[i] = 1; w.stT[i] = 0; w.replay(i, C.ATK); continue; }
+      let rx = 0, rz = 0; const ring = j === BOSS && !charmed && (f === F.LION || f === F.LANTERN); // 圍頭目：每隻認一個角度，沿著面向召喚師的那半圈散開，不全擠在正前方疊成一團
+      if (ring) { const an = Math.atan2(w.sx - w.x[j], w.sz - w.z[j]) + ((i * 0.618034) % 1 - 0.5) * 3.7, R = w.r[j] + sz + fd.range * 0.72; rx = w.x[j] + Math.sin(an) * R - w.x[i]; rz = w.z[j] + Math.cos(an) * R - w.z[i]; }
       if (d < reach) {
         if (w.cd[i] <= 0) { w.state[i] = S.ATK; w.stT[i] = 0; w.struck[i] = 0; w.cd[i] = fd.cd * (0.92 + w.spin[i] * 0.16); w.replay(i, C.ATK); w.yaw[i] = turn(w.yaw[i], Math.atan2(dx, dz), 0.7); continue; }
         // 等冷卻：遠程邊走邊跟隊，近戰貼著打
-        if (f === F.LANTERN || f === F.LION) { gx = dx / d * 0.25; gz = dz / d * 0.25; }
+        if (ring) { gx = rx * 0.8; gz = rz * 0.8; } else if (f === F.LANTERN || f === F.LION) { gx = dx / d * 0.25; gz = dz / d * 0.25; }
         else { gx = (tx - w.x[i]) * 1.2; gz = (tz - w.z[i]) * 1.2; }
-      } else { gx = dx / d; gz = dz / d; if (f === F.FOX || f === F.BELL) { gx = gx * 0.5 + (tx - w.x[i]) * 0.4; gz = gz * 0.5 + (tz - w.z[i]) * 0.4; } if (fwd && !charmed) { gx = gx * 0.25 + (tx - w.x[i]) * 1.1; gz = gz * 0.25 + (tz - w.z[i]) * 1.1; } }
+      } else { gx = dx / d; gz = dz / d; if (ring) { gx = gx * 0.35 + rx; gz = gz * 0.35 + rz; } if (f === F.FOX || f === F.BELL) { gx = gx * 0.5 + (tx - w.x[i]) * 0.4; gz = gz * 0.5 + (tz - w.z[i]) * 0.4; } if (fwd && !charmed) { gx = gx * 0.25 + (tx - w.x[i]) * 1.1; gz = gz * 0.25 + (tz - w.z[i]) * 1.1; } }
     } else {
       const dx = tx - w.x[i], dz = tz - w.z[i]; gx = dx * 1.5; gz = dz * 1.5; const d = Math.hypot(dx, dz);
       if (d < 0.35 && !mv) { gx = gz = 0; arr = 0; }

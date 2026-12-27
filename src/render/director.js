@@ -159,7 +159,8 @@ export class Director {
         p.burst(5, a, 0.4, b, 3 + g, 3.8, 0.5, 0.38 + g * 0.1, P.FLAME, cl, 1.3, 1, -1, 2.6, 2, 0); p.burst(6, a, 0.5, b, 6.5, 5, 0.7, 0.19, P.SPARK, PAL.frost, 2.0, 1, 11, 0.8, 0, 1);
         if (c) { // 最後一發：杖尾頓地，衝擊波以召喚師為圓心推出去。兩筆半圈接成一個完整的圈，先墨、後青、燈光跟在圈裡
           const R1 = w.span * 0.60, r0 = 1.5; dc.put(hx, hz, 0, R1 * 0.30, R1 * 0.94, 1.15, D.INK, PAL.ink, 0.80, 0, 0.02, 0.02, 3.4);
-          for (let k = 0; k < 2; k++) { dc.put(hx, hz, 1.2 + k * 3.1416, r0, R1, 0.72, D.SHOCK, PAL.cyan, 2.5, 1, 0.03, 0.02, 2.5); dc.put(hx, hz, 2.6 + k * 3.1416, r0 * 0.6, R1 * 0.70, 0.60, D.SHOCK, PAL.lamp, 1.5, 1, 0.03, 0.02, 2.5); }
+          for (let k = 0; k < 2; k++) { dc.put(hx, hz, 1.2 + k * 3.1416, r0, R1, 0.72, D.SHOCK, PAL.cyan, 2.5, 1, 0.03, 0.02, 2.5); } /* 只有一圈，暖光留給燈 */
+          dc.put(hx, hz, 0, 0.8, 6.0, 0.22, D.HALO, PAL.frost, 2.4, 1, 0, 0.01, 4); p.put(l.x, 1.7, l.z, 0, 0, 0, 0.24, 6.5, 1.2, P.STAR, PAL.frost, 2.2);
           this.flash(l.x, l.z, 10, PAL.lamp, 1.5, 0.8); this.flash(hx, hz, R1, PAL.cyan, 0.9, 0.7); this.lampPulse = 1.4; dc.put(hx, hz, 1.2, 1.0, 4.6, 2.2, D.CRACK, PAL.cyan, 1.5, 1, 0, 0.02, 4);
           for (let k = 0; k < 40 * q; k++) { const n = k / (40 * q) * 6.283 + Math.random() * 0.12, v = 15 + Math.random() * 5, ink = k & 1; p.put(hx + Math.cos(n) * 1.8, 0.35, hz + Math.sin(n) * 1.8, Math.cos(n) * v, 1.5 + Math.random() * 3, Math.sin(n) * v, 0.6, ink ? 0.55 : 0.24, ink ? 1.2 : 0.05, ink ? P.SPLAT : P.SPARK, ink ? PAL.ink : PAL.frost, 2.0, ink ? 0 : 1, 7, 1.6, ink, 1); }
           p.burst(14, hx, 0.15, hz, 8, 1, 1.1, 0.9, P.DUST, PAL.fog, 0.8, 0, 0.1, 2.0, 1, 0); this.slow = 0.22; this.slowK = 0.45; R.cam.punch(0.06); this.dimT = 0.45; this.dimB = 0.26; R.cam.shake(0.45); } else R.cam.shake(0.05 + g * 0.08); break; }
@@ -178,7 +179,7 @@ export class Director {
       case T.SPLIT: R.cam.shake(0.22); p.burst(18, a, 1.2, b, 6, 5, 0.9, 0.28, P.SHARD, PAL.blood, 0.8, 0, 11, 0.3, 9, 0); dc.put(a, b, 0, 1, 5, 0.5, D.SHOCK, PAL.blood, 1.5); break;
       case T.GULP: rb.put(a, 0.5, b, a, 1.6, b, w.x[BOSS], 2.4, w.z[BOSS], w.x[BOSS], 1.5, w.z[BOSS], 0.4, 0.16, 0.6, TIERC[d - 1], 1.4, 0, 0); break;
       case T.SPIT: if (c) { R.cam.shake(0.4); this.flash(a, b, 11, PAL.cyan, 1.5, 1); dc.put(a, b, 0, 1, 9, 0.8, D.SHOCK, PAL.cyan, 1.8); p.burst(34, a, 1.5, b, 7, 6, 1.1, 0.3, P.SPIRIT, PAL.cyan, 1.3, 1, 3, 1, 0, 0); } break;
-      case T.ROOT: rb.put(c, 1.6, d, (a + c) / 2, 2.4, (b + d) / 2, a, 1.5, b, a, 0.3, b, 1.8, 0.07, 1, PAL.poison, 0.6, 1, 0, 0.3); break;
+      case T.ROOT: rb.put(c, 1.6, d, (a + c) / 2, 2.4, (b + d) / 2, a, 1.5, b, a, 0.3, b, 1.3, 0.05, 1, PAL.poison, 0.38, 1, 0, 0.3); break;
       case T.CHARM: dc.put(a, b, 0, 1, 5.2, 0.42, D.BIND, PAL.poison, 0.36); this.flash(a, b, 6.5, PAL.poison, 0.5, 0.6); break;
       case T.UNCHARM: dc.put(a, b, 0, 0.3, 1.4, 0.4, D.SHOCK, PAL.cyan, 1.2); break;
       case T.STAGE: if (b || c) { R.onShift(b, c); } R.setStage(w.stage); break;

@@ -40,6 +40,8 @@ await run('same', async () => {
   const [a, b] = await Promise.all([runSeeds(4, { from: 41 }), runSeeds(4, { from: 41 })]); ok('同種子跑兩次結果相同', a.every((r, i) => r.hash === b[i].hash && r.kills === b[i].kills), a.map(r => r.hash.toString(16)).join(' '));
   const { World, Bot } = await simMod(); const w = new World(9, { axis: 1 }), bt = new Bot(9); for (let i = 0; i < 9000; i++) { bt.act(w); w.step(); } const s = JSON.parse(JSON.stringify(w.snapshot())), v = new World(1, { axis: 1 }); v.restore(s); const idle = q => { q.input.x = .3; q.input.z = -.6; q.input.pick = q.choosing ? 0 : -1; q.step(); }; for (let i = 0; i < 1500; i++) { idle(w); idle(v); } ok('讀檔後繼續跑，與沒中斷的結果相同', w.hash() === v.hash(), w.hash().toString(16));
 });
+// 隨機操作 3 局，每一步檢查隻數、名額、數值；第 1011 號種子曾抓到合成中被打死造成隻數少算
+await run('fuzz', async () => { let o; try { o = execFileSync('node', ['tools/fuzz.mjs', '3', '1000', '10'], { encoding: 'utf8' }); } catch (e) { o = String(e.stdout || e); } ok('隨機操作 3 局，隻數、名額、數值都沒有壞掉', /不變量全部成立/.test(o), o.trim().split('\n').pop().slice(0, 160)); });
 
 // ---- 發燙：真機回饋（iPad 玩久了會燙、忽冷忽熱）----
 await run('heat', async () => {

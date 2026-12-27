@@ -40,6 +40,7 @@ function stepSac(w) {
     let pw = 0; for (let k = 0; k < MA; k++) if (w.alive[k]) pw += POW[w.tier[k] - 1];
     const d = (p * 3.5 + pw * 0.10 * w.dmgAll) * w.sacUp;
     areaHurt(w, x, z, (last ? 5.5 : 2.3) * (0.8 + 0.2 * w.sacUp), last ? d * 1.8 : d, last ? 8 : 3, 3, -1);
+    if (last) areaHurt(w, w.sx, w.sz, 8.5, d * 0.12, 10, 3, -1); // 衝擊波以召喚師為圓心：幾乎不痛，但把圍上來的敵人整圈推開
   }
   if (w.sacI >= w.sacN) { w.sacN = 0; w.shp = Math.min(w.shpMax, w.shp + units.sac.heal); /* 燈吃飽了，召喚師也緩過一口氣 */ for (let k = 0; k < units.sac.forge; k++) if (!tryMerge(w)) break; /* 魂灌進留下來的靈體：炸完馬上三隻合成一隻 */ w.emit(T.SACEND, w.sx, w.sz, 0, 0, 0, 0); }
 }

@@ -55,7 +55,7 @@ Three.js＋WebGL2，單一 HTML 檔，離線能開，給 iPhone 和 iPad 的瀏�
 ```sh
 npm ci
 npm run build          # 打包成 dist/index.html
-npm run verify         # 完整驗證，最後印出 ALL PASS（約 7 分鐘）
+npm run verify         # 完整驗證，最後印出 ALL PASS（4 核心無 GPU 約 10 分鐘）
 npm run shots -- S03   # 標準鏡頭截圖
 npm run sim -- 20      # 20 局平衡模擬
 ```

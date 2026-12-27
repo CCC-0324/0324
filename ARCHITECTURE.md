@@ -29,7 +29,7 @@
 2. `draw()`：擾動場（`field.js`，霧被推開、水波、落葉掀動）→ 光照圖（`lightmap.js`，256² 加法，讀取時 `1-exp(-x)` 壓縮）→ 場景（HDR、MSAA）→ bloom → 合成（`post.js`，色調映射、分離色調、暗角、噪點、墨的換場 `uInk`、退色 `uDes` 一次做完）。
 
 所有材質共用 `glsl.js` 的 `G`（全域 uniform）與 `COMMON`：`light(xz)` 讀地面光，`lampLight` 是杖頭燈，`fogMix` 處理霧，`field(xz)` 讀擾動。
-半透明順序由 `renderOrder` 固定：地面 0–2、貼地圖形 5、粒子 20、光絲 22、數字 30、警示圈 40。
+半透明順序由 `renderOrder` 固定：地面 0–2、貼地圖形 5、粒子 20、光絲 22、警示圈 40、數字 40.5。
 轉化用「燃燒線」：把頂點夾在某個高度，不用 `discard`。
 
 ### 鏡頭（`camera.js`）

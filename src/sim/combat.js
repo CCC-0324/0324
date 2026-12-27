@@ -103,6 +103,7 @@ export function lineHurtFoes(w, x, z, fx, fz, len, rad, dmg, tier) {
 }
 
 const order = new Int16Array(MA), key = new Float32Array(MA);
+const CORNER = [0.70, 2.44, -0.62, -2.52]; // 右前、左前、右後、左後；同族的排序相鄰，剛好站成對角（畫面座標，z 往下）
 function reslot(w) {
   // 護衛圈：石獅和高階在外圈，遠程和輔助靠內；黃金角排列，半徑依累積面積推
   let n = 0;
@@ -111,10 +112,10 @@ function reslot(w) {
     key[i] = (f === F.LION ? 3 : f === F.LANTERN ? 2 : f === F.CROW ? 1.4 : f === F.FOX ? 1 : 0.6) + (t === 4 ? 2.4 : t === 3 ? 1.7 : t === 2 ? 0.2 : 0) + (i % 7) * 0.11;
     let k = n++; while (k > 0 && key[order[k - 1]] > key[i]) { order[k] = order[k - 1]; k--; } order[k] = i;
   }
-  let area = 8.6; // 召喚師身邊留空
+  let area = 8.6, g4 = 0; // 召喚師身邊留空
   for (let k = 0; k < n; k++) {
     const i = order[k], a = w.r[i] * w.r[i] * 3.1416 / 0.62, rad = Math.max(w.tier[i] > 2 ? (w.kind[i] === F.FOX ? 2.5 : 1.7) + w.r[i] : 0, Math.sqrt((area + a * 0.5) / 3.1416)); area += a; w.rank[i] = k; // 大型不貼著召喚師站，免得把玩家蓋住
-    const ang = k * 2.399963; w.slotx[i] = Math.cos(ang) * rad; w.slotz[i] = Math.sin(ang) * rad;
+    const ang = w.tier[i] === 4 ? CORNER[g4++ & 3] : k * 2.399963; /* 四隻金階各守一角：不擠在同一邊，召喚師永遠在四團金光中間 */ w.slotx[i] = Math.cos(ang) * rad; w.slotz[i] = Math.sin(ang) * rad;
   }
 }
 

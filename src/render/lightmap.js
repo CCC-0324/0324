@@ -21,6 +21,7 @@ export class LightMap {
     const L = (p, c) => p + (c - p) * a;
     let n1 = 0; for (let i = 0; i < MA; i++) if (w.alive[i] && w.tier[i] === 1) n1++; this.d1 = 1 - 0.62 * Math.min(1, Math.max(0, n1 - 20) / 60); // 一階越多，腳下的青光越收：一百盞小燈疊起來地板會和牠們一樣青、一樣亮，就數不出來了
     this.add(w.sx, w.sz, w.armyR * 1.7 + 4.2, PAL.cyan, (0.080 + 0.07 * Math.min(1, w.nA / 90)) * (0.4 + 0.6 * this.d1)); // 整支軍團的底光
+    if (w.stage === 1) this.add(w.sx, w.sz + 0.05, 1.3, PAL.ink, 0, 1.02); // 渡口：召喚師站的地方水面也要分開，才有和靈體一樣的水圈
     for (let i = 0; i < BOSS; i++) {
       if (!w.alive[i] || w.state[i] === S.GONE) continue; const x = L(w.px[i], w.x[i]), z = L(w.pz[i], w.z[i]);
       if (i < MA) { if (hide && w.state[i] === S.HY) continue; const t = w.tier[i], fl = 0.88 + 0.12 * Math.sin(w.time * 7 + i * 2.1); const rs = w.state[i] === S.RISE ? 2.4 : 1; this.add(x, z, w.r[i] * 2.3 + 1.35, w.charm[i] > 0 ? PAL.poison : TIERC[t - 1], [0.23 * this.d1, 0.34, 0.46, 0.62][t - 1] * fl * rs * (w.kind[i] === F.CROW ? 0.6 : 1), w.r[i] * (w.kind[i] === F.CROW ? 0.8 : 1.45)); }

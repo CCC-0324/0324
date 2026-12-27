@@ -14,7 +14,7 @@
   ],
   "start": { "family": 0, "count": 10 },
   "soulBase": 7,
-  "soulPer": 20,
+  "soulPer": 19.7,
   "sac": { "back": 7, "line": 40, "pay": 2, "forge": 1, "heal": 8 }, "gauge": 300,
   "regen": 0.03
 }

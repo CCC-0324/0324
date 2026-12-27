@@ -4,6 +4,7 @@
 Three.js＋WebGL2，單一 HTML 檔，離線能開，給 iPhone 和 iPad 的瀏覽器玩，直式橫式都可以。
 
 - 直接玩：用瀏覽器打開 `dist/index.html`
+- 系統：iOS／iPadOS 16 以上（需要 WebGL2；更舊的版本沒有測過）
 - 線上版：<https://claude.ai/artifact/TosbGbvrpL2jX55k9zDxds>
 
 > repo 根目錄其他的 HTML 和圖檔是原有內容，和這個遊戲無關。

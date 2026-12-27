@@ -16,7 +16,7 @@ def curl(x, y, r=.4, turns=1.5, w=.16):
     """捲雲紋（單位格內），回傳 0..1"""
     d = np.hypot(x, y); an = np.arctan2(y, x); return ss(w, w * .55, np.abs(((d / r * turns - an / TAU) % 1) - .5) * 1.0 * r / turns * 2) * ss(r * 1.08, r * .98, d)
 
-@model('summoner', tris=7600, size=512)
+@model('summoner', tris=8400, size=704)
 def summoner():
     s = Sculpt(101, .0075); m = s.x
     tilt = rot(-5, -5, 0); hc = np.array([0, .010, 1.555]); HI = np.linalg.inv(tilt).T
@@ -33,12 +33,15 @@ def summoner():
         n = noise(P, 6, 3, 2); x, z = np.abs(P[:, 0]), P[:, 2]; fr = P[:, 1] < -.03; dn = ss(1.49, 1.38, z); c = np.array([[.010, .010, .014]]) * (.6 + .8 * n)[:, None] + np.array([[.020, .012, .009]]) * dn[:, None]
         ex, ez = x - .043, z - (1.452 + .10 * (x - .043)); r = np.hypot(ex / .024, ez / .0165); e = ss(1.05, .72, r) * fr; h = ss(2.6, 1.0, r) * fr; return dict(rgb=c * (1 - e)[:, None] + np.array([[1., .80, .45]]) * e[:, None], glow=cl(e + .10 * h), gloss=.02, h=.004 * n)
     face.reg = 'skin'
-    s.mats = dict(face=face, robe=robe, straw=straw, skin=M.mask((.50, .36, .26), eyes=eyes, seed=2, gloss=.3), dark=M.flat((.012, .014, .022), .2), wrap=M.cloth(RUST, seed=6), leg=M.cloth((.055, .080, .120), seed=7), band=M.flat(PALEC, .1, var=.4, f=50, bump=.006, reg='rope'), sash=M.cloth((.36, .085, .020), trim=(.85, .47, .12), trimf=lambda P, t: ss(.007, .004, np.abs(P[:, 2] - .805)), seed=8), gold=M.gold(), wood=M.wood((.17, .095, .055), seed=9, st=(14, 14, 1.2), crackw=.4), gourd=M.flat((.48, .22, .055), .62, var=.35, f=8), hair=M.fur((.07, .08, .11), (.012, .012, .018), seed=7, st=(1, 1, .15), gloss=.5), paper=lpaper, tas=M.fur((.80, .36, .08), (.25, .07, .02), seed=5, st=(1, 1, .1)), tile=M.flat((.06, .085, .13), .5, var=.4))
+    def hand(P, N, ao, cav, t):   # 手：曬過的膚色，指縫是墨、指節微紅
+        n = noise(P, 26, 2, 4); k = ss(-.02, -.30, cav); c = np.array([[.56, .325, .185]]) * (.80 + .34 * n)[:, None] * (.42 + .58 * ao)[:, None]; c = c * (1 + np.array([[.16, -.02, -.06]]) * ss(.05, .5, cav)[:, None]) * (1 - .72 * k)[:, None]; return dict(rgb=c, glow=0., gloss=.26, h=.002 * n)
+    hand.reg = 'skin'
+    s.mats = dict(face=face, robe=robe, straw=straw, skin=hand, guard=M.cloth((.030, .046, .085), trim=(.80, .46, .13), trimf=lambda P, t: ss(.006, .003, np.abs((P[:, 1] + .232) + .25 * (P[:, 2] - 1.02))) * (P[:, 0] > 0) + ss(.006, .003, np.abs(P[:, 2] - .925)) * (P[:, 0] < 0), seed=12), dark=M.flat((.012, .014, .022), .2), wrap=M.cloth(RUST, seed=6), leg=M.cloth((.055, .080, .120), seed=7), band=M.flat(PALEC, .1, var=.4, f=50, bump=.006, reg='rope'), sash=M.cloth((.36, .085, .020), trim=(.85, .47, .12), trimf=lambda P, t: ss(.007, .004, np.abs(P[:, 2] - .805)), seed=8), gold=M.gold(), wood=M.wood((.17, .095, .055), seed=9, st=(14, 14, 1.2), crackw=.4), gourd=M.flat((.48, .22, .055), .62, var=.35, f=8), hair=M.fur((.07, .08, .11), (.012, .012, .018), seed=7, st=(1, 1, .15), gloss=.5), paper=lpaper, tas=M.fur((.80, .36, .08), (.25, .07, .02), seed=5, st=(1, 1, .1)), tile=M.flat((.06, .085, .13), .5, var=.4))
     # 腿：綁腿、草鞋
     shin, sole = [], []
     for sx, b in ((-1, 'L'), (1, 'R')):
         W = lambda P, b=b: {'shin' + b: ss(.40, .30, P[:, 2]), 'leg' + b: 1 - ss(.40, .30, P[:, 2])}
-        s.curve([(sx * .085, 0, .66), (sx * .097, -.02, .48), (sx * .10, -.01, .36)], [.100, .090, .076], k=.02, mat='leg', bone=W); i0 = len(m.v); m.tube([(sx * .10, -.01, .40), (sx * .104, .008, .30), (sx * .105, .020, .21), (sx * .101, .010, .12), (sx * .100, .0, .055)], [.078, .078, .072, .058, .056], 8, col=np.ones(3), region='cloth', bone=lambda p, b=b: {'shin' + b: smooth(.40, .30, p.z), 'leg' + b: 1 - smooth(.40, .30, p.z)}, sharp=70); m.tube([(sx * .100, .065, .062), (sx * .101, .010, .078), (sx * .103, -.070, .066), (sx * .105, -.150, .050), (sx * .106, -.185, .042)], [.030, .060, .060, .052, .022], 8, .80, up=(0, 0, 1), col=np.ones(3), region='cloth', bone='shin' + b, sharp=70); shin.append(range(i0, len(m.v)))
+        s.curve([(sx * .085, 0, .66), (sx * .097, -.02, .48), (sx * .10, -.01, .38)], [.100, .084, .058], k=.02, mat='leg', bone=W); i0 = len(m.v); m.tube([(sx * .10, -.01, .40), (sx * .104, .008, .30), (sx * .105, .020, .21), (sx * .101, .010, .12), (sx * .100, .0, .055)], [.090, .086, .077, .061, .057], 10, col=np.ones(3), region='cloth', bone=lambda p, b=b: {'shin' + b: smooth(.40, .30, p.z), 'leg' + b: 1 - smooth(.40, .30, p.z)}, sharp=70); m.tube([(sx * .100, .065, .062), (sx * .101, .010, .078), (sx * .103, -.070, .066), (sx * .105, -.150, .050), (sx * .106, -.185, .042)], [.030, .060, .060, .052, .022], 8, .80, up=(0, 0, 1), col=np.ones(3), region='cloth', bone='shin' + b, sharp=70); shin.append(range(i0, len(m.v)))
         i0 = len(m.v); m.slab((.150, .330, .036), (sx * .104, -.055, .018), None, bevel=.36, col=np.ones(3), region='rope', bone='shin' + b); m.tube([(sx * .040, -.010, .040), (sx * .075, -.075, .105), (sx * .103, -.105, .118), (sx * .135, -.075, .105), (sx * .168, -.010, .040)], .014, 4, col=np.ones(3), region='rope', bone='shin' + b, sharp=80); sole.append(range(i0, len(m.v)))
     # 長衣
     bb = lambda P: {'hip': ss(.95, .78, P[:, 2]) * ss(.44, .60, P[:, 2]) + .4 * ss(.60, .44, P[:, 2]), 'chest': 1 - ss(.95, .78, P[:, 2]), 'legL': .5 * ss(.62, .44, P[:, 2]) * (.3 + .7 * (P[:, 0] < 0)), 'legR': .5 * ss(.62, .44, P[:, 2]) * (.3 + .7 * (P[:, 0] > 0))}
@@ -59,10 +62,15 @@ def summoner():
     # 臂
     grip = np.array([.335, -.265, 1.02]); aR = lambda P: {'armR': ss(-.10, -.02, P[:, 1]), 'foreR': 1 - ss(-.10, -.02, P[:, 1])}; aL = lambda P: {'armL': ss(-.10, -.02, P[:, 1]), 'foreL': 1 - ss(-.10, -.02, P[:, 1])}
     s.curve([(.185, .0, 1.215), (.275, -.055, 1.115), (.315, -.150, 1.02), (.328, -.215, 1.012)], [.082, .090, .092, .100], k=.02, mat='robe', bone=aR, disp=lambda P, t: .010 * np.sin(t * 26)); s.curve([(.327, -.205, 1.014), (.330, -.236, 1.014)], .104, k=.004, mat='sash', bone='foreR', smooth=False); s.curve([(.305, -.12, .985), (.325, -.18, .86), (.315, -.15, .74)], [.070, .075, .012], .45, up=(1, 0, 0), k=.04, mat='robe', bone='foreR', flut=lambda P, t: .6 * t)
-    s.ell(grip, (.058, .060, .066), k=.012, mat='skin', bone='foreR')
-    for z in (-.045, -.014, .017, .047): s.curve([grip + [.050, -.020, z], grip + [.006, -.078, z], grip + [-.052, -.026, z - .004]], .0195, k=.004, mat='skin', bone='foreR')
-    s.curve([(-.185, .0, 1.215), (-.255, -.03, 1.08), (-.240, -.13, .955), (-.185, -.19, .91)], [.082, .088, .090, .100], k=.02, mat='robe', bone=aL, disp=lambda P, t: .010 * np.sin(t * 26 + 1)); s.curve([(-.198, -.178, .917), (-.178, -.200, .905)], .103, k=.004, mat='sash', bone='foreL', smooth=False); s.ell((-.150, -.240, .892), (.060, .054, .042), k=.012, mat='skin', bone='foreL')
-    for q in range(4): s.curve([(-.182 + q * .024, -.270, .895), (-.180 + q * .023, -.318, .862)], .0165, k=.006, mat='skin', bone='foreL', smooth=False)
+    s.ell(grip + [.004, .030, 0], (.054, .046, .064), k=.010, mat='guard', bone='foreR')   # 手甲：蓋住手背，四指分明地扣住杖
+    for z, r_ in ((-.054, .0150), (-.018, .0172), (.019, .0176), (.055, .0166)): s.curve([grip + [.050, .014, z], grip + [.058, -.030, z], grip + [.022, -.068, z - .002], grip + [-.026, -.066, z - .005], grip + [-.050, -.032, z - .007]], [r_ * 1.05, r_ * 1.12, r_, r_ * .98, r_ * .84], k=.0018, mat='skin', bone='foreR')
+    s.curve([grip + [-.040, .026, .040], grip + [-.054, -.018, .066], grip + [-.030, -.058, .086], grip + [.004, -.070, .090]], [.020, .0185, .0165, .0135], k=.003, mat='skin', bone='foreR')
+    s.curve([(-.185, .0, 1.215), (-.262, -.045, 1.085), (-.228, -.155, .975), (-.155, -.240, .940)], [.082, .088, .088, .094], k=.02, mat='robe', bone=aL, disp=lambda P, t: .010 * np.sin(t * 26 + 1)); s.curve([(-.168, -.226, .944), (-.146, -.250, .936)], .097, k=.004, mat='sash', bone='foreL', smooth=False); pc = np.array([-.082, -.330, .955])   # 空著的手結劍印：兩指豎起，其餘扣住
+    s.curve([(-.158, -.236, .938), (-.116, -.286, .930), pc + [0, .004, -.008]], [.052, .044, .046], .85, k=.008, mat='guard', bone='foreL'); s.ell(pc + [0, 0, .012], (.050, .030, .050), k=.010, mat='skin', bone='foreL')
+    r = m.sheet(lambda u, v: Vector(pc + [.010 + (u - .5) * .092 - .060 * v + .012 * S_(v * 3.2), -.034 - .110 * v - .016 * S_(v * 3.4 + .4), .070 + .195 * v]), 2, 5, col=C['paper'] * .95, region='talisman', flut=lambda p, uv: .5 * uv[1] ** 2, bone='foreL')   # 指間夾一張符：遠看也認得是召喚師
+    for x, L, r_ in ((.030, .112, .0178), (-.012, .120, .0184)): s.curve([pc + [x, -.004, .040], pc + [x * .92 - .002, -.014, .040 + L * .52], pc + [x * .80 - .004, -.010, .040 + L]], [r_ * 1.08, r_, r_ * .78], k=.0018, mat='skin', bone='foreL')
+    for x, r_ in ((-.040, .0165), (-.066, .0145)): s.curve([pc + [x * .86, .0, .044], pc + [x, -.036, .046], pc + [x * .92, -.050, .016], pc + [x * .80, -.034, -.004]], r_, k=.0018, mat='skin', bone='foreL')
+    s.curve([pc + [.044, -.004, -.014], pc + [.036, -.044, .002], pc + [-.002, -.062, .012], pc + [-.030, -.064, .020]], [.021, .0185, .0165, .0130], k=.003, mat='skin', bone='foreL')
     # 杖：老枝、節瘤、銅環、彎鉤
     gx, gy = grip[0], grip[1]; st = [(gx + .03, gy + .02, .02), (gx + .01, gy + .01, .40), (gx - .005, gy, .75), (gx, gy, 1.02), (gx + .015, gy, 1.35), (gx - .012, gy + .02, 1.70), (gx + .022, gy + .015, 1.98), (gx + .060, gy - .04, 2.15), (gx + .105, gy - .15, 2.245), (gx + .175, gy - .275, 2.235), (gx + .200, gy - .33, 2.150)]
     pts = [np.array(p, float) for p in st]; cr = lambda a, b, c, d, u: .5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u ** 3); fine = [cr(pts[max(0, i - 1)], pts[i], pts[i + 1], pts[min(len(pts) - 1, i + 2)], u) for i in range(len(pts) - 1) for u in (0, .5)] + [pts[-1]]; i0 = len(m.v); m.tube(fine, lambda t: .036 + .010 * abs(S_(t * 21)) * (t > .15) - .012 * max(0, t - .75) * 2, 8, twist=1.2, col=np.ones(3), region='bark', bone='staff', sharp=70); staff = range(i0, len(m.v))
@@ -94,7 +102,8 @@ def summoner():
         for row, (vy, sc, off) in enumerate(((.165, 1.0, 0), (.285, .8, .5))): x = (X / sc + off) % 1 - .5; i = np.floor(X / sc + off); sg = np.where(i % 2 > 0, 1, -1); y = (v - vy) * 9.0 / sc; g = np.maximum(g, curl(x * sg, y, .40, 1.6, .075)); g = np.maximum(g, ss(.05, .03, np.abs(y + .36)) * ss(.5, .42, np.abs(x)))
         g = np.maximum(g, ss(.0065, .0035, np.abs(v - .045))); g = np.maximum(g, ss(.010, .006, np.abs(v - .075))); xx = (u - .5) * 2.35; yy = v - .47; ring = np.hypot(xx, yy); em = np.maximum(ss(.012, .007, np.abs(ring - .115)), ss(.088, .082, ring) * (1 - ss(.080, .074, np.hypot(xx - .030, yy - .030)))); g = np.maximum(g, em); st_ = vor(np.stack([u * 5.2, v * 2.2, 0 * u], 1), 6, 7); s0 = ss(.10, .04, st_[:, 0]) * (st_[:, 2] > .62) * ss(.30, .45, v); go = cl(g) * (.75 + .5 * noise(P, 30, 2, 8)); c = c * (1 - cl(g))[:, None] + np.array([[.95, .52, .12]]) * go[:, None] + np.array([[.45, .60, .80]]) * (s0 * .5)[:, None]; return dict(rgb=c, glow=.10 * em, gloss=.14 + .72 * cl(g), h=.003 * (w - .5) + .005 * cl(g))
     def plin(P, N, U, ao): n = noise(P, 6, 3, 5); return dict(rgb=np.array([[.34, .095, .022]]) * (.55 + .8 * n)[:, None] * (.45 + .55 * ao)[:, None], glow=0., gloss=.2, h=.004 * n)
-    def pshin(P, N, U, ao): q = P[:, 2] * 24 + .9 * np.sin(np.arctan2(P[:, 1], P[:, 0] - np.sign(P[:, 0]) * .1)); e = np.abs((q % 1) - .5) * 2; n = noise(P, 9, 3, 4); k = P[:, 2] > .10; c = np.array([PALEC]) * (.50 + .50 * n)[:, None] * np.where(k, .35 + .65 * ss(1., .62, e), .8)[:, None] * (.4 + .6 * ao)[:, None]; return dict(rgb=c * .72, glow=0., gloss=.08, h=.010 * ss(1., .6, e) * k)
+    def shao(P): z = P[:, 2]; return (.58 + .42 * ss(.40, .30, z)) * (.66 + .34 * ss(.085, .17, z))   # 頂點算的遮蔽在大三角面上會變成扇形暗塊，綁腿改用解析值
+    def pshin(P, N, U, ao): ao = shao(P); q = P[:, 2] * 19 + .55 * np.sin(np.arctan2(P[:, 1], P[:, 0] - np.sign(P[:, 0]) * .1)); e = np.abs((q % 1) - .5) * 2; n = noise(P, 9, 3, 4); k = P[:, 2] > .10; c = np.array([PALEC]) * (.50 + .50 * n)[:, None] * np.where(k, .52 + .48 * ss(1., .74, e), .8)[:, None] * (.4 + .6 * ao)[:, None]; return dict(rgb=c * .72, glow=0., gloss=.08, h=.010 * ss(1., .6, e) * k)
     def psole(P, N, U, ao): n = noise(P, 12, 3, 6); w = .5 + .5 * np.sin(P[:, 1] * 150); up = P[:, 2] > .045; c = np.array([STRAWC]) * (.45 + .5 * n + .3 * w)[:, None]; c[up] = np.array(RUST) * 1.1; return dict(rgb=c * (.45 + .55 * ao)[:, None], glow=0., gloss=.12, h=.008 * w)
     def pstaff(P, N, U, ao): a = U[:, 0] * TAU; f = noise(np.stack([np.cos(a) * 1.6, np.sin(a) * 1.6, P[:, 2] * 1.5], 1), 3.2, 4, 9); k = ss(.40, .62, f); w = noise(P, 14, 2, 3); c = np.array([[.175, .098, .055]]) * (.40 + 1.0 * k + .3 * (w - .5))[:, None] * (.5 + .5 * ao)[:, None]; return dict(rgb=c, glow=0., gloss=.30, h=.010 * k)
     s.paint += [(outer, pcloak), (inner, plin), (staff, pstaff)] + [(r, pshin) for r in shin] + [(r, psole) for r in sole]
@@ -110,9 +119,10 @@ def summoner():
     m.sheet(lambda u, v: Vector((gx + .10 + .042 * (u - .5) + .01 * S_(v * 4), gy + .02 + .01 * v, 1.86 - .22 * v)), 1, 3, col=C['paper'] * .8, region='talisman', flut=lambda p, uv: uv[1], bone='staff')
     def dens(V):
         W = V.astype(float).copy(); r = np.hypot(V[:, 0], V[:, 1]); W += np.stack([V[:, 0], V[:, 1], V[:, 2] - 1.45], 1) * (.22 * ss(1.24, 1.34, V[:, 2]) * ss(.50, .42, r))[:, None]
-        for c, R, k in ((grip, .15, 1.1), (np.array([-.158, -.255, .885]), .13, 1.1), (np.array([.103, -.04, .06]), .17, .55), (np.array([-.103, -.04, .06]), .17, .55), (np.array([0, -.10, 1.44]), .12, .5)): d = V - c; W += d * (k * ss(R, R * .6, np.linalg.norm(d, axis=1)))[:, None]
+        for c, R, k in ((grip + [0, -.02, .01], .14, 1.4), (np.array([-.085, -.345, .97]), .14, 1.3), (np.array([.103, -.04, .06]), .17, .55), (np.array([-.103, -.04, .06]), .17, .55), (np.array([0, -.10, 1.44]), .12, .5)): d = V - c; W += d * (k * ss(R, R * .6, np.linalg.norm(d, axis=1)))[:, None]
         return W
-    s.dens = dens
+    def post(P, N, ao, rgb, glow, gloss): k = (P[:, 2] < .41) & (P[:, 2] > .036) & (np.hypot(np.abs(P[:, 0]) - .102, np.maximum(0, np.abs(P[:, 1] + .02) - .14 * (P[:, 2] < .13))) < .10); ao[k] = np.maximum(ao[k], shao(P[k]))
+    s.post = post; s.dens = dens; s.uvk = [(inner, .45)]
     return s
 
 # ---------- 第一關：巨像 ----------
@@ -142,7 +152,7 @@ def signboard(base, c, R, w, h, text, col_=(.95, .10, .07), glow=.95):
         o['rgb'] = o['rgb'] * (1 - k)[:, None] + np.array([col_]) * k[:, None]; o['glow'] = np.maximum(o['glow'] * (1 - k), glow * k); return o
     q.reg = base.reg; return q
 FST = (.078, .084, .104)
-@model('colossus', tris=7900, size=640, split=True)
+@model('colossus', tris=7900, size=576, split=True)
 def colossus():
     s = Sculpt(201, .0125); R = random.Random(7); m = s.x
     bc = np.array([-1.07, -.22, .0])
@@ -254,7 +264,7 @@ def noh(s, k, c, n, up, sz, ty, bone):
         lip = ss(.05, .03, np.abs(L[:, 2] + .50) - (.05 if ty == 0 else -.2)) * (a < .22) * (ty == 0) * f; tr = M.line(np.stack([a, a, L[:, 2]], 1), [(.27, .08), (.30, -.12), (.27, -.40)], .022, .012) * f * (k % 2 == 0); ink = ink * f; o['rgb'] = o['rgb'] * (1 - .93 * ink)[:, None]; r = np.maximum(tr, lip); o['rgb'] = o['rgb'] * (1 - r)[:, None] + np.array([[.45, .012, .025]]) * r[:, None]; ck = crack(P, 5.5 / sz * .3, .008, k + 40, .1) * ss(.50, .62, noise(P, 3 / sz * .3, 2, k + 9)); o['glow'] = np.maximum(g + .30 * tr, ck * .9); o['rgb'] = o['rgb'] * (1 - .7 * ck)[:, None]; back = L[:, 1] < -.16; o['rgb'][back] *= .35; o['h'] = o['h'] - .006 * ch - .010 * ck; return o
     q.reg = 'skin'; s.mats[nm] = q; s.mats[dk] = M.flat((.016, .008, .012), .3)
 
-@model('splitter', tris=7900, size=640, split=True)
+@model('splitter', tris=7900, size=576, split=True)
 def splitter():
     s = Sculpt(202, .0115); R = random.Random(11); O = np.array([0, 0, .98])
     s.mats = dict(core=M.fire(0, 0, 1., .85, seed=3, con=.5, axis=lambda P, t: 0 * t), root=bk((.044, .031, .036), .95, 5, st=(4, 4, 1.6), hf=1.7), eye=M.glowm((1, .5, .4), 1.), tooth=M.flat((.42, .38, .30), .5, bump=.002), horn=bk((.10, .075, .065), .6, 9, st=(3, 3, 2)))
@@ -278,7 +288,7 @@ def splitter():
     return s
 
 # ---------- 第三關：吞魂者 ----------
-@model('devourer', tris=7900, size=640, split=True)
+@model('devourer', tris=7900, size=576, split=True)
 def devourer():
     s = Sculpt(203, .0125); R = random.Random(5); m = s.x; O = np.array([0, 0, .98])
     def hide(P, N, ao, cav, t):   # 皮：皺褶、疣、溼光

@@ -242,7 +242,11 @@ def bake(s, name, tris, size, rig, out_dir='.tmp/parts', ss_=2, pad=3):
     if ex: EV = np.array([list(p) for p in ex['pos']], F32); EN = np.array([list(p) for p in ex['nor']], F32); EF = np.array(ex['idx'], int).reshape(-1, 3); V = np.concatenate([V, EV]); Nn = np.concatenate([Nn, EN]); F = np.concatenate([F, EF + ns])
     at = xatlas.Atlas(); q = V.copy(); f0 = F
     if s.dens is not None: q = s.dens(V).astype(F32)
-    at.add_mesh(q, F.astype(np.uint32), Nn.astype(F32)); co = xatlas.ChartOptions(); co.max_iterations = 3; co.normal_deviation_weight = 1.6; co.max_cost = 3.; po = xatlas.PackOptions(); po.resolution = size; po.padding = pad; po.bilinear = True; po.bruteForce = True; at.generate(co, po); vm, fi, uv = at[0]; w, h = at.width, at.height; uv = uv * np.array([w, h]) / max(w, h); uv = uv.astype(F32); src = np.asarray(vm, int); fi = np.asarray(fi, int); V = V[src]; Nn = Nn[src]
+    for r_, k_ in getattr(s, 'uvk', []):   # 大片素色（斗篷裡）少用一點貼圖
+        hit = np.isin(np.array(ex['src']), np.fromiter(r_, int)); q[ns:][hit] *= k_
+    at.add_mesh(q, F.astype(np.uint32), Nn.astype(F32)); co = xatlas.ChartOptions(); co.max_iterations = 3; co.normal_deviation_weight = 1.6; co.max_cost = 3.; po = xatlas.PackOptions(); po.resolution = size; po.padding = pad; po.bilinear = True; po.bruteForce = True; at.generate(co, po)
+    vm, fi, uv = at[0]; w = h = 1   # 打包結果常常不是正方形；直接拉滿，不浪費那兩三成
+    uv = uv.astype(F32); src = np.asarray(vm, int); fi = np.asarray(fi, int); V = V[src]; Nn = Nn[src]
     isS = src < ns; M = size * ss_; tri, ba = _raster(uv, fi, M); yy, xx = np.nonzero(tri >= 0); T = tri[yy, xx]; bb = ba[yy, xx]; ft = fi[T]
     pt = lambda A: (A[ft] * bb[..., None]).sum(1); Pp = pt(V).astype(F32); Ng = pt(Nn); Ng = (Ng / (np.linalg.norm(Ng, axis=1, keepdims=True) + 1e-9)).astype(F32); n = len(Pp); sd = isS[fi[T][:, 0]]
     rgb = np.zeros((n, 3), F32); glow = np.zeros(n, F32); gloss = np.zeros(n, F32); ao = np.ones(n, F32); Nh = Ng.copy()

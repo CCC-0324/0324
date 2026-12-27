@@ -26,6 +26,12 @@ export function stepUpgrades(w) {
   if (n < 3) draw(u => u.type === 'fam'); if (n < 3) draw(u => u.type === 'cmd'); while (n < 3) { const b = n; draw(() => true); if (n === b) break; }
   w.choosing = 1; w.input.pick = -1; w.emit(T.UPG, w.upN, 0, 0, 0, 0, 0);
 }
+// 選卡上的數字：選了之後，這一項比現在多幾成
+export function gain(w, k) {
+  const u = IT[k], f = u.fam, pc = v => `+${Math.round(v * 100)}%`; let own = 0; for (let i = 0; i < 5; i++) own += w.famOwn[i]; if (u.type === 'new') return null;
+  if (u.type === 'fam') return u.stat === 'dmg' ? ['傷害', pc(G * own / (w.dmgAll + w.famDmg[f]))] : u.stat === 'area' ? ['範圍', pc(0.25 / w.famArea[f])] : u.stat === 'rate' ? ['出手', pc(0.22 / w.famRate[f])] : ['耐打', pc(0.5)];
+  return u.stat === 'all' ? ['傷害', pc(G / w.dmgAll)] : u.stat === 'charge' ? ['衝鋒', pc(0.35 / w.chargeUp)] : u.stat === 'sac' ? ['獻祭', pc(0.5 / w.sacUp)] : u.stat === 'ward' ? ['護身', pc(0.3 / w.wardUp)] : ['出手', pc(0.12 / w.rateAll)];
+}
 function apply(w, k) {
   const u = IT[k]; w.taken[k]++; let own = 0; for (let f = 0; f < 5; f++) own += w.famOwn[f];
   if (u.type === 'new') { w.famOwn[u.fam] = 1; w.dmgAll += G * 0.5; return; }

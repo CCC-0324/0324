@@ -5,6 +5,7 @@ import enemies from '../../data/enemies.json';
 import units from '../../data/units.json';
 import { PH, MA, S, SAC_MIN, CHARGE_CD, SAC_CD, HY_T, HY_OUT, T } from '../sim/const.js';
 import { quota } from '../sim/souls.js';
+import { gain } from '../sim/upgrades.js';
 import { BIN } from '../render/director.js';
 const h = (t, c, s = '') => { const e = document.createElement(t); if (c) e.className = c; if (s) e.innerHTML = s; return e; };
 const TC = ['#3FE0D0', '#3A8DFF', '#E6FBFF', '#FFC24A'], TN = ['一階', '二階', '三階', '四階'];
@@ -50,7 +51,7 @@ export class UI {
   }
   opts(e, g) { this.on(e, '.snd', ev => { g.unlock(); g.setSettings({ mute: !g.settings.mute }); ev.target.classList.toggle('no', !!g.settings.mute); }); this.on(e, '.num', ev => { g.setSettings({ num: g.settings.num === false }); ev.target.classList.toggle('no', g.settings.num === false); }); }
   choose(w, g) {
-    const e = (this.el.hud.classList.add('pk'), this.over('pick', `<h2>${w.upN === 1 ? '誰要跟上來' : '再點一盞'}</h2><div class="cards">${[0, 1, 2].map(i => { const u = upgrades.items[w.opts[i]]; if (!u) return ''; const max = u.type === 'fam' ? 3 : u.max || 1, lv = w.taken[w.opts[i]]; const pic = u.type === 'cmd' ? `<b>${u.name[0]}</b>` : `<img alt="" src="${this.pics?.[u.fam * 2 + (u.type === 'new' ? 0 : 1)] || ''}">`; return `<button class="card ${u.type}" data-i="${i}"><i></i><div><div class="pic ${u.type === 'cmd' ? 'g' : ''}">${pic}</div><div class="tx"><h3>${u.name}</h3><p>${u.desc}</p></div><div class="ft"><span class="pips">${u.type === 'new' ? '' : Array.from({ length: max }, (_, k) => `<u class="${k < lv ? 'on' : k === lv ? 'nx' : ''}"></u>`).join('')}</span><em class="seal">${u.type === 'cmd' ? '令' : SEAL[u.fam]}</em></div><span class="tag">${u.tag}</span></div></button>`; }).join('')}</div>`));
+    const e = (this.el.hud.classList.add('pk'), this.over('pick', `<h2>${w.upN === 1 ? '誰要跟上來' : '再點一盞'}</h2><div class="cards">${[0, 1, 2].map(i => { const u = upgrades.items[w.opts[i]]; if (!u) return ''; const max = u.type === 'fam' ? 3 : u.max || 1, lv = w.taken[w.opts[i]], gn = gain(w, w.opts[i]); const pic = u.type === 'cmd' ? `<b>${u.name[0]}</b>` : `<img alt="" src="${this.pics?.[u.fam * 2 + (u.type === 'new' ? 0 : 1)] || ''}">`; return `<button class="card ${u.type}" data-i="${i}"><i></i><div><div class="pic ${u.type === 'cmd' ? 'g' : ''}">${pic}</div><div class="tx"><h3>${u.name}</h3><p>${u.desc}</p></div>${gn ? `<div class="num">${gn[0]}<b>${gn[1]}</b></div>` : ''}<div class="ft"><span class="pips">${u.type === 'new' ? '' : Array.from({ length: max }, (_, k) => `<u class="${k < lv ? 'on' : k === lv ? 'nx' : ''}"></u>`).join('')}</span><em class="seal">${u.type === 'cmd' ? '令' : SEAL[u.fam]}</em></div><span class="tag">${u.tag}</span></div></button>`; }).join('')}</div>`));
     const t0 = performance.now(); e.querySelectorAll('.card').forEach(c => c.addEventListener('click', () => { if (performance.now() - t0 < 420 || e.classList.contains('done')) return; e.classList.add('done'); c.classList.add('sel'); g.au?.ui?.('pick'); setTimeout(() => e.classList.add('out'), 330); setTimeout(() => g.pick(+c.dataset.i), 560); }));
   }
   road() { // 三關的路：石燈是關卡、紅點是 Boss

@@ -2,11 +2,11 @@
 import * as THREE from 'three';
 import { Skin, VERT } from './skin.js';
 import { G, PAL, mat } from './glsl.js';
-import { PH, T, EV } from '../sim/const.js';
+import { PH, T, EV, SAC_STEP } from '../sim/const.js';
 const CC = 7, CR = 3, SCALE = 1.42;
 export class Hero {
   constructor(R) {
-    const g = R.models.summoner, k = this.k = new Skin(g, R.scene, 0, { uHero: { value: 1 } }); k.u.uEm.value.set(PAL.lamp.r * 1.9, PAL.lamp.g * 1.45, PAL.lamp.b * 1.0, 0); k.play('idle'); this.x = 0; this.z = 0; this.spd = 0; this.lean = 0; this.roll = 0; this.py = 0; this.act = 0; this.o = new Float32Array(3); this.o2 = new Float32Array(3); this.fresh = true;
+    const g = R.models.summoner, k = this.k = new Skin(g, R.scene, 0, { uHero: { value: 1 } }); k.u.uEm.value.set(PAL.lamp.r * 1.9, PAL.lamp.g * 1.45, PAL.lamp.b * 1.0, 0); k.play('idle'); this.x = 0; this.z = 0; this.spd = 0; this.lean = 0; this.roll = 0; this.py = 0; this.act = 0; this.o = new Float32Array(3); this.o2 = new Float32Array(3); this.fresh = true; k.leg = 0; k.legT = 0; k.legs = ['legL', 'shinL', 'legR', 'shinR'].map(n => k.id[n]);
     // 被別的單位擋住的部分，透出燈橙色的輪廓：同一個網格再畫一次，只畫比前景更遠的地方
     this.ghost = new THREE.Mesh(k.mesh.geometry, mat({ vertexShader: VERT(k.n), transparent: true, depthWrite: false, depthFunc: THREE.GreaterDepth, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: k.u, fragmentShader: `in vec2 vUv; in vec4 vCol; in vec3 vN,vW; in vec4 vM; in vec4 vX; in vec3 vE; out vec4 o; void main(){ if(uDebug>.5){ o=vec4(1./64.,0.,0.,0.); return; } vec3 V=normalize(uCam-vW); float e=1.-abs(dot(normalize(vN),V)); if(uFlip>.5){ o=vec4(mix(vec3(.014,.010,.012),uFlip>1.5?vec3(.40,.35,.27):vec3(1.15,.36,.05),smoothstep(.42,.80,e)),1.); return; } /* 反白格：主角永遠在最上面，墨身加一圈燈橙 */ float a=.80*smoothstep(.62,.90,e)*mix(.45,1.,smoothstep(.62,.95,uDim)); /* 被擋住時只描一道細輪廓，不塗滿：塗滿會把前面的狐尾染成膚色；演出變暗時更淡 */ o=vec4(uLampCol*vec3(1.,.92,1.)*a*1.15*uDim,a*.62); }` })); this.ghost.frustumCulled = false; this.ghost.renderOrder = 3; R.scene.add(this.ghost); const hm = k.mesh.material; hm.transparent = true; hm.blending = THREE.NoBlending; k.mesh.renderOrder = 4; // 本體排在輪廓之後畫，輪廓才不會疊到自己身上
     // 燈的光暈：不受遮擋，玩家永遠找得到自己
@@ -21,6 +21,9 @@ export class Hero {
   update(R, w, dt) {
     const k = this.k, vx = R.vx, vz = R.vz, sp = Math.hypot(vx, vz); this.spd += (sp - this.spd) * (1 - Math.exp(-dt * 14)); this.act -= dt;
     if (w.phase === PH.DEAD) k.set('die', 0.2); else if (w.hyT > 0.35) { k.set('hy', 0.35); this.act = 0; } else if (this.act <= 0) k.set(sp > 0.6 ? 'walk' : 'idle', sp > 0.6 ? 0.10 : 0.16);
+    // 獻祭：舉燈撐住整段連爆，最後一發落下的同時頓杖
+    if (k.clip === 'sac' && w.sacN > 0) { this.act = 0.46; const rem = (w.sacN - 1) * SAC_STEP - w.sacT; if (rem > 0.10) k.t = Math.min(k.t, 0.228 - dt + 0.006 * Math.sin(G.uT.value * 46)); }
+    { const mv = sp > 0.6 && (k.clip === 'sac' || k.clip === 'charge') ? 1 : 0; k.leg += (mv - k.leg) * (1 - Math.exp(-dt * 14)); k.legT += dt * (0.62 + 0.38 * Math.min(1.35, sp / 4.7)); }
     const rate = k.clip === 'walk' ? 0.62 + 0.38 * Math.min(1.35, sp / 4.7) : 1; this.lean += (Math.min(1, this.spd / 5) * (w.chargeT > 0 ? 0.20 : 0.07) - this.lean) * (1 - Math.exp(-dt * 8));
     { const e = 1 - 0.55 * R.cam.fk; k.u.uEm.value.set(PAL.lamp.r * 2.0 * e, PAL.lamp.g * 1.12 * e, PAL.lamp.b * 0.8 * e, 0); } k.world(R.rx, 0, R.rz, R.ryaw, SCALE, SCALE, this.lean); const f = k.u.uFx.value; f.x = R.dir.hurt * R.dir.hurt * 0.55; k.update(dt * rate); this.swing(R, dt); k.upload(); this.ghost.visible = this.halo.visible = k.mesh.visible;
   }

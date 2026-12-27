@@ -30,6 +30,7 @@ export class Skin {
   world(x, y, z, yaw, s, sy = s, tilt = 0) { const c = Math.cos(yaw), n = Math.sin(yaw), W = this.W, ct = Math.cos(tilt), st = Math.sin(tilt); W[0] = c * s; W[1] = n * st * sy; W[2] = n * ct * s; W[3] = x; W[4] = 0; W[5] = ct * sy; W[6] = -st * s; W[7] = y; W[8] = -n * s; W[9] = c * st * sy; W[10] = c * ct * s; W[11] = z; }
   update(dt) {
     this.t += dt; this.sample(this.clip, this.t, this.L); if (this.bl < 1) { this.bl = Math.min(1, this.bl + dt / this.blT); this.pt += dt; this.sample(this.prev, this.pt, this.L2); const k = this.bl * this.bl * (3 - 2 * this.bl), L = this.L, P = this.L2; for (let i = 0; i < this.n * 8; i += 8) { const s = L[i] * P[i] + L[i + 1] * P[i + 1] + L[i + 2] * P[i + 2] + L[i + 3] * P[i + 3] < 0 ? -1 : 1; for (let c = 0; c < 4; c++) L[i + c] = L[i + c] * k + P[i + c] * s * (1 - k); for (let c = 4; c < 8; c++) L[i + c] = L[i + c] * k + P[i + c] * (1 - k); } }
+    if (this.leg > 0.01) { this.sample('walk', this.legT, this.L2); const L = this.L, P = this.L2, q = this.leg; for (const b of this.legs) { const i = b * 8, s = (L[i] * P[i] + L[i + 1] * P[i + 1] + L[i + 2] * P[i + 2] + L[i + 3] * P[i + 3] < 0 ? -1 : 1) * q; for (let c = 0; c < 4; c++) L[i + c] = L[i + c] * (1 - q) + P[i + c] * s; for (let c = 4; c < 8; c++) L[i + c] = L[i + c] * (1 - q) + P[i + c] * q; } } // 上身施法、兩條腿照走
     for (let i = 0; i < this.n; i++) this.bone(i);
   }
   bone(i) { // M = 父 × T(t) T(h) R S T(-h)

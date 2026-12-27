@@ -156,8 +156,9 @@ export class Stage {
     this.lit = this.bake.lit.value;
     this.floats = R.models.wlantern ? new Floats(this, R.models.wlantern) : null;
   }
-  size(w, h) { this.ut?.dispose(); this.ut = new THREE.WebGLRenderTarget(Math.max(2, w >> 1), Math.max(2, h >> 1), { type: this.R.post.type, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); this.gu.uUn.value.set(1 / w, 1 / h, 0, 0); }
-  under(r, cam, i = this.i) { const m = this.unders[i]; if (!m || !this.ut) return; this.gu.tUn.value = null; m.visible = true; r.setRenderTarget(this.ut); r.render(this.us, cam); m.visible = false; this.gu.tUn.value = this.ut.texture; }
+  size(w, h) { this.gu.uUn.value.set(1 / w, 1 / h, 0, 0); }
+  // 借用光暈的第一張半解析度緩衝：畫場景時它正閒著，不必多佔記憶體
+  under(r, cam, i = this.i) { const m = this.unders[i], t = this.R.post.bl?.[0]; if (!m || !t) return; this.gu.tUn.value = null; m.visible = true; r.setRenderTarget(t); r.render(this.us, cam); m.visible = false; this.gu.tUn.value = t.texture; }
   async load() { const t = await loadImage('a-gdetail', { repeat: true, aniso: 4 }); this.gu.tDet.value = t; this.pk = { sc: new THREE.Scene(), cam: new THREE.Camera(), u: { t: { value: null } } }; const q = new THREE.Mesh(QUAD, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: this.pk.u, vertexShader: 'in vec3 position; out vec2 u; void main(){ u=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'precision highp float; in vec2 u; out vec4 o; uniform sampler2D t; void main(){ o=vec4(texture(t,vec2(u.x*.5,u.y)).g,texture(t,vec2(u.x*.5+.5,u.y)).g,0.,1.); }' })); q.frustumCulled = false; this.pk.sc.add(q); await this.prepare(0); }
   // 解碼地面貼圖，明度與高度打包成 RG8；換關前先叫
   prepare(i) {

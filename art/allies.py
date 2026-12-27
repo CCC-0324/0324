@@ -418,7 +418,7 @@ def bell_l():
 
 ALL = dict(lantern_s=lantern_s, lantern_l=lantern_l, fox_s=fox_s, fox_l=fox_l, lion_s=lion_s, lion_l=lion_l, crow_s=crow_s, crow_l=crow_l, bell_s=bell_s, bell_l=bell_l)
 import spirits
-HEAD_TILT = dict(lion_s=(-15, 1.10), lion_l=(-33, 1.22), crow_s=(-8, 1.22), crow_l=(-8, 1.42), bell_s=(-14, 1.0), bell_l=(-12, 1.22))
+HEAD_TILT = dict(lion_s=(-32, 1.12), lion_l=(-33, 1.22), crow_s=(-8, 1.22), crow_l=(-8, 1.42), bell_s=(-30, 1.0), bell_l=(-12, 1.22))
 def atk_of(MV, n):
     c = MV.ATK[n](); h = HEAD_TILT.get(n); return tilt(dict(atk=c), head=h)['atk'] if h else c
 def _wrap(o, f):

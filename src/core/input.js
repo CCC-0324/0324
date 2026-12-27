@@ -14,7 +14,7 @@ export class Input {
   kb() { if (this.jid !== null) return; const k = this.keys, x = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0), z = (k.has('s') || k.has('arrowdown') ? 1 : 0) - (k.has('w') || k.has('arrowup') ? 1 : 0), m = Math.hypot(x, z) || 1; this.x = x / m; this.z = z / m; if (x || z) this.touched = true; }
   // 兩指開合：第二指在 0.3 秒內跟著落下，或第一指不在搖桿上，才算開合；一手搖桿、一手按鈕不會誤觸
   down(e) {
-    if (!this.enabled) return; const now = performance.now(), P = this.pt; P.set(e.pointerId, { x: e.clientX, y: e.clientY, t: now });
+    if (!this.enabled) return; const now = performance.now(), P = this.pt; if (e.isPrimary) { P.clear(); this.pinch = null; if (this.jid !== null) this.release(); } /* 第一指落下時還記著別的手指，就是系統手勢吃掉了放開 */ P.set(e.pointerId, { x: e.clientX, y: e.clientY, t: now });
     if (P.size === 2 && !this.pinch) { const [a, b] = [...P.keys()], A = P.get(a), B = P.get(b); if (now - A.t < 300 || this.jid === null) { this.release(); this.pinch = { a, b, d: Math.hypot(A.x - B.x, A.y - B.y) }; e.preventDefault(); return; } }
     if (this.pinch || this.jid !== null || e.clientX > innerWidth * 0.55) return; e.preventDefault(); this.jid = e.pointerId; this.ox = e.clientX; this.oy = e.clientY; this.x = this.z = 0; this.touched = true; if (this.stick) { this.stick.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; this.stick.classList.add('on'); this.knob.style.transform = ''; } }
   move(e) {

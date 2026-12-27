@@ -69,7 +69,7 @@ export function hurt(w, i, dmg, dx, dz, kb, tier, fly) {
     if (w.hp[i] <= 0 && i !== BOSS) killEnemy(w, i, dx, dz);
     else if (kb > 2.5 && i !== BOSS && w.state[i] === S.FREE) { w.state[i] = S.STUN; w.stT[i] = 0; w.replay(i, C.HIT); }
   } else {
-    if (w.state[i] === S.RISE || w.hyT > 0 || w.phase === PH.CLEAR || w.stress) return;
+    if (w.state[i] === S.RISE || w.state[i] === S.MERGE || w.hyT > 0 || w.phase === PH.CLEAR || w.stress) return; // 正在合成的打不到：敵人可能在合成前就鎖定牠了
     w.hp[i] -= dmg; w.flash[i] = w.time; w.kx[i] += dx * kb * 0.6; w.kz[i] += dz * kb * 0.6;
     w.emit(T.HIT, w.x[i], w.z[i], dmg, 0, dx, i);
     if (w.hp[i] <= 0) killAlly(w, i);

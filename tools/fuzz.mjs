@@ -11,7 +11,7 @@ for (let i = 0; i < N; i++) {
     w.step(); res.步++;
     if (k % 10 === 0) {
       let a = 0, e = 0; const t = [0, 0, 0, 0, 0]; for (let j = 0; j < NU; j++) if (w.alive[j]) { if (j < MA) { a++; t[w.tier[j]]++; } else if (j !== BOSS) e++; if (!Number.isFinite(w.x[j] + w.z[j] + w.vx[j] + w.vz[j] + w.hp[j] + w.yaw[j])) note('單位有壞掉的數值', i, w); if (Math.abs(w.x[j]) > 90 || Math.abs(w.z[j]) > 90) note('單位跑出場外', i, w); if (w.hp[j] > w.maxhp[j] * 1.001) note('血量超過上限', i, w); }
-      if (a !== w.nA) note(`我方隻數不符 ${a}≠${w.nA}`, i, w); if (e !== w.nE && e + w.alive[BOSS] !== w.nE) note(`敵方隻數不符 ${e}≠${w.nE}`, i, w); if (a > 100) note('超過一百隻', i, w); for (let q = 2; q <= 4; q++) if (t[q] > quota(w, q)) note(`第 ${q} 階超過名額 ${t[q]}`, i, w);
+      if (a !== w.nA) note('我方隻數和計數器不符', i, w); if (e !== w.nE && e + w.alive[BOSS] !== w.nE) note('敵方隻數和計數器不符', i, w); if (a > 100) note('超過一百隻', i, w); for (let q = 2; q <= 4; q++) if (t[q] > quota(w, q)) note(`第 ${q} 階超過名額 ${t[q]}`, i, w);
       for (const q of ['sx', 'sz', 'shp', 'souls', 'gauge', 'time']) if (!Number.isFinite(w[q])) note(q + ' 壞掉', i, w); if (w.gauge < 0 || w.souls < 0) note('魂或計量變負', i, w); res.最多 = Math.max(res.最多, a); res.金階最多 = Math.max(res.金階最多, t[4]);
     }
     if (w.phase === PH.DEAD || w.phase === PH.WIN) break;

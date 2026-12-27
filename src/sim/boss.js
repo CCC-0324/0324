@@ -11,7 +11,7 @@ export function spawnBoss(w, k) {
   const d = B[k], b = bounds(w.stage); w.bossKind = k; w.bossOn = 1; w.bossStart = w.time; w.bossT = 1.5; w.bossCount = 0; w.bossSplit = 0; w.bossStun = 0; w.bellyN = 0;
   let dz = -Math.min(9, w.span * 0.55); if (w.sz + dz < -b.hl + 3) dz = -dz;
   w.alive[i] = 1; w.gen[i]++; w.kind[i] = k; w.tier[i] = 0; w.x[i] = w.px[i] = w.sx * 0.6; w.z[i] = w.pz[i] = w.sz + dz; w.y[i] = w.py[i] = 0; w.yaw[i] = w.pyaw[i] = dz < 0 ? 0 : Math.PI;
-  w.r[i] = d.r; w.hp[i] = w.maxhp[i] = d.hp; w.state[i] = S.RISE; w.stT[i] = 0; w.replay(i, C.RISE); w.flash[i] = -9; w.born[i] = w.time; w.vx[i] = w.vz[i] = w.kx[i] = w.kz[i] = 0; w.hyHit[i] = 0;
+  w.r[i] = d.r; w.hp[i] = w.maxhp[i] = d.hp; w.state[i] = S.RISE; w.stT[i] = 0; w.replay(i, C.RISE); w.flash[i] = -9; w.born[i] = w.time; w.vx[i] = w.vz[i] = w.kx[i] = w.kz[i] = 0; w.hyHit[i] = 0; w.zAlive.fill(0);
   w.emit(T.BOSSIN, w.x[i], w.z[i], k, 0, 0, 0);
 }
 export function stepBoss(w) {

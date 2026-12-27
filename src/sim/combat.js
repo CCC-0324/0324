@@ -379,7 +379,7 @@ export function separate(w) {
     const A = w.armyR, um = Math.hypot(w.mdx, w.mdz) || 1, ux = w.mdx / um, uz = w.mdz / um;
     for (let i = MA; i < BOSS; i++) {
       if (!w.alive[i] || w.y[i] > 0.8) continue; const x = w.x[i] - w.sx, z = w.z[i] - w.sz, f = x * ux + z * uz, l = z * ux - x * uz, tip = A * WT + 1.8; if (f > tip || f < -A * 1.2) continue;
-      const g = Math.min(A * WC + 1.0, 0.8 + 0.80 * (tip - f)) + w.r[i] - Math.abs(l); if (g > 0) { const k = Math.min(0.27, g * 0.4) /* 往兩側撞開，敵我之間留一條空隙 */ * (Math.abs(l) < 0.05 ? (i & 1 ? 1 : -1) : Math.sign(l)); w.x[i] += -uz * k + ux * 0.05; w.z[i] += ux * k + uz * 0.05; }
+      const g = Math.min(A * WC + 1.0, 0.8 + 0.80 * (tip - f)) + w.r[i] - Math.abs(l); if (g > 0) { const k = Math.min(0.27, g * 0.4) /* 往兩側撞開，敵我之間留一條空隙 */ * (Math.abs(l) < 0.05 ? (i & 1 ? 1 : -1) : Math.sign(l)); w.x[i] += -uz * k + ux * 0.05; w.z[i] += ux * k + uz * 0.05; if (g > 0.2 && Math.abs(w.kx[i]) + Math.abs(w.kz[i]) < 1.6) { const s = k < 0 ? -1 : 1, v = 5.6 + 2.4 * (w.spin[i] * 7.7 % 1); w.kx[i] += -uz * s * v + ux * 2.4; w.kz[i] += ux * s * v + uz * 2.4; } /* 碰到陣邊的成排拋出去，不是貼著邊滑開 */ }
     }
   }
   // Boss 四周留一圈空地：小怪自己讓開，Boss 的輪廓才看得清楚

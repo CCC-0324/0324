@@ -104,13 +104,13 @@ export class Wake {
         float al=dot(vW,uP.zw), la=q.x*uQ.x, F=uQ.y, x=abs(q.x), T=max(0.,-q.y-.35+.55*noi(vec2(q.x*uQ.x*.16+.1,.9)).g-.30); /* al：沿衝向的世界座標，筆毛的紋路留在地上，隊伍從上面過去 */
         la+=.055*sin(al*.8+q.x*3.)+.025*sin(al*2.1); /* 運筆的手會抖，不是尺畫的直條 */ float br=noi(vec2(la*.115+.3,al*.011)).r*.46+noi(vec2(la*.36,al*.021+.4)).g*.30+noi(vec2(la*1.15+.2,al*.030)).r*.24; /* 大塊、筆毛、細絲三層 */
         /* 前緣：尖頭在最前，往後張開，過了肩膀越走越散 */
-        float b=F-q.y, ed=b<0.?-1.:min(.74*b+.42*sqrt(b),1.10)+.055*max(0.,b-F); float sd=step(0.,q.x)*.37; float n1=noi(vec2(al*.050+sd,x*.8)).r-.5; float W=mix(.17,.10,sat(b/2.2))*(1.+1.5*uHt*smoothstep(1.6,.2,b)), /* 撞到東西的那一下，前緣整道變粗 */ e=(x-ed+n1*.20)/W; float dry=mix(.20,.66,sat(b/2.9)); float n2=noi(vec2(e*.13+.2+sd,al*.045)).r*.55+noi(vec2(e*.42+sd,al*.10)).g*.45; float k1=smoothstep(1.05,.45,abs(e)+(n2-.5)*.7)*smoothstep(dry-.05,dry+.12,n2+.12)*smoothstep(3.1,1.7,b)*step(0.,b);
+        float b=F-q.y, ed=b<0.?-1.:min(.74*b+.42*sqrt(b),1.10)+.055*max(0.,b-F); float sd=step(0.,q.x)*.37; float n1=noi(vec2(al*.050+sd,x*.8)).r-.5; float W=mix(.27,.10,sat(b/1.7))*(1.+1.5*uHt*smoothstep(1.6,.2,b)), /* 撞到東西的那一下，前緣整道變粗 */ e=(x-ed+n1*.20)/W; float dry=mix(.20,.66,sat(b/2.9)); float n2=noi(vec2(e*.13+.2+sd,al*.045)).r*.55+noi(vec2(e*.42+sd,al*.10)).g*.45; float k1=smoothstep(1.05,.45,abs(e)+(n2-.5)*.7)*smoothstep(dry-.05,dry+.12,n2+.12)*smoothstep(3.1,1.7,b)*step(0.,b);
         float in1=smoothstep(-.02,-.42,e*W)*smoothstep(1.35,.1,b)*step(0.,b)*smoothstep(.30,.55,br); /* 尖頭裡的一層青 */
         /* 尾巴：一支大筆刷過去，近處滿、遠處裂成一根根筆毛 */
         float len=(1.85+.55*(noi(vec2(la*.09+.6,.5)).b-.5))*uQ.w*(1.-.38*x*x), h=T/max(.05,len); float th=mix(.24,.64,smoothstep(0.,1.,h)); float k2=smoothstep(th-.03,th+.07,br)*smoothstep(1.12,.92,x+n1*.12)*smoothstep(0.,.28,T)*smoothstep(1.,.62,h); /* 起筆高低錯開 */
         float cy=smoothstep(.50,.64,noi(vec2(la*.21+.7,al*.012+.2)).g*.62+noi(vec2(la*.95+.1,al*.028)).g*.38)*k2*smoothstep(.95,.25,h)*mix(.52,1.,smoothstep(.10,.55,x)); /* 正中間淡一點，不搶主角 */
         float ed3=uEdge.z>0.?smoothstep(uEdge.z+.35,uEdge.z-.25,abs(vW.x)):1.; float f=uQ.z*ed3;
-        vec3 fr=vec3(.79,.96,1.), tq=vec3(.05,.74,.63); vec3 c=mix(tq,fr,smoothstep(.95,.30,abs(e+.25)))*k1*.80; float a=k1*.80; c+=tq*in1*.20; a=max(a,in1*.28);
+        vec3 fr=vec3(.79,.96,1.), tq=vec3(.05,.74,.63); vec3 c=mix(tq,fr,smoothstep(.95,.30,abs(e+.25)))*k1*mix(1.05,.72,sat(b/1.6)); float a=k1*mix(.95,.74,sat(b/1.6)); c+=tq*in1*.20; a=max(a,in1*.28);
         c+=vec3(.006,.012,.022)*k2*(1.-a); a=max(a,k2*.74); c=mix(c,mix(tq,fr,.30*smoothstep(.6,.1,h))*mix(.58,.34,smoothstep(.1,.8,h)),cy*.74); a=max(a,cy*.74); o=vec4(c*uDimF,a)*f; }` }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; this.mesh.visible = false; scene.add(this.mesh);
   }

@@ -151,6 +151,8 @@
 | `tools/oldbuild.sh 版本`、`tools/ab.py`、`tools/pair.py`、`tools/seqsheet.py` | 重建舊版、盲比拼圖（答案在 `.tmp/ab_key.json`，不給評審）、兩張並排、連續格拼成一張 |
 | `node tools/err.mjs S06`、`tools/scene.mjs`、`tools/strip.mjs` | 只查錯誤、只看場景、密集連續格 |
 | `node tools/build.mjs 輸出路徑` | 打包到別處，驗證進行中也能測新版（shots 用 `--html`，其他工具用環境變數 `HTML`） |
+| `node tools/monkey.mjs dist/index.html 1 80 1` | 亂點測試：種子、秒數、1＝主角不死好走到結局 |
+| `node tools/uisize.mjs dist/index.html 375 667 x` | 各畫面在指定尺寸有沒有出界，圖在 `.tmp/ui/` |
 | `node tools/sim.mjs 20`、`tools/play.mjs`、`tools/audio.mjs` | 平衡模擬、瀏覽器自動玩、聲音檢查 |
 
 ## 網址參數

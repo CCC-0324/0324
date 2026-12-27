@@ -31,6 +31,7 @@ await run('logic', async () => {
 // ---- 20 個種子完整對局 ----
 await run('sim', async () => {
   const rs = await runSeeds(20), s = summarize(rs); ok('滿編中位數 150–210 秒', inR(s.full, 150, 210), f1(s.full)); ok('名額全滿 480–600 秒', inR(s.quota, 480, 600), f1(s.quota)); s.boss.forEach((b, i) => ok(`第 ${i + 1} 關 Boss 戰 30–55 秒`, inR(b, 30, 55), f1(b))); ok('通關率 40–70%', inR(s.win, .4, .7), `${(s.win * 100).toFixed(0)}%（20 局）`);
+  { const g = rs.filter(r => r.quota && r.hy >= 3 && r.time > r.quota + 150).map(r => r.gold); ok('名額全滿後軍團還會繼續長（金階超過 4 隻）', g.length > 5 && g.every(v => v >= 6), `${g.length} 局，金階最多 ${g.join('、')}`); } // 真機回饋：名額滿了以後數字再也不動
 });
 await run('sim', async () => { // 真機回饋：一直按「祭」的人玩兩輪都看不到白階。這種玩法也要能長出高階
   const rs = await runSeeds(4, { from: 1, sac: true }), T = t => rs.map(r => r.tier[t] ? r.tier[t].toFixed(0) : '沒有').join('、'), c = t => rs.filter(r => r.tier[t]).length; ok('冷卻好就獻祭，也看得到白階', c(3) === 4, `首次出現（秒）${T(3)}`); ok('冷卻好就獻祭，也看得到金階', c(4) >= 3, `首次出現（秒）${T(4)}`);

@@ -19,10 +19,10 @@ export function summarize(rs) {
 if (!isMainThread) {
   const { World, Bot, PH } = await import(pathToFileURL(workerData.mod));
   parentPort.on('message', ({ seed, axis, sac, i }) => { // sac：冷卻一好就按「祭」的玩家
-    const w = new World(seed, { axis }), b = new Bot(seed); const ts = []; let n = 0, dead = null; const tl = [], tier = [0, 0, 0, 0, 0];
-    while (w.phase < PH.DEAD && w.time < 1100 && n++ < 60000) { b.act(w); if (sac && !w.choosing) w.input.sac = w.sacCd <= 0 && b.near > 4; if (n % 30 === 0) for (let k = 0; k < 100; k++) if (w.alive[k] && !tier[w.tier[k]]) tier[w.tier[k]] = w.time; const t = performance.now(); w.step(); ts.push(performance.now() - t); if (n % 900 === 0) tl.push(`${Math.round(w.time)}s A${w.nA} E${w.nE} hp${Math.round(w.shp)} k${w.kills} lost${w.lost}`); }
+    const w = new World(seed, { axis }), b = new Bot(seed); const ts = []; let n = 0, dead = null; const tl = [], tier = [0, 0, 0, 0, 0]; let gold = 0;
+    while (w.phase < PH.DEAD && w.time < 1100 && n++ < 60000) { b.act(w); if (sac && !w.choosing) w.input.sac = w.sacCd <= 0 && b.near > 4; if (n % 30 === 0) { let g = 0; for (let k = 0; k < 100; k++) if (w.alive[k]) { if (!tier[w.tier[k]]) tier[w.tier[k]] = w.time; if (w.tier[k] === 4) g++; } gold = Math.max(gold, g); } const t = performance.now(); w.step(); ts.push(performance.now() - t); if (n % 900 === 0) tl.push(`${Math.round(w.time)}s A${w.nA} E${w.nE} hp${Math.round(w.shp)} k${w.kills} lost${w.lost}`); }
     const s = ts.slice(300).sort((a, b) => a - b);
-    parentPort.postMessage({ i, seed, axis, win: w.phase === PH.WIN, stage: w.stage + 1, time: w.time, full: w.fullT, quota: w.quotaT, boss: [...w.bossLog], bossLeft: w.bossOn ? w.hp[300] / w.maxhp[300] : 0, kills: w.kills, tier, hy: w.hyN, ups: w.upN, dmgAll: w.dmgAll, lost: w.lost, hash: w.hash(), msAvg: s.reduce((a, b) => a + b, 0) / s.length, msP999: s[Math.floor(s.length * 0.999)], msMax: s[s.length - 1], tl });
+    parentPort.postMessage({ i, seed, axis, win: w.phase === PH.WIN, stage: w.stage + 1, time: w.time, full: w.fullT, quota: w.quotaT, boss: [...w.bossLog], bossLeft: w.bossOn ? w.hp[300] / w.maxhp[300] : 0, kills: w.kills, tier, gold, hy: w.hyN, ups: w.upN, dmgAll: w.dmgAll, lost: w.lost, hash: w.hash(), msAvg: s.reduce((a, b) => a + b, 0) / s.length, msP999: s[Math.floor(s.length * 0.999)], msMax: s[s.length - 1], tl });
   });
 } else if (process.argv[1]?.endsWith('sim.mjs')) {
   const n = +(process.argv[2] || 20), t = Date.now(), rs = await runSeeds(n);

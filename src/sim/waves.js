@@ -16,7 +16,7 @@ export function spawnEnemy(w, type, x, z, rise = 0.5) {
   w.x[i] = w.px[i] = x; w.z[i] = w.pz[i] = z; w.y[i] = w.py[i] = 0;
   w.yaw[i] = w.pyaw[i] = Math.atan2(w.sx - x, w.sz - z);
   w.vx[i] = w.vz[i] = w.kx[i] = w.kz[i] = 0;
-  w.r[i] = d.r; w.maxhp[i] = w.hp[i] = d.hp * w.growth() * (0.92 + w.rnd() * 0.16); w.atk[i] = d.atk * w.dgrowth();
+  w.r[i] = d.r; w.maxhp[i] = w.hp[i] = d.hp * w.growth() * enemies.stageHp[w.stage] * (0.92 + w.rnd() * 0.16); w.atk[i] = d.atk * w.dgrowth();
   w.cd[i] = 0.4 + w.rnd() * d.cd; w.sig[i] = 0; w.stT[i] = 0; w.flash[i] = -9; w.born[i] = w.time; w.slow[i] = w.haste[i] = w.charm[i] = w.brk[i] = 0; w.spin[i] = w.rnd();
   w.target[i] = -1; w.hyHit[i] = 0; w.side[i] = w.rnd() < 0.5 ? -1 : 1; w.struck[i] = 0;
   w.state[i] = rise > 0 ? S.RISE : S.FREE; w.replay(i, rise > 0 ? C.RISE : C.WALK);

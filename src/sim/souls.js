@@ -37,9 +37,11 @@ export function killEnemy(w, i, dx, dz) {
   const kk = w.hyT > 0 ? 13 : 4.4; if (c >= 0) { w.cAlive[c] = 1; w.cKind[c] = ty | (ty ? 0 : skin(w.spin[i]) << 4); /* 高四位＝小鬼的樣子，只給畫面用 */ w.cState[c] = 0; w.cX[c] = x; w.cZ[c] = z; w.cYaw[c] = w.yaw[i]; w.cT[c] = 0; w.cKx[c] = w.kx[i] * 0.5 + dx * kk; w.cKz[c] = w.kz[i] * 0.5 + dz * kk; }
   w.emit(T.KILL, x, z, ty, dx, dz, i);
   if (w.hyT > 0) return; // 大招期間的擊倒不回充
-  w.souls++; w.soulsTotal++; w.emit(T.SOUL, x, z, 0, 0, 0, 0);
+  w.souls++; w.soulsTotal++; if (w.quotaT) w.gauge = Math.min(units.gauge, w.gauge + 1); w.emit(T.SOUL, x, z, 0, 0, 0, 0);
 }
 function tierCount(w, t) { let n = 0; for (let i = 0; i < MA; i++) if (w.alive[i] && w.tier[i] === t && w.state[i] !== S.MERGE) n++; for (let m = 0; m < MM; m++) if (w.mAlive[m] && w.mTier[m] === t) n++; return n; }
+// 各階名額；金階每放一次百鬼夜行多一席，後期軍團才會繼續長
+export const quota = (w, t) => t === 4 ? Math.min(units.tiers.goldMax, Q[3] + w.hyN) : Q[t - 1];
 const cand = new Int16Array(MA);
 // 三隻同族同階開始合成
 export function fuse(w, a, b, c, t, fam) {
@@ -55,7 +57,7 @@ export function fuse(w, a, b, c, t, fam) {
 export function tryMerge(w) {
   if (w.alive[BOSS] && w.state[BOSS] === S.DIE) return false; // Boss 倒下時別搶戲
   for (let t = 1; t <= 3; t++) {
-    if (tierCount(w, t + 1) >= Q[t]) continue;
+    if (tierCount(w, t + 1) >= quota(w, t + 1)) continue;
     let best = -1, bn = 2;
     for (let f = 0; f < 5; f++) { let n = 0; for (let i = 0; i < MA; i++) if (w.alive[i] && w.tier[i] === t && w.kind[i] === f && free(w, i)) n++; if (n > bn) { bn = n; best = f; } }
     if (best < 0) continue;
@@ -69,7 +71,7 @@ export function tryMerge(w) {
 }
 const merging = w => { let n = 0; for (let m = 0; m < MM; m++) if (w.mAlive[m]) n++; return n; };
 const free = (w, i) => (w.state[i] === S.FREE || w.state[i] === S.ATK) && w.charm[i] <= 0;
-export function quotasFull(w) { return tierCount(w, 2) >= Q[1] && tierCount(w, 3) >= Q[2] && tierCount(w, 4) >= Q[3]; }
+export function quotasFull(w) { return tierCount(w, 2) >= Q[1] && tierCount(w, 3) >= Q[2] && tierCount(w, 4) >= quota(w, 4); }
 function pickFamily(w) {
   // 補位給目前總戰力最少的族，讓各族都有存在感
   let best = 0, bv = 1e9;
@@ -116,7 +118,7 @@ export function stepSouls(w) {
     else if (n < MA) fused = true; // 沒有三隻同族可合成，就照常補兵
     else {
       if (!w.quotaT && w.time > 60 && quotasFull(w)) w.quotaT = w.time;
-      if (quotasFull(w)) { w.gauge = Math.min(units.gauge, w.gauge + w.souls); w.souls = 0; }
+      if (quotasFull(w)) { if (w.quotaT === w.time) w.gauge = Math.min(units.gauge, w.gauge + w.souls); w.souls = Math.min(w.souls, w.need()); } // 名額滿過以後，每打倒一隻都直接進計量（見 killEnemy），合成和大招同時進行
       break;
     }
   }

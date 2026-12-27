@@ -15,6 +15,7 @@ export function stepCommands(w) {
   }
   if (I.sac && w.sacCd <= 0 && w.nA >= SAC_MIN && w.hyT <= 0 && !w.sacN) startSac(w);
   if (w.sacN > 0) stepSac(w);
+  if (w.wvT > 0) stepWave(w);
   if (I.hy && w.gauge >= units.gauge && w.hyT <= 0) startHy(w);
   if (w.hyT > 0) stepHy(w);
 }
@@ -40,9 +41,19 @@ function stepSac(w) {
     let pw = 0; for (let k = 0; k < MA; k++) if (w.alive[k]) pw += POW[w.tier[k] - 1];
     const d = (p * 3.5 + pw * 0.10 * w.dmgAll) * w.sacUp;
     areaHurt(w, x, z, (last ? 5.5 : 2.3) * (0.8 + 0.2 * w.sacUp), last ? d * 1.8 : d, last ? 8 : 3, 3, -1);
-    if (last) areaHurt(w, w.sx, w.sz, 12, d * 0.09, 10, 3, -1); // 衝擊波以召喚師為圓心：幾乎不痛，但把圍上來的敵人整圈推開
+    if (last) { w.wvT = DT; w.wvD = d * 0.09; } // 衝擊波以召喚師為圓心：幾乎不痛，但把圍上來的敵人整圈推開
   }
   if (w.sacI >= w.sacN) { w.sacN = 0; w.shp = Math.min(w.shpMax, w.shp + units.sac.heal); /* 燈吃飽了，召喚師也緩過一口氣 */ for (let k = 0; k < units.sac.forge; k++) if (!tryMerge(w)) break; /* 魂灌進留下來的靈體：炸完馬上三隻合成一隻 */ w.emit(T.SACEND, w.sx, w.sz, 0, 0, 0, 0); }
+}
+// 衝擊波：和畫面上的青環同一條曲線往外走，掃到誰、誰才飛。每個敵人只吃一次
+const WV_T = 0.9, WV_R = 12, wvAt = (w, t) => 1.3 + 0.88 * (w.span * 0.92 - 1.5) * (1 - Math.pow(1 - Math.min(1, t / WV_T), 2.3));
+function stepWave(w) {
+  const r0 = w.wvT <= DT ? 0 : wvAt(w, w.wvT - DT), r1 = Math.min(WV_R, wvAt(w, w.wvT));
+  for (let j = MA; j < NU; j++) {
+    if (!w.alive[j]) continue; const dx = w.x[j] - w.sx, dz = w.z[j] - w.sz, d = Math.hypot(dx, dz); if (d < r0 || d >= r1) continue;
+    hurt(w, j, w.wvD, d > 0.01 ? dx / d : 0, d > 0.01 ? dz / d : 1, j === BOSS ? 0 : 10.5 - d * 0.25, 3, 0);
+  }
+  w.wvT = r1 >= WV_R ? 0 : w.wvT + DT;
 }
 function startHy(w) {
   w.gauge = 0; w.hyT = DT; w.hySweep = 0; w.hyN++; w.emit(T.HY, w.sx, w.sz, w.axis, 0, 0, 0);

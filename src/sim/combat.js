@@ -359,7 +359,7 @@ export function separate(w) {
           const j = items[q]; if (!solid(w, j)) continue;
           const same = (i < MA) === (j < MA); if (hy && !same) continue;
           const fi = w.y[i] > 0.8, fj = w.y[j] > 0.8; if (fi !== fj) continue;
-          const ee = i >= MA && j < BOSS && i < BOSS && j >= MA, bb = i < MA && j < MA && w.tier[i] > 2 && w.tier[j] > 2; let dx = w.x[j] - w.x[i], dz = (w.z[j] - w.z[i]) * (ee ? 0.74 : bb ? 0.72 : same ? 0.86 : 1); /* 敵人前後排拉得比左右開：斜俯視時後排的身體才不會被前排整個蓋住 */ const R = (w.r[i] + w.r[j]) * (same ? (ee ? 1.40 + 0.55 * Math.min(1, Math.max(0, (Math.hypot(w.x[i] - w.sx, w.z[i] - w.sz) - 6.5) / 5)) /* 前線緊、後排疏：畫面兩側才數得出隻數 */ : i >= MA && j < BOSS ? 1.40 : bb ? (w.tier[i] > 3 && w.tier[j] > 3 ? 1.42 : 1.50) /* 白階、金階彼此隔半個身位，才不會黏成一條 */ : 1.26 /* 小靈體之間留一條縫：一隻一隻數得出來 */) : 0.9), d2 = dx * dx + dz * dz;
+          const ee = i >= MA && j < BOSS && i < BOSS && j >= MA, bb = i < MA && j < MA && w.tier[i] > 2 && w.tier[j] > 2; let dx = w.x[j] - w.x[i], dz = (w.z[j] - w.z[i]) * (ee ? 0.74 : bb ? 0.60 : same ? 0.86 : 1); /* 敵人前後排拉得比左右開：斜俯視時後排的身體才不會被前排整個蓋住 */ const R = (w.r[i] + w.r[j]) * (same ? (ee ? 1.40 + 0.55 * Math.min(1, Math.max(0, (Math.hypot(w.x[i] - w.sx, w.z[i] - w.sz) - 6.5) / 5)) /* 前線緊、後排疏：畫面兩側才數得出隻數 */ : i >= MA && j < BOSS ? 1.40 : bb ? (w.tier[i] > 3 && w.tier[j] > 3 ? 1.46 : 1.62) /* 白階、金階彼此隔半個身位，才不會黏成一條 */ : 1.26 /* 小靈體之間留一條縫：一隻一隻數得出來 */) : 0.9), d2 = dx * dx + dz * dz;
           if (d2 >= R * R) continue;
           let d = Math.sqrt(d2); if (d < 1e-3) { dx = 0.01 * (i & 1 ? 1 : -1); dz = 0.01; d = 0.0141; }
           const mi = w.r[i] ** 3 * (i < MA && w.kind[i] === F.LION ? 2.5 : 1), mj = w.r[j] ** 3 * (j < MA && w.kind[j] === F.LION ? 2.5 : 1);
@@ -372,7 +372,7 @@ export function separate(w) {
   // 白階、金階不貼著召喚師：大隻的尾巴和塔身會把主角整個包住，畫面上就找不到自己
   if (!hy && w.chargeT <= 0) for (let i = 0; i < MA; i++) {
     if (!w.alive[i] || w.tier[i] < 3 || w.state[i] !== S.FREE) continue; const dx = w.x[i] - w.sx, dz = w.z[i] - w.sz + 0.7 /* 燈在身前，圓心往燈那邊挪 */, R = w.r[i] * 1.3 + (w.tier[i] === 4 ? (w.kind[i] === F.FOX ? 2.7 : 2.0) : 1.1), d = Math.hypot(dx, dz); if (d >= R || d < 0.05) continue;
-    const k = Math.min(0.10, (R - d) * 0.22) / d; w.x[i] += dx * k; w.z[i] += dz * k;
+    const k = (w.bossOn ? Math.min(0.10, (R - d) * 0.22) : Math.min(0.17, (R - d) * 0.30)) / d; /* 頭目戰要能擠上前線，只輕輕讓 */ w.x[i] += dx * k; w.z[i] += dz * k;
   }
   // 衝鋒像犁一樣把箭頭範圍裡的敵人撥到兩側，隊伍裡不夾著敵人
   if (w.chargeT > 0 && w.chargeT < CHARGE_T - 0.15 && w.moving && !w.bossOn) {

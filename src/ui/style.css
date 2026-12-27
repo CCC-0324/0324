@@ -66,6 +66,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;pointer-eve
 @media (max-width:600px){.road{margin-left:22px}}
 @media (orientation:portrait) and (max-height:700px){.card{height:61vh}}
 /* 直式：數字縮一點，讓進度條長一些，三枚印才不會擠成一串 */
-@media (max-width:460px){.cnt{min-width:96px}.cnt b{font-size:40px}.cnt b+small{font-size:15px;margin-left:5px}.top{gap:10px}.road{margin-left:12px}}
+@media (max-width:460px){.cnt{min-width:96px}.cnt b{font-size:40px}.cnt b+small{font-size:15px;margin-left:5px}.top{gap:10px}.road{margin-left:8px;margin-right:18px}}
 /* 直式結算：數據寫在左上的天空，像題在畫上的字，不壓主角 */
 @media (max-width:600px) and (orientation:portrait){.stat{position:fixed;left:calc(24px + var(--l));top:calc(8.5vh + var(--t));grid-template-columns:repeat(2,auto);gap:20px 30px;padding:0;text-align:left;color:var(--ink)}.stat::before{display:none}.stat b{font-size:34px}.stat span{font-size:18px;opacity:.82}}

@@ -16,7 +16,7 @@ def curl(x, y, r=.4, turns=1.5, w=.16):
     """捲雲紋（單位格內），回傳 0..1"""
     d = np.hypot(x, y); an = np.arctan2(y, x); return ss(w, w * .55, np.abs(((d / r * turns - an / TAU) % 1) - .5) * 1.0 * r / turns * 2) * ss(r * 1.08, r * .98, d)
 
-@model('summoner', tris=8400, size=704)
+@model('summoner', tris=8400, size=592)   # 貼圖總量上限 60 MB：頭目輪流載入，只省得到一份
 def summoner():
     s = Sculpt(101, .0075); m = s.x
     tilt = rot(-5, -5, 0); hc = np.array([0, .010, 1.555]); HI = np.linalg.inv(tilt).T

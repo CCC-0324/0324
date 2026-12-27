@@ -367,7 +367,7 @@ export function separate(w) {
   }
   // 白階、金階不貼著召喚師：大隻的尾巴和塔身會把主角整個包住，畫面上就找不到自己
   if (!hy && w.chargeT <= 0) for (let i = 0; i < MA; i++) {
-    if (!w.alive[i] || w.tier[i] < 3 || w.state[i] !== S.FREE) continue; const dx = w.x[i] - w.sx, dz = w.z[i] - w.sz, R = w.r[i] * 1.3 + (w.tier[i] === 4 ? 1.9 : 1.0), d = Math.hypot(dx, dz); if (d >= R || d < 0.05) continue;
+    if (!w.alive[i] || w.tier[i] < 3 || w.state[i] !== S.FREE) continue; const dx = w.x[i] - w.sx, dz = w.z[i] - w.sz + 0.7 /* 燈在身前，圓心往燈那邊挪 */, R = w.r[i] * 1.3 + (w.tier[i] === 4 ? (w.kind[i] === F.FOX ? 2.7 : 2.0) : 1.1), d = Math.hypot(dx, dz); if (d >= R || d < 0.05) continue;
     const k = Math.min(0.10, (R - d) * 0.22) / d; w.x[i] += dx * k; w.z[i] += dz * k;
   }
   // 衝鋒像犁一樣把箭頭範圍裡的敵人撥到兩側，隊伍裡不夾著敵人

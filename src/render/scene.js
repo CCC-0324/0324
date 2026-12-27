@@ -41,14 +41,14 @@ uniform sampler2D tMap,tMask,tDet; in vec3 vW; out vec4 o;
 vec2 shd(vec2 p){ vec2 q=p*uMapS.xy+.5,w=(noi(p*.045+uT*vec2(.020,.013)).rg-.5)*vec2(.010,.005); vec4 s=vec4(texture(tShd,q+w).r,texture(tShd,q).rg,0.); vec2 b=smoothstep(vec2(.5),vec2(.488),abs(q-.5)); return vec2(mix(s.y,s.x,.6),s.z)*b.x*b.y; }
 vec2 mapUv(vec2 p){ return clamp(p*uMapS.xy+.5,.001,.999); }
 // 敵群腳下的淡墨霧：苔與黑土太暗時抬到霧藍，黑身體才有底；只抬暗處，亮石板不動
-vec3 crowd(vec3 c,vec2 q){ vec3 l=lmRaw(q); float m=min(l.r,min(l.g,l.b)); float br=noi(vec2(dot(q,vec2(.92,.39))*.16+uT*.012,dot(q,vec2(-.39,.92))*.85)).r, l0=lum(c); vec3 mc=vec3(.092,.117,.176)*.66*(.42+.62*smoothstep(.30,.66,br))+c*.62; float a=texture(tLm,(q-uLm.xy)*uLm.zw+.5).a, f=smoothstep(.06,.24,m); return mix(c,max(c,mc),f*.62*smoothstep(.26,.08,l0))*(1.-.62*f*smoothstep(.12,.70,a)); } // 橫掃的濕筆，底下石紋還在
+vec3 crowd(vec3 c,vec2 q){ vec4 l=texture(tLm,(q-uLm.xy)*uLm.zw+.5); float m=min(l.r,min(l.g,l.b)); float br=noi(vec2(dot(q,vec2(.92,.39))*.16+uT*.012,dot(q,vec2(-.39,.92))*.85)).r, l0=lum(c); vec3 mc=vec3(.092,.117,.176)*.66*(.42+.62*smoothstep(.30,.66,br))+c*.62; float a=l.a, f=smoothstep(.06,.24,m); return mix(c,max(c,mc),f*.62*smoothstep(.26,.08,l0))*(1.-.62*f*smoothstep(.12,.70,a)); } // 橫掃的濕筆，底下石紋還在
 vec3 lit(vec3 alb,vec3 N,float ao,float wet,float rough){
-  vec2 p=vW.xz; vec3 V=normalize(uCam-vW); vec2 sd=shd(p); float sh=mix(.66,1.,cloudSh(p))*(1.-.92*sd.x); ao*=1.-.62*sd.y; vec3 l0=lmRaw(p); vec3 lx=lmRaw(p+vec2(.9,0.)),lz=lmRaw(p+vec2(0.,.9)); vec2 g=vec2(lum(lx-l0),lum(lz-l0)); float gl=length(g); vec2 ld=g/(gl+.03); float lq=lampQ(p); vec3 L=lmC(l0)*(1.-.80*sat(lq)); L=max(vec3(0.),mix(vec3(lum(L)),L,1.45)); /* 地上的光要看得出是誰照的：青、藍、霜白、金各有顏色 */ ao*=1.-.80*sat(texture(tLm,(p-uLm.xy)*uLm.zw+.5).a*1.25);
+  vec2 p=vW.xz; vec3 V=normalize(uCam-vW); vec2 sd=shd(p); float sh=mix(.66,1.,cloudSh(p))*(1.-.92*sd.x); ao*=1.-.62*sd.y; vec4 l4=texture(tLm,(p-uLm.xy)*uLm.zw+.5); vec3 l0=l4.rgb; vec3 lx=lmRaw(p+vec2(.9,0.)),lz=lmRaw(p+vec2(0.,.9)); vec2 g=vec2(lum(lx-l0),lum(lz-l0)); float gl=length(g); vec2 ld=g/(gl+.03); float lq=lampQ(p); vec3 L=lmC(l0)*(1.-.80*sat(lq)); L=max(vec3(0.),mix(vec3(lum(L)),L,1.45)); /* 地上的光要看得出是誰照的：青、藍、霜白、金各有顏色 */ ao*=1.-.80*sat(l4.a*1.25);
   vec2 lp=p-uLamp.xz; float la=atan(lp.y,lp.x), lr=length(lp); float spoke=mix(1.,.62+.38*smoothstep(-.75,-.35,cos(la*6.+sin(uT*1.3)*.35)),smoothstep(.5,1.6,lr)); // 燈骨在地上拖出六道淡影
   float ndl=sat(dot(N,uMoonDir)); float ev=env(p); vec3 c=alb*(uMoonCol*pow(ndl,2.)*(.14+.86*sh*sh)*ao+mix(uAmbB,uAmbT,N.y)*(.55+.5*ao))*ev;
   float dirl=1.+dot(N.xz,ld)*2.8; c+=alb*L*max(.10,dirl)*mix(5.0,8.0,uAr.w)*ao+L*.016; c*=1.-.42*sat(lq); c+=mix(alb,vec3(lum(alb))*1.15,.7)*lampLight(vW,N)*(8.5+5.*lq)*spoke*ao+uLampCol*lq*lq*.022;
   vec3 R=reflect(-V,N); float fr=.05+.55*pow(1.-sat(dot(N,V)),3.); float sp=pow(sat(dot(R,uMoonDir)),mix(14.,70.,wet)); c+=uMoonCol*sp*(.10+1.5*wet)*fr*3.*(.25+.75*sh)*ao*(1.-rough);
-  vec2 rp=p+R.xz*(.75/max(R.y,.25)); c+=light(rp)*wet*(.10+fr*1.6); float ls=pow(sat(dot(R,normalize(uLamp.xyz-vW))),26.); c+=uLampCol*uLamp.w*ls*(.10+.9*wet)*.9/(1.+.06*dot(uLamp.xyz-vW,uLamp.xyz-vW));
+  vec2 rp=p+R.xz*(.75/max(R.y,.25)); if(wet>.004) c+=light(rp)*wet*(.10+fr*1.6); float ls=pow(sat(dot(R,normalize(uLamp.xyz-vW))),26.); c+=uLampCol*uLamp.w*ls*(.10+.9*wet)*.9/(1.+.06*dot(uLamp.xyz-vW,uLamp.xyz-vW));
   return c; }`;
 const TEMPLE = GND + /* glsl */`
 void main(){ vec2 p=vW.xz,u=mapUv(p); vec2 e=vec2(1./1024.,1./2048.); vec2 m=texture(tMap,u).rg; float hx=texture(tMap,u+vec2(e.x,0.)).g-m.g, hz=texture(tMap,u+vec2(0.,e.y)).g-m.g; vec4 k=texture(tMask,u); vec3 d=texture(tDet,p*.21).rgb, d2=texture(tDet,p*.077+.3).rgb; float pv=smoothstep(.35,.65,k.r),sand=smoothstep(.25,.75,(1.-k.a)*2.)*(1.-pv);
@@ -61,52 +61,67 @@ void main(){ vec2 p=vW.xz,u=mapUv(p); vec2 e=vec2(1./1024.,1./2048.); vec2 m=tex
   vec2 out2=max(vec2(0.),abs(p)-vec2(19.,39.)); alb*=1.-.6*sat((out2.x+out2.y)*.2);
   vec3 c=lit(alb*(1.-.5*wet),N,ao,max(wet,damp*.35),.55+.3*k.g);
   if(wet>.01){ vec3 V=normalize(uCam-vW),R=reflect(-V,N); vec2 rp=p+R.xz*4.5; float tr=texture(tShd,rp*uMapS.xy+.5).r; vec3 sky=mix(uAmbT*.9,uMoonCol*.30,smoothstep(.38,.72,noi(rp*.022+uT*.004).r)); c*=1.-.72*wet; c+=sky*(1.-.85*tr)*wet*(.045+.10*pow(sat(1.-V.y),1.5)); c+=uMoonCol*pow(sat(dot(R,uMoonDir)+rw.y*.4),90.)*.16*wet; vec3 ml=lmRaw(p+R.xz*.5)*.5+lmRaw(p+R.xz*1.5)*.35+lmRaw(p+R.xz*3.)*.25; c+=ml*(.035+.11*smoothstep(.45,.75,noi(vec2(p.x*.32,p.y*.05)+uT*.01).r))*wet; }   // 水窪：映天光、樹影與月，水邊一道亮線
-  if(vW.y>1.3&&(uFlip>.5||uInkW.x>.55)) discard; c=fogMix(crowd(c,vW.xz),vW); o=vec4(c*uDim,1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.); }`;
+  c=fogMix(crowd(c,vW.xz),vW); o=vec4(c*uDim,1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.); }`;
 // 沉水渡口：木棧道＋深水。滿月沉在水裡跟著鏡頭走，軍團的光拉成長條，走過有漣漪；一對魂鯉在水下游
-const FERRY = GND + /* glsl */`
+const FERRY_U = GND + /* glsl */`
 uniform vec4 uMoonP,uBoss,uKoi[2];
 vec2 koi(vec2 p,vec4 k){ vec2 d=p-k.xy; float c=cos(k.z),s=sin(k.z); vec2 q=vec2(d.x*s+d.y*c,d.x*c-d.y*s)/k.w; float u=q.x; if(abs(u)>1.6||abs(q.y)>1.2) return vec2(0.); q.y+=sin(u*2.4-uT*2.6+k.w*3.)*.17*smoothstep(.55,-1.3,u); float w=.30*pow(max(0.,1.-u*u*.95),.62)*mix(.45,1.,smoothstep(-1.05,.25,u)); float b=smoothstep(.10,-.12,abs(q.y)-w)*step(abs(u),1.02); float t=smoothstep(.12,-.12,abs(q.y)-(.05+.52*smoothstep(-.80,-1.42,u))*(1.-.35*smoothstep(.10,.0,abs(q.y))*smoothstep(-1.1,-1.4,u)))*step(-1.42,u)*step(u,-.78); vec2 f=vec2(u-.28,abs(q.y)-.36); float fn=smoothstep(.12,-.10,length(vec2(f.x+f.y*.9,f.y*.8)*vec2(1.5,1.))-.20); float r=max(b,max(t*.7,fn*.6)); return vec2(r,max(b*(.30+.70*smoothstep(.30,.02,abs(q.y)))*(.45+.80*smoothstep(.40,.62,noi(q*.33+k.w*.37).r)),max(t*.42*smoothstep(-1.55,-.8,u),fn*.26))); }
-void main(){ vec2 p=vW.xz,u=mapUv(p); vec2 e=vec2(1./1024.,1./2048.); vec2 m=texture(tMap,u).rg; vec3 k=texture(tMask,u).rgb; vec3 d=texture(tDet,p*.21).rgb,d2=texture(tDet,p*.077+.3).rgb; vec3 V=normalize(uCam-vW);
-  float pv=smoothstep(.42,.50,m.g+(d.r-.5)*.06); vec3 c;
-  if(pv>.02){ float hx=texture(tMap,u+vec2(e.x,0.)).g-m.g,hz=texture(tMap,u+vec2(0.,e.y)).g-m.g; vec3 N=normalize(vec3(-hx*4.5,1.,-hz*4.5)+vec3(d.r-.5,0.,d.g-.5)*.22); float a=m.r*(.76+.42*d.r); vec3 alb=mix(vec3(.022,.026,.032),vec3(.150,.150,.148),a*a*1.15); alb=mix(alb,vec3(.016,.040,.036)*(.5+1.2*d.b),k.g*.62*smoothstep(.3,.6,d.b+.3*k.g)); float w2=.30*smoothstep(.42,.72,d2.g); float ao=smoothstep(.44,.60,m.g); c=lit(alb*(1.-.3*w2),N,.45+.55*ao,w2,.5); }
-  vec3 cd=c;
-  if(pv<.98){
+void main(){ vec2 p=vW.xz,u=mapUv(p); float mg=texture(tMap,u).g; if(mg>.56&&texture(tMap,u,3.).g>.56){ o=vec4(0.); return; } vec3 k=texture(tMask,u).rgb; vec3 V=normalize(uCam-vW);
     vec3 f0=field(p).rgb; float es=.20; float gx=field(p+vec2(es,0.)).g-field(p-vec2(es,0.)).g,gz=field(p+vec2(0.,es)).g-field(p-vec2(0.,es)).g; float qd=length(p-uBoss.xy); vec2 qv=(p-uBoss.xy)/max(.3,qd)*uBoss.w*(sin(qd*2.4-uT*7.)*exp(-qd*.16)*.10+sin(qd*3.2-uBoss.z*14.)*exp(-uBoss.z*.7-sq((qd-uBoss.z*5.)*.22))*.55); vec2 w1=noi(p*.034+uT*vec2(.006,.010)).rg-.5,w2=noi(p*.15-uT*vec2(.020,.028)).rg-.5; vec3 N=normalize(vec3(-gx*1.8+w1.x*.15+w2.x*.10-qv.x,1.,-gz*1.8+w1.y*.15+w2.y*.10-qv.y));
     float dep=k.b; vec2 rf=p-N.xz*(.35+.6*dep); vec2 mr=texture(tMap,mapUv(rf)).rg; vec2 sd=shd(p); float sh=mix(.55,1.,cloudSh(p))*(1.-.80*sd.x),ev=env(p); vec3 L=light(p-N.xz*.4); L=mix(L,vec3(lum(L)),.30)*.66;
     float ca=sat(texture(tLm,(p-uLm.xy)*uLm.zw+.5).a*1.25); vec3 mud=mix(vec3(.014,.024,.026),vec3(.125,.140,.130),mr.r*(.7+.4*texture(tDet,rf*.21).g)); float ex=dep*2.6+.30; vec3 under=mud*(uMoonCol*(.16+.30*sh)*ev+uAmbT*.8*ev+L*2.8)*exp(-ex*vec3(1.5,.85,.72)); under+=mix(vec3(.004,.022,.030),vec3(.002,.007,.018),smoothstep(.1,.9,dep))*(1.+.7*sh)*ev+L*vec3(.008,.040,.044)*(.3+.7*dep);
     for(int i=0;i<2;i++){ vec2 kk=koi(p-N.xz*.5,uKoi[i]); under=mix(under,vec3(.004,.010,.016),kk.x*.45); under+=vec3(.12,.21,.29)*kk.y*(.36+.30*sh)*mix(.6,1.,ev); }   // 魂鯉
-    vec3 R=reflect(-V,N); vec2 rd=R.xz/max(R.y,.3); float fr=.10+.9*pow(1.-sat(dot(N,V)),4.); vec3 rf2=lmRaw(p+rd*.35)*.55+lmRaw(p+rd*.95)*.42+lmRaw(p+rd*1.8)*.28+lmRaw(p+rd*3.)*.16; rf2=lmC(rf2*1.1); float br=.50+.9*smoothstep(-.06,.10,N.z+N.x*.4); c=(under+rf2*br*.32)*(1.-.52*ca);
+    vec3 R=reflect(-V,N); vec2 rd=R.xz/max(R.y,.3); float fr=.10+.9*pow(1.-sat(dot(N,V)),4.); vec3 rf2=lmRaw(p+rd*.35)*.55+lmRaw(p+rd*.95)*.42+lmRaw(p+rd*1.8)*.28+lmRaw(p+rd*3.)*.16; rf2=lmC(rf2*1.1); float br=.50+.9*smoothstep(-.06,.10,N.z+N.x*.4); vec3 c=(under+rf2*br*.32)*(1.-.52*ca);
     float cl=smoothstep(.42,.80,noi(p*.012+N.xz*.35+uT*vec2(.0030,.0012)).r*.7+noi(p*.031-N.xz*.3).g*.3); c+=mix(uAmbT*.18,uMoonCol*.062,cl)*(.5+fr*1.6)*ev;   // 天光與雲的倒影
     float r_=uMoonP.z; vec2 q=(p-uMoonP.xy)*vec2(1.,.80); float ty=noi(vec2(q.y*.23+uT*.045,uT*.020)).r-.5; vec2 dq=q+vec2(N.x*2.6+ty*(.12+.95*smoothstep(-r_*.3,r_,q.y)),N.z*3.); float md=length(dq),r=uMoonP.z; dq.x+=(noi(vec2(q.y*.55-uT*.05,uT*.03)).g-.5)*1.5*smoothstep(r*.55,r*1.1,md)*smoothstep(-r*.7,r*.6,q.y); md=length(dq); float disc=smoothstep(r+.30,r-.55,md); float cra=noi(dq*.085+.13).r*.6+noi(dq*.21+.4).g*.4; float cut=1.-.75*smoothstep(.60,.72,noi(vec2(p.x*.045,q.y*.62-uT*.05)).g)*smoothstep(-r*.4,r,q.y); vec3 mo=uMoonCol*vec3(.92,1.,1.04)*(.10+.25*smoothstep(.32,.60,cra))*(.80+.20*smoothstep(r,r*.3,md))*disc*cut;
     float gl=exp(-max(0.,md-r)*.75); mo+=uMoonCol*vec3(.7,.9,1.)*gl*.055; float tr=exp(-sq(q.x/(r*.62+.10*max(0.,q.y))))*smoothstep(r*.5,r*1.3,q.y)*exp(-max(0.,q.y-r)*.16); mo+=uMoonCol*tr*smoothstep(.56,.70,noi(vec2(p.x*.11,p.y*.52-uT*.035)).r)*.30; c+=mo*.72*uMoonP.w*(1.-.30*sd.x)*mix(1.,.62,1.-ev);   // 水中月
     vec3 lv=normalize(uLamp.xyz-vW); float lh=sat(dot(N,normalize(V+lv))); float la=uLamp.w/(1.+.05*dot(uLamp.xyz-vW,uLamp.xyz-vW)); vec2 lq2=p-uLamp.xz; float lk=smoothstep(6.4,.6,length(lq2*vec2(1.7,.8)-vec2(0.,1.9)))*(.55+.45*smoothstep(.40,.62,noi(vec2(p.x*.05,p.y*.6-uT*.05)).g)); c+=uLampCol*la*(pow(lh,120.)*1.9+pow(lh,14.)*.26)*lk;
     float cr=smoothstep(.05,.26,f0.g)-smoothstep(.26,.7,f0.g)*.5; c+=(L*.62+uMoonCol*.09*ev)*cr*.95; c+=(L*.35+uMoonCol*.05*ev)*smoothstep(.05,.20,ca)*smoothstep(.50,.25,ca);
+  o=vec4(c,1.); }`;
+const FERRY = GND + /* glsl */`
+uniform vec4 uUn; uniform sampler2D tUn;
+void main(){ vec2 p=vW.xz,u=mapUv(p); vec2 e=vec2(1./1024.,1./2048.); vec2 m=texture(tMap,u).rg; vec3 k=texture(tMask,u).rgb; vec3 d=texture(tDet,p*.21).rgb,d2=texture(tDet,p*.077+.3).rgb; vec3 V=normalize(uCam-vW);
+  float pv=smoothstep(.42,.50,m.g+(d.r-.5)*.06); vec3 c;
+  if(pv>.02){ float hx=texture(tMap,u+vec2(e.x,0.)).g-m.g,hz=texture(tMap,u+vec2(0.,e.y)).g-m.g; vec3 N=normalize(vec3(-hx*4.5,1.,-hz*4.5)+vec3(d.r-.5,0.,d.g-.5)*.22); float a=m.r*(.76+.42*d.r); vec3 alb=mix(vec3(.022,.026,.032),vec3(.150,.150,.148),a*a*1.15); alb=mix(alb,vec3(.016,.040,.036)*(.5+1.2*d.b),k.g*.62*smoothstep(.3,.6,d.b+.3*k.g)); float w2=.30*smoothstep(.42,.72,d2.g); float ao=smoothstep(.44,.60,m.g); c=lit(alb*(1.-.3*w2),N,.45+.55*ao,w2,.5); }
+  vec3 cd=c;
+  if(pv<.98){
+    c=texture(tUn,gl_FragCoord.xy*uUn.xy).rgb; vec3 L=light(p); L=mix(L,vec3(lum(L)),.30)*.66; float ev=env(p); /* 水先用四分之一像素畫好（FERRY_U），這裡只管棧道的影子和側面 */
     float und=0.,side=0.; for(int i=1;i<5;i++){ float s=float(i)*.11; float o=smoothstep(.42,.5,texture(tMap,mapUv(p-vec2(0.,s))).g); und=max(und,o*(1.-float(i)*.15)); if(i==1) side=o; } for(int i=1;i<3;i++) und=max(und,smoothstep(.42,.5,texture(tMap,mapUv(p-vec2(float(i)*.16,float(i)*.14))).g)*.55); c*=1.-und*.72;   // 棧道投在水面的影子
     vec3 fc=mix(vec3(.020,.024,.028),vec3(.075,.078,.080),texture(tMap,mapUv(p-vec2(0.,.14))).r)*(uMoonCol*.16*ev+uAmbT*1.3*ev+L*2.4); c=mix(c,fc,side);   // 板子朝鏡頭的側面
     float ln=smoothstep(.30,.42,m.g)*(1.-side); c+=L*.18*ln*(.4+.8*d.g); }
-  c=mix(c,cd,pv); if(vW.y>1.3&&(uFlip>.5||uInkW.x>.55)) discard; c=fogMix(crowd(c,vW.xz),vW); o=vec4(c*uDim,1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.); }`;
+  c=mix(c,cd,pv); c=fogMix(crowd(c,vW.xz),vW); o=vec4(c*uDim,1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.); }`;
 // 斷橋雲海：白石橋沿石縫崩成幾段，斷口往下是月亮與翻動的雲海；軍團走到缺口，月光把石板一塊塊補出來
-const BRIDGE = GND + /* glsl */`
-uniform vec4 uMoonP,uBoss,uArmy;
+const BRIDGE_U = GND + /* glsl */`
+uniform vec4 uMoonP,uBoss;
 float bil(float n){ return sat(abs(2.*n-1.)*1.7); }
 float cl(vec2 q,float t){ vec2 w=vec2(.0085,.0042)*t; q+=(noi(q*.010+w*.5).rg-.5)*7.; float a=noi(q*.0092+w).r,b=bil(noi(q*.0190-w*1.1).g),c=bil(noi(q*.043+w*1.7).r),d=bil(noi(q*.098-w*2.6).g); return a*.56+b*.26+c*.17*(.4+b)+d*.08*(.3+c); }
-void main(){ vec2 p=vW.xz,u=mapUv(p); vec2 e=vec2(1./1024.,1./2048.); vec2 m=texture(tMap,u).rg; vec3 k=texture(tMask,u).rgb; vec3 d=texture(tDet,p*.21).rgb,d2=texture(tDet,p*.077+.3).rgb; vec2 im=step(abs(p),vec2(19.8,39.8)); float dk=smoothstep(.17,.23,m.g)*im.x*im.y; vec3 c=vec3(0.); float ev=env(p);
-  if(dk>.01){ float hx=texture(tMap,u+vec2(e.x,0.)).g-m.g,hz=texture(tMap,u+vec2(0.,e.y)).g-m.g; float lip=smoothstep(.46,.26,m.g); vec3 N=normalize(vec3(-hx*7.,1.,-hz*7.)*vec3(1.-lip,1.,1.-lip)+vec3(d.r-.5,0.,d2.r-.5)*(.14+.5*lip)); float a=m.r*(.74+.46*d.r); vec3 alb=mix(vec3(.011,.014,.019),vec3(.108,.115,.128),a*a*1.12); alb=mix(alb,vec3(.024,.042,.040)*(.5+d.b),k.g*.55*smoothstep(.3,.6,d.b+.3*k.g)); alb=mix(alb,vec3(.34,.37,.40)*(.5+.8*d.r),lip); float wet=smoothstep(.45,.75,k.b)*.8; alb*=1.-.40*wet; float ao=max(lip,mix(.55,1.,smoothstep(.36,.56,m.g))); N=normalize(mix(N,vec3(0.,1.,0.),wet*.8)); alb*=mix(1.16,.70,smoothstep(3.5,13.,length((p-uFocus.xz)*vec2(1.,.82)))); c=lit(alb,N,ao,wet,.35); float rim=smoothstep(.62,.36,texture(tMap,u,3.5).g)*smoothstep(.25,.5,m.g); c+=uMoonCol*.045*rim*ev*(.4+d.r); }
-  if(dk<.99){ vec2 rd=(p-uCam.xz)/uCam.y; vec3 L=light(p); float t=uT; vec2 mv=(p-uMoonP.xy)*vec2(1.,.80); float r=uMoonP.z,md=length(mv); vec2 ld=-mv/max(md,.5);
+void main(){ vec2 p=vW.xz,u=mapUv(p),im=step(abs(p),vec2(19.8,39.8)); if(im.x*im.y>.5&&texture(tMap,u).g>.26&&texture(tMap,u,3.).g>.45){ o=vec4(0.); return; } float ev=env(p);
+    vec2 rd=(p-uCam.xz)/uCam.y; vec3 L=light(p); float t=uT; vec2 mv=(p-uMoonP.xy)*vec2(1.,.80); float r=uMoonP.z,md=length(mv); vec2 ld=-mv/max(md,.5);
     float bd=length(p-uBoss.xy),br=uBoss.w*smoothstep(min(uBoss.z*9.,mix(12.,6.,smoothstep(2.,6.,uBoss.z))),0.,bd),be=uBoss.w*exp(-sq((bd-min(uBoss.z*9.,mix(12.,6.,smoothstep(2.,6.,uBoss.z))))*.55));   // 雲裂：Boss 落下時雲往外退
     vec2 q1=p+rd*5.,q2=p*1.0+rd*20.; vec2 o1=ld*1.7,o2=ld*2.6; float n1=cl(q1*1.25,t*1.5),n2=cl(q2*.8+40.,t); float l1=sat((n1-cl(q1*1.25+o1,t*1.5))*3.4+.34+(n1-.55)*1.3),l2=sat((n2-cl(q2*.8+40.+o2,t))*3.4+.34+(n2-.45)*1.1); float clr=1.-.80*smoothstep(r+.5,r-.6,md); float a1=smoothstep(.53,.64,n1-br*.5+be*.06)*clr,a2=smoothstep(.36,.54,n2-br*.35)*clr;
     float disc=smoothstep(r+.18,r-.40,md); vec2 mu=mv/r; float cra=noi(mu*.21+.12).r*.62+noi(mu*.55+.4).g*.38; float lim=sqrt(sat(1.-md*md/(r*r))); vec3 mo=vec3(.80,.91,1.)*.37*(.10+.30*smoothstep(.36,.58,cra)+.06*smoothstep(.45,.6,noi(mu*1.3).g))*(.55+.45*lim)*disc; float halo=exp(-max(0.,md-r)*.22),wide=exp(-md*.075);
-    vec3 b=vec3(.0035,.0080,.0190)+vec3(.055,.090,.140)*halo+mo; vec3 c2=mix(vec3(.010,.021,.042),vec3(.105,.155,.225),l2)*(.35+1.25*halo+.5*wide); c2*=.72; b=mix(b,c2+mo*.16,a2*.88);
-    vec3 c1=mix(vec3(.018,.033,.062),vec3(.195,.250,.330),l1*l1*.6+l1*.4)*(.42+.66*halo+.48*wide)*mix(.62,1.,ev); c1*=.62; /* 雲海比橋面暗，亮的留給月輪和燈 */ c1+=L*(.10+.32*l1); c1+=uMoonCol*be*.10*l1; b=mix(b,c1,a1*.92);
-    float wl=0.,wt=0.; for(int i=1;i<=8;i++){ float s=float(i)*.34; vec2 pw=p+rd*s; if(wl<.5&&texture(tMap,mapUv(pw)).g>.20&&abs(pw.y)<39.8){ wl=1.; float a0=s-.34,b0=s; for(int j=0;j<5;j++){ float h=(a0+b0)*.5; if(texture(tMap,mapUv(p+rd*h)).g>.20) b0=h; else a0=h; } wt=b0; } }   // 橋身斷面：三層石砌，往下沒進霧裡
+    vec3 b=vec3(.0035,.0080,.0190)+vec3(.055,.090,.140)*halo+mo; vec3 c2=mix(vec3(.010,.021,.042),vec3(.105,.155,.225),l2)*(.35+1.25*halo+.5*wide); b=mix(b,c2+mo*.16,a2*.88);
+    vec3 c1=mix(vec3(.018,.033,.062),vec3(.195,.250,.330),l1*l1*.6+l1*.4)*(.42+.66*halo+.48*wide)*mix(.62,1.,ev); c1+=L*(.10+.32*l1); c1+=uMoonCol*be*.10*l1; b=mix(b,c1,a1*.92);
+  o=vec4(b,a1); }`;
+const BRIDGE = GND + /* glsl */`
+uniform vec4 uArmy,uUn; uniform sampler2D tUn;
+float bil(float n){ return sat(abs(2.*n-1.)*1.7); }
+float cl(vec2 q,float t){ vec2 w=vec2(.0085,.0042)*t; q+=(noi(q*.010+w*.5).rg-.5)*7.; float a=noi(q*.0092+w).r,b=bil(noi(q*.0190-w*1.1).g),c=bil(noi(q*.043+w*1.7).r),d=bil(noi(q*.098-w*2.6).g); return a*.56+b*.26+c*.17*(.4+b)+d*.08*(.3+c); }
+void main(){ vec2 p=vW.xz,u=mapUv(p); vec2 e=vec2(1./1024.,1./2048.); vec2 m=texture(tMap,u).rg; vec3 k=texture(tMask,u).rgb; vec3 d=texture(tDet,p*.21).rgb,d2=texture(tDet,p*.077+.3).rgb; vec2 im=step(abs(p),vec2(19.8,39.8)); float dk=smoothstep(.17,.23,m.g)*im.x*im.y;
+#ifdef DECK
+  if(dk<=.5) discard; /* 先畫橋面；缺口由下一次用最遠的深度畫，不會擋住橋下的殘骸。以前在這裡改寫深度，被單位擋住的地方也得整片重算 */
+#endif
+  vec3 c=vec3(0.); float ev=env(p);
+  if(dk>.01){ float hx=texture(tMap,u+vec2(e.x,0.)).g-m.g,hz=texture(tMap,u+vec2(0.,e.y)).g-m.g; float lip=smoothstep(.46,.26,m.g); vec3 N=normalize(vec3(-hx*7.,1.,-hz*7.)*vec3(1.-lip,1.,1.-lip)+vec3(d.r-.5,0.,d2.r-.5)*(.14+.5*lip)); float a=m.r*(.74+.46*d.r); vec3 alb=mix(vec3(.011,.014,.019),vec3(.108,.115,.128),a*a*1.12); alb=mix(alb,vec3(.024,.042,.040)*(.5+d.b),k.g*.55*smoothstep(.3,.6,d.b+.3*k.g)); alb=mix(alb,vec3(.34,.37,.40)*(.5+.8*d.r),lip); float wet=smoothstep(.45,.75,k.b)*.8; alb*=1.-.40*wet; float ao=max(lip,mix(.55,1.,smoothstep(.36,.56,m.g))); N=normalize(mix(N,vec3(0.,1.,0.),wet*.8)); alb*=mix(1.16,.70,smoothstep(3.5,13.,length((p-uFocus.xz)*vec2(1.,.82)))); c=lit(alb,N,ao,wet,.35); float rim=smoothstep(.62,.36,texture(tMap,u,3.5).g)*smoothstep(.25,.5,m.g); c+=uMoonCol*.045*rim*ev*(.4+d.r); }
+  if(dk<.99){ vec2 rd=(p-uCam.xz)/uCam.y; vec3 L=light(p); float t=uT; vec4 un=texture(tUn,gl_FragCoord.xy*uUn.xy); vec3 b=un.rgb; float a1=un.a; /* 雲與月先用四分之一像素畫好（BRIDGE_U），這裡只管清楚的斷口和石板 */
+    float wl=0.,wt=0.; if(texture(tMap,mapUv(p+rd*1.4),4.).g>.004) for(int i=1;i<=8;i++){ float s=float(i)*.34; vec2 pw=p+rd*s; if(wl<.5&&texture(tMap,mapUv(pw)).g>.20&&abs(pw.y)<39.8){ wl=1.; float a0=s-.34,b0=s; for(int j=0;j<5;j++){ float h=(a0+b0)*.5; if(texture(tMap,mapUv(p+rd*h)).g>.20) b0=h; else a0=h; } wt=b0; } }   // 橋身斷面：三層石砌，往下沒進霧裡
     if(wl>.5){ float dp=wt/1.85; vec2 bq=vec2(p.x*.50+floor(wt/.62)*.5,fract(wt/.62)); float st=noi(vec2(p.x*.11,wt*.16)).g; float jn=smoothstep(.0,.05,abs(fract(bq.x)-.5)*2.-.0)*smoothstep(.0,.12,bq.y)*smoothstep(1.,.90,bq.y); vec3 wall=mix(vec3(.060,.070,.086),vec3(.010,.015,.026),smoothstep(0.,.75,dp))*(.55+.9*st)*mix(.45,1.,jn); wall*=(uMoonCol*.60+uAmbT*1.6)*mix(.6,1.,ev)*1.25; wall+=wall*L*2.4+vec3(.17,.21,.26)*smoothstep(.20,.08,wt)*.55; b=mix(wall,b,max(smoothstep(.50,1.,dp),a1*smoothstep(.25,.75,dp)*.9)); }
     /* 月光石板：m.r 高位是輪廓與雲紋，k.b 是每塊的亂數；腳踩到的先亮 */
-    vec2 lu=(p-uLm.xy)*uLm.zw+.5; float ca=0.; for(int i=0;i<4;i++){ float an=float(i)*1.571+.6; ca=max(ca,texture(tLm,lu+vec2(cos(an),sin(an))*.75*uLm.zw).a); } float ce=texture(tLm,lu).a; float pr=max(sat(ca*1.7),smoothstep(.015,.17,lum(L))); pr=max(pr,.92*smoothstep(uArmy.z+4.2,uArmy.z+.6,length(p-uArmy.xy))); float gl=(smoothstep(.34,.85,m.r)+.30*smoothstep(.0,.45,m.r-.28*k.b))*step(abs(p.x),9.6); float id=k.b; float on=smoothstep(id*.62+.05,id*.62+.30,pr); float idle=.022+.018*sin(t*.8+id*30.+p.y*.35); float sw=smoothstep(.75,1.,sin(p.y*.32-p.x*.10-t*.9))*.07; vec3 gc=vec3(.62,.80,1.); float fill=step(.02,m.r)*step(abs(p.x),9.6);
-    b=mix(b,b*.40+gc*(.060+.05*id)+L*.12,on*.78*fill); b+=gc*gl*(idle+sw+on*.75)*mix(.75,1.,ev)*.66; b+=L*gl*on*.55; b*=1.-.55*sat(ce*1.25)*on;
+    if(abs(p.x)<12.){ vec2 lu=(p-uLm.xy)*uLm.zw+.5; float ca=0.; for(int i=0;i<4;i++){ float an=float(i)*1.571+.6; ca=max(ca,texture(tLm,lu+vec2(cos(an),sin(an))*.75*uLm.zw).a); } float ce=texture(tLm,lu).a; float pr=max(sat(ca*1.7),smoothstep(.015,.17,lum(L))); pr=max(pr,.92*smoothstep(uArmy.z+4.2,uArmy.z+.6,length(p-uArmy.xy))); float gl=(smoothstep(.34,.85,m.r)+.30*smoothstep(.0,.45,m.r-.28*k.b))*step(abs(p.x),9.6); float id=k.b; float on=smoothstep(id*.62+.05,id*.62+.30,pr); float idle=.022+.018*sin(t*.8+id*30.+p.y*.35); float sw=smoothstep(.75,1.,sin(p.y*.32-p.x*.10-t*.9))*.07; vec3 gc=vec3(.62,.80,1.); float fill=step(.02,m.r)*step(abs(p.x),9.6);
+    b=mix(b,b*.40+gc*(.060+.05*id)+L*.12,on*.78*fill); b+=gc*gl*(idle+sw+on*.75)*mix(.75,1.,ev)*.66; b+=L*gl*on*.55; b*=1.-.55*sat(ce*1.25)*on; }
     c=mix(b,c,dk); }
-  { float nd=texture(tMap,u,5.2).g; float w=smoothstep(.50,.10,nd)*im.x*im.y; vec2 q=p+(p-uCam.xz)/uCam.y*-1.5; float n=cl(q*1.9+17.,uT*2.2); float a=smoothstep(.55,.72,n)*w*.55*dk; c=mix(c,(vec3(.10,.14,.20)+light(p)*.35)*ev,a); }
-  gl_FragDepth=dk>.5?gl_FragCoord.z:.99999;   /* 缺口不擋住橋面以下的殘骸 */
-  if(vW.y>1.3&&(uFlip>.5||uInkW.x>.55)) discard; c=fogMix(crowd(c,vW.xz),vW); o=vec4(c*uDim,1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.); }`;
+  { float nd=texture(tMap,u,5.2).g; float w=smoothstep(.50,.10,nd)*im.x*im.y; if(w>.004){ vec2 q=p+(p-uCam.xz)/uCam.y*-1.5; float n=cl(q*1.9+17.,uT*2.2); float a=smoothstep(.55,.72,n)*w*.55*dk; c=mix(c,(vec3(.10,.14,.20)+light(p)*.35)*ev,a); } }
+  c=fogMix(crowd(c,vW.xz),vW); o=vec4(c*uDim,1.); if(uDebug>.5) o=vec4(0.,0.,0.,1.); }`;
 // 漂流水燈：十來盞順流而下，軍團靠近就被推開；一次實例繪製
 class Floats {
   constructor(st, model) {
@@ -119,12 +134,15 @@ class Floats {
   }
   lights(L, c) { if (this.mesh.visible) for (let i = 0; i < this.n; i++) L.add(this.x[i], this.z[i], 1.6, c, 0.13 * G.uEnv.value); }
 }
-export const GROUNDS = [TEMPLE, FERRY, BRIDGE];
+export const GROUNDS = [TEMPLE, FERRY, '#define DECK\n' + BRIDGE], UNDERS = [null, FERRY_U, BRIDGE_U];
 export class Stage {
   constructor(R) {
     this.R = R; this.group = new THREE.Group(); R.scene.add(this.group); this.i = -1; this.tex = [null, null, null]; this.job = [null, null, null]; this.t = 0;
-    const vs = `in vec3 position; uniform mat4 viewMatrix,projectionMatrix; out vec3 vW; void main(){ vW=vec3(position.x*170.+uFocus.x,0.,position.z*210.+uFocus.z); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`; const g = new THREE.PlaneGeometry(1, 1, 10, 12); g.rotateX(-Math.PI / 2); /* 要細分：整張地只用兩個三角形時，一半伸到鏡頭後面，直向畫面的插值會崩掉、整塊地的位置算錯 */ this.gu = { tMap: { value: null }, tMask: { value: null }, tDet: { value: null }, uMoonP: { value: new THREE.Vector4(0, 0, 30, 0) }, uBoss: { value: new THREE.Vector4(0, 0, 0, 0) }, uArmy: { value: new THREE.Vector4(0, 0, 0, 0) }, uKoi: { value: [new THREE.Vector4(0, 99, 0, 2.3), new THREE.Vector4(0, 99, 0, 1.7)] } };
+    const vs = `in vec3 position; uniform mat4 viewMatrix,projectionMatrix; out vec3 vW; void main(){ vW=vec3(position.x*170.+uFocus.x,0.,position.z*210.+uFocus.z); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`; const g = new THREE.PlaneGeometry(1, 1, 10, 12); g.rotateX(-Math.PI / 2); /* 要細分：整張地只用兩個三角形時，一半伸到鏡頭後面，直向畫面的插值會崩掉、整塊地的位置算錯 */ this.gu = { tMap: { value: null }, tMask: { value: null }, tDet: { value: null }, uMoonP: { value: new THREE.Vector4(0, 0, 30, 0) }, uBoss: { value: new THREE.Vector4(0, 0, 0, 0) }, uArmy: { value: new THREE.Vector4(0, 0, 0, 0) }, uKoi: { value: [new THREE.Vector4(0, 99, 0, 2.3), new THREE.Vector4(0, 99, 0, 1.7)] }, tUn: { value: null }, uUn: { value: new THREE.Vector4() } };
     this.grounds = GROUNDS.map(f => { const m = new THREE.Mesh(g, mat({ uniforms: this.gu, vertexShader: vs, fragmentShader: f })); m.frustumCulled = false; m.renderOrder = 2; m.visible = false; this.group.add(m); return m; });
+    { const m = this.gap = new THREE.Mesh(g, mat({ uniforms: this.gu, vertexShader: vs.replace('gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);', 'gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); gl_Position.z=gl_Position.w*.99998;'), fragmentShader: BRIDGE })); m.frustumCulled = false; m.renderOrder = 2.5; m.visible = false; this.group.add(m); }
+    // 水面與雲海是柔的：先畫在長寬各一半的貼圖上，地面再貼進去。第二、三關的地面成本約少一半，機器比較不燙
+    this.us = new THREE.Scene(); this.unders = UNDERS.map(f => { if (!f) return null; const m = new THREE.Mesh(g, mat({ uniforms: this.gu, vertexShader: vs, fragmentShader: f, depthTest: false, depthWrite: false })); m.frustumCulled = false; m.visible = false; this.us.add(m); return m; });
     // 貼地薄霧：一層，單位從霧裡穿出來，被推開的地方會露出地面
     this.fu = { uFl: { value: new THREE.Vector4(0.55, 0.5, 1, 0) } }; const fg = new THREE.PlaneGeometry(1, 1, 10, 12); fg.rotateX(-Math.PI / 2);
     this.fog = new THREE.Mesh(fg, mat({ uniforms: this.fu, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: `uniform vec4 uFl; in vec3 position; uniform mat4 viewMatrix,projectionMatrix; out vec3 vW; void main(){ vW=vec3(position.x*170.+uFocus.x,uFl.x,position.z*210.+uFocus.z); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, fragmentShader: `uniform vec4 uFl; in vec3 vW; out vec4 o; void main(){ if(uDebug>.5){ o=vec4(1./64.,0.,0.,0.); return; } vec2 p=vW.xz; vec4 f=field(p); vec2 w=uWind*uT; float n=noi(p*.030+w*.010).r*.62+noi(p*.083-w*.017+f.r*.05).g*.38; n=smoothstep(.36,.78,n); float ex=max(abs(p.x)-uEdge.x,0.)+max(abs(p.y)-uEdge.y,0.); float cut=sat(f.r*1.15); float fd=length((p-uFocus.xz)*vec2(1.,.82)); float a=uFl.y*n*(.30+.70*smoothstep(.40,.75,noi(p*.017-w*.006).g))*mix(.42,1.05,smoothstep(4.,15.,fd))*(1.-cut*.92)*uFl.z; a=max(a,sat(ex*.10)*.85); float rim=smoothstep(.12,.5,f.r)*smoothstep(1.1,.5,f.r)*n; a=sat(a+rim*.10*uFl.z); a*=1.-inkM().x;
@@ -138,6 +156,8 @@ export class Stage {
     this.lit = this.bake.lit.value;
     this.floats = R.models.wlantern ? new Floats(this, R.models.wlantern) : null;
   }
+  size(w, h) { this.ut?.dispose(); this.ut = new THREE.WebGLRenderTarget(Math.max(2, w >> 1), Math.max(2, h >> 1), { type: this.R.post.type, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); this.gu.uUn.value.set(1 / w, 1 / h, 0, 0); }
+  under(r, cam, i = this.i) { const m = this.unders[i]; if (!m || !this.ut) return; this.gu.tUn.value = null; m.visible = true; r.setRenderTarget(this.ut); r.render(this.us, cam); m.visible = false; this.gu.tUn.value = this.ut.texture; }
   async load() { const t = await loadImage('a-gdetail', { repeat: true, aniso: 4 }); this.gu.tDet.value = t; this.pk = { sc: new THREE.Scene(), cam: new THREE.Camera(), u: { t: { value: null } } }; const q = new THREE.Mesh(QUAD, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: this.pk.u, vertexShader: 'in vec3 position; out vec2 u; void main(){ u=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'precision highp float; in vec2 u; out vec4 o; uniform sampler2D t; void main(){ o=vec4(texture(t,vec2(u.x*.5,u.y)).g,texture(t,vec2(u.x*.5+.5,u.y)).g,0.,1.); }' })); q.frustumCulled = false; this.pk.sc.add(q); await this.prepare(0); }
   // 解碼地面貼圖，明度與高度打包成 RG8；換關前先叫
   prepare(i) {
@@ -165,7 +185,7 @@ export class Stage {
     if (sync) { while (!it.next().done); end(); return null; } return (async () => { while (this.baking === i) { if (it.next().done) { end(); return; } await new Promise(r => setTimeout(r)); } })();
   }
   set(i) {
-    this.want = i; if (this.tex[i]) this.apply(i); else this.prepare(i); if (this.i === i) return; this.i = i; const L = LAYOUTS[i]; this.L = L; this.grounds.forEach((g, k) => { g.visible = k === i; }); this.leaves.visible = !!L.leaves; this.lamps = L.items.filter(it => it[7] === 'lamp').map(it => [it[1] + (it[9]?.[0] || 0), it[2] + (it[9]?.[1] || 0), it[4] || 1, it[9]?.[2] || 1.35]); this.lit.fill(0); this.bakeTo(i, true); this.shadow(L);
+    this.want = i; if (this.tex[i]) this.apply(i); else this.prepare(i); if (this.i === i) return; this.i = i; const L = LAYOUTS[i]; this.L = L; this.grounds.forEach((g, k) => { g.visible = k === i; }); this.gap.visible = i === 2; this.leaves.visible = !!L.leaves; this.lamps = L.items.filter(it => it[7] === 'lamp').map(it => [it[1] + (it[9]?.[0] || 0), it[2] + (it[9]?.[1] || 0), it[4] || 1, it[9]?.[2] || 1.35]); this.lit.fill(0); this.bakeTo(i, true); this.shadow(L);
     const e = L.edge || [waves.stages[i].hw + 1.5, waves.stages[i].hl + 2]; G.uEdge.value.set(e[0], e[1], i === 2 ? 8.8 : 0, 0); const f = L.fog; G.uFogCol.value.setRGB(...f.col); G.uFogP.value.set(f.near, f.far, 0, 1); this.fu.uFl.value.set(Math.min(f.y, 0.16), f.k, 1, 0); /* 只到腳踝：再高會蓋住躺平的屍體，看起來像半透明 */ G.uMoonCol.value.setRGB(...L.moon); G.uAmbT.value.setRGB(...L.ambT); G.uAmbB.value.setRGB(...L.ambB); G.uWind.value.set(...L.wind); this.bake.mesh.material.uniforms.uAl.value.set(...(L.tint || [1, 1, 1]));
   }
   update(dt, w) {

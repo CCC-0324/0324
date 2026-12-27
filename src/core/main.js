@@ -39,7 +39,7 @@ const game = {
     const c = R.cam, near = VIEWS.findIndex(v => v > c.view + 0.04); if (!end) c.view = k ? Math.max(VIEW_MIN, Math.min(VIEW_MAX, c.view * k)) : VIEWS[near < 0 ? 0 : near]; ui.view(c.view);
     clearTimeout(st.vt); st.vt = setTimeout(() => { game.settings.view = +c.view.toFixed(3); Save.setSettings(game.settings); }, 400);
   },
-  unlock() { au.unlock(); }, best: () => Save.best(), saved: () => Save.load(), settings: Save.settings(), setSettings(s) { Object.assign(game.settings, s); Save.setSettings(game.settings); au.apply?.(game.settings); R.digits.on = game.settings.num !== false; },
+  unlock() { au.unlock(); }, best: () => Save.best(), saved: () => Save.load(), settings: Save.settings(), setSettings(s) { Object.assign(game.settings, s); Save.setSettings(game.settings); au.apply?.(game.settings); R.digits.on = game.settings.num !== false; R.q.mode(game.settings.pow); },
 };
 function logic() {
   if (st.bot) st.bot.act(w); else input.apply(w);
@@ -47,8 +47,10 @@ function logic() {
   R.sync(w); st.saveT += DT;
   if (!opt.stress && !opt.shot && (st.saveT > 30 || w.saveReq)) { if (w.saveReq) { st.stage0 = w.snapshot(); R.q.between(); } w.saveReq = 0; st.saveT = 0; Save.snap(w, st.stage0); }
 }
+// 兩張圖之間至少隔多久：120 Hz 的螢幕也只畫 60 格；暫停約 20 格，選卡片、開頭、結算與省電約 30 格。門檻比整數格略小，容許時間抖動
+const pace = () => st.mode === 'pause' ? 44 : st.mode === 'title' || st.mode === 'win' || st.mode === 'play' && (w.choosing || R.q.goal > 20) ? 27 : 10.5;
 function loop(now) {
-  requestAnimationFrame(loop); if (!st.ready || lost) return; const ms = st.last ? now - st.last : 16.7; st.last = now; const dt = Math.min(0.1, ms / 1000); st.frames++;
+  requestAnimationFrame(loop); if (!st.ready || lost || st.last && now - st.last < pace()) return; const ms = st.last ? now - st.last : 16.7; st.last = now; const dt = Math.min(0.1, ms / 1000); st.frames++;
   if (st.mode === 'play') {
     R.q.frame(ms); const D = R.dir; if (D.stop > 0) { D.stop -= dt; st.ts = 0.02; } else if (D.slow > 0) { D.slow -= dt; st.ts = D.slowK; } else st.ts += (1 - st.ts) * Math.min(1, dt * 10);
     if (w.choosing) { if (!st.choosing) { st.choosing = true; input.enabled = false; input.release(); if (st.bot) st.bot.act(w); else ui.choose(w, game); } if (st.bot) { w.step(); st.choosing = w.choosing > 0; } R.frame(w, dt * 0.15, 1, 0, 0, 0); }

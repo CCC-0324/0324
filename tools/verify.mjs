@@ -41,8 +41,17 @@ await run('same', async () => {
   const { World, Bot } = await simMod(); const w = new World(9, { axis: 1 }), bt = new Bot(9); for (let i = 0; i < 9000; i++) { bt.act(w); w.step(); } const s = JSON.parse(JSON.stringify(w.snapshot())), v = new World(1, { axis: 1 }); v.restore(s); const idle = q => { q.input.x = .3; q.input.z = -.6; q.input.pick = q.choosing ? 0 : -1; q.step(); }; for (let i = 0; i < 1500; i++) { idle(w); idle(v); } ok('讀檔後繼續跑，與沒中斷的結果相同', w.hash() === v.hash(), w.hash().toString(16));
 });
 
+// ---- 發燙：真機回饋（iPad 玩久了會燙、忽冷忽熱）----
+await run('heat', async () => {
+  const { Quality } = await import('../src/render/quality.js'), go = (q, sec, ms) => { for (let t = 0; t < sec * 1000; t += ms) q.frame(ms); };
+  { const q = new Quality(), s = []; for (let i = 0; i < 6; i++) { go(q, 240, 16.7); q.between(); s.push(q.L.px); } ok('標準畫面跑得再順，過關也不加畫素', s.every(v => v === 1.6e6), `${s.map(v => v / 1e4 + ' 萬').join('、')}`); }
+  { const q = new Quality(); go(q, 200, 16.7); go(q, 6, 24); const a = q.lv; for (let i = 0; i < 4; i++) { go(q, 240, 16.7); q.between(); } ok('跑久了才變慢（多半是熱降頻）：降一級後不再升回去', a === 3 && q.lv === 3, `${a} → ${q.lv}`); }
+  { const q = new Quality(); q.mode('fine'); const a = q.L.px; go(q, 20, 16.7); q.between(); const b = q.L.px; q.mode(''); ok('選「清晰」才會加畫素，切回標準就降回來', a === 2.4e6 && b === 4e6 && q.L.px === 1.6e6, `${a / 1e4} 萬 → ${b / 1e4} 萬 → ${q.L.px / 1e4} 萬`); }
+  { const q = new Quality(); q.mode('eco'); go(q, 60, 33.4); ok('省電模式每秒 30 格，不會被當成跑不動而降級', q.lv === 2 && !q.capped, `等級 ${q.lv}`); }
+});
+
 // ---- 瀏覽器 ----
-let B = null, B2 = null; const need = ['view', 'budget', 'soak', 'save', 'touch'].some(on); const launch = () => chromium.launch({ args: [...ARGS, '--enable-precise-memory-info', '--js-flags=--expose-gc'] }); if (need) B = await launch(); if (on('soak')) B2 = await launch(); // 自動玩 10 分鐘用自己的瀏覽器：同一個瀏覽器只有一條繪圖執行緒，會把預算段的開頁餓到逾時
+let B = null, B2 = null; const need = ['view', 'budget', 'soak', 'save', 'touch', 'pace'].some(on); const launch = () => chromium.launch({ args: [...ARGS, '--enable-precise-memory-info', '--js-flags=--expose-gc'] }); if (need) B = await launch(); if (on('soak')) B2 = await launch(); // 自動玩 10 分鐘用自己的瀏覽器：同一個瀏覽器只有一條繪圖執行緒，會把預算段的開頁餓到逾時
 const open = async (q, W, H, { br = B, ...o } = {}) => { const c = await br.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, ...o }), p = await c.newPage(); p.err = []; p.req = []; p.on('pageerror', e => p.err.push(String(e.stack).slice(0, 300))); p.on('console', m => { if (m.type() === 'error') p.err.push(m.text().slice(0, 300)); }); p.on('request', r => { if (!/^(file|data|blob):/.test(r.url())) p.req.push(r.url()); }); await c.setOffline(true); await p.goto(`${URL_}?${q}`); await p.waitForFunction('window.__ready', null, { timeout: 90000 }); return p; };
 const lum = async (p, buf) => p.evaluate(async b => { const im = await createImageBitmap(await (await fetch('data:image/png;base64,' + b)).blob()), c = new OffscreenCanvas(64, 64), x = c.getContext('2d'); x.drawImage(im, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data; let s = 0, s2 = 0; for (let i = 0; i < d.length; i += 4) { const l = (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11); s += l; s2 += l * l; } const n = d.length / 4; return [s / n, Math.sqrt(s2 / n - (s / n) ** 2)]; }, buf.toString('base64'));
 
@@ -104,5 +113,10 @@ const touch = () => run('touch', async () => {
   }
   ok('觸控沒有錯誤', !p.err.length, p.err.slice(0, 2).join(' | ')); await p.context().close();
 });
-if (need) { await Promise.all([soak(), (async () => { await view(); await Promise.all([save(), touch()]); await budget(); })()]); await B.close(); await B2?.close(); }
+// 用假的時鐘推每一幀，數實際畫了幾張：120 Hz 的螢幕也只畫 60 張，暫停更少
+const pace = () => run('pace', async () => {
+  const p = await open('q=5&debug=1&seed=3', 402, 874), r = await p.evaluate(async () => { const { game, st, R, w } = __hy, S = {}; game.start(); window.requestAnimationFrame = f => { S.f = f; return 1; }; await new Promise(k => setTimeout(k, 400)); R.draw = () => {}; let t = st.last + 100; const tick = hz => { t += 1000 / hz; const f = S.f; S.f = null; f(t); }, n = hz => { w.upNext = 1e9; tick(hz); const a = st.frames; for (let i = 0; i < hz * 2; i++) tick(hz); return (st.frames - a) / 2; }; const o = {}; R.q.lock = false; o.a = [n(60), n(120)]; game.setSettings({ pow: 'eco' }); o.b = [n(60), n(120)]; game.setSettings({ pow: '' }); game.pause?.(); o.m = st.mode; o.c = [n(60), n(120)]; return o; });
+  const near = (v, x) => v.every(k => Math.abs(k - x) <= 1.5); ok('60 與 120 Hz 螢幕都只畫 60 格', near(r.a, 60), r.a.join('、')); ok('省電模式每秒 30 格', near(r.b, 30), r.b.join('、')); ok('暫停時每秒最多 20 格', r.m === 'pause' && near(r.c, 20), `${r.m} ${r.c.join('、')}`); ok('切換畫面模式沒有錯誤', !p.err.length, p.err.slice(0, 2).join(' | ')); await p.context().close();
+});
+if (need) { await Promise.all([soak(), (async () => { await view(); await Promise.all([save(), touch(), pace()]); await budget(); })()]); await B.close(); await B2?.close(); }
 console.log(fails.length ? `\n${fails.length} 項失敗（共 ${total} 項，${sec()}）\n${fails.map(f => '- ' + f).join('\n')}` : `\n共 ${total} 項，${sec()}\n${only.length ? '（只跑部分項目：' + only.join('、') + '）' : 'ALL PASS'}`); process.exit(fails.length ? 1 : 0);

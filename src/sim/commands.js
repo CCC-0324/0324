@@ -31,6 +31,7 @@ function startSac(w) {
 }
 function stepSac(w) {
   w.sacT += DT;
+  for (let k = w.sacI; k < w.sacN; k++) { const i = w.sacQ[k]; if (!w.alive[i]) continue; const dx = w.x[i] - w.sx, dz = w.z[i] - w.sz, r = Math.hypot(dx, dz) || 1; if (r < 2.8) { w.x[i] += dx / r * 4.5 * DT; w.z[i] += dz / r * 4.5 * DT; } } // 等著炸的往外讓開，主角四周留空，不會被白光蓋住
   while (w.sacI < w.sacN && w.sacT >= w.sacI * SAC_STEP) {
     const i = w.sacQ[w.sacI++], last = w.sacI === w.sacN; if (!w.alive[i]) continue;
     const x = w.x[i], z = w.z[i], p = dmgOf(w, i); w.souls += units.sac.back * (w.tier[i] > 1 ? 3 : 1); /* 一半的魂回到燈裡，馬上能讓屍體站起來 */ w.alive[i] = 0; w.gen[i]++; w.nA--;

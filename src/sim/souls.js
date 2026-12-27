@@ -56,6 +56,7 @@ export function fuse(w, a, b, c, t, fam) {
 }
 export function tryMerge(w) {
   if (w.alive[BOSS] && w.state[BOSS] === S.DIE) return false; // Boss 倒下時別搶戲
+  if (w.sacN) return false; // 獻祭的連鎖炸完才合成，一次只演一件事
   for (let t = 1; t <= 3; t++) {
     if (tierCount(w, t + 1) >= quota(w, t + 1)) continue;
     let best = -1, bn = 2;

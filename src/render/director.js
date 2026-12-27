@@ -174,7 +174,7 @@ export class Director {
       case T.GULP: rb.put(a, 0.5, b, a, 1.6, b, w.x[BOSS], 2.4, w.z[BOSS], w.x[BOSS], 1.5, w.z[BOSS], 0.4, 0.16, 0.6, TIERC[d - 1], 1.4, 0, 0); break;
       case T.SPIT: if (c) { R.cam.shake(0.4); this.flash(a, b, 11, PAL.cyan, 1.5, 1); dc.put(a, b, 0, 1, 9, 0.8, D.SHOCK, PAL.cyan, 1.8); p.burst(34, a, 1.5, b, 7, 6, 1.1, 0.3, P.SPIRIT, PAL.cyan, 1.3, 1, 3, 1, 0, 0); } break;
       case T.ROOT: rb.put(c, 1.6, d, (a + c) / 2, 2.4, (b + d) / 2, a, 1.5, b, a, 0.3, b, 1.8, 0.07, 1, PAL.poison, 0.6, 1, 0, 0.3); break;
-      case T.CHARM: dc.put(a, b, 0, 1, 7.5, 0.5, D.BIND, PAL.poison, 0.38); this.flash(a, b, 8, PAL.poison, 1, 0.7); break;
+      case T.CHARM: dc.put(a, b, 0, 1, 7.5, 0.5, D.BIND, PAL.poison, 0.38); this.flash(a, b, 6.5, PAL.poison, 0.5, 0.6); break;
       case T.UNCHARM: dc.put(a, b, 0, 0.3, 1.4, 0.4, D.SHOCK, PAL.cyan, 1.2); break;
       case T.STAGE: if (b || c) { R.onShift(b, c); } R.setStage(w.stage); break;
       case T.DEAD: this.slow = 2.5; this.slowK = 0.25; this.dimT = 0.45; this.flash(a, b, 9, PAL.lamp, 1.4, 1.6); break;

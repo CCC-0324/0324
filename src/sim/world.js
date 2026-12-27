@@ -152,8 +152,8 @@ export class World {
     return { v: 1, s, b: btoa(b) };
   }
   restore(o) {
-    if (!o || o.v !== 1) return false;
-    const b = atob(o.b); if (b.length !== BYTES) return false;
+    if (!o || o.v !== 1 || !o.s || !o.s.bossLog) return false;
+    let b; try { b = atob(o.b); } catch { return false; } if (b.length !== BYTES) return false;
     const u = new Uint8Array(this.buf); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
     for (const k of SCALARS) this[k] = o.s[k] ?? 0;
     for (let i = 0; i < 3; i++) this.bossLog[i] = o.s.bossLog[i];

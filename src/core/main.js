@@ -80,6 +80,7 @@ function startStress() {
 let lost = false; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; if (st.mode === 'play') keep(); clearTimeout(st.lostT); st.lostT = setTimeout(() => { if (lost) { try { sessionStorage.setItem('hy.resume', '1'); } catch { /* 忽略 */ } location.reload(); } }, 4000); }, false);
 cv.addEventListener('webglcontextrestored', () => { clearTimeout(st.lostT); if (st.mode === 'play') game.pause(); R.restore(w).then(() => { lost = false; size(); st.last = 0; st.restored = (st.restored || 0) + 1; }).catch(() => location.reload()); }, false);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (st.mode === 'play') { keep(); if (!st.bot) game.pause(); } au.suspend?.(); } else { st.last = 0; au.resume?.(); } });
+for (const k of ['touchend', 'pointerup']) addEventListener(k, () => { if (!document.hidden) au.wake?.(); }, { capture: true, passive: true });
 addEventListener('pagehide', () => { if (st.mode === 'play' || st.mode === 'pause') keep(); });
 let rz; const onSize = () => { clearTimeout(rz); rz = setTimeout(size, 60); }; addEventListener('resize', onSize); addEventListener('orientationchange', onSize); visualViewport?.addEventListener('resize', onSize);
 R.q.onCap = () => ui.toast('手機正在省電模式，畫面被限制在每秒 30 格');

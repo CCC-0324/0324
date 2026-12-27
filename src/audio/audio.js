@@ -6,7 +6,7 @@ const LOOPS = { wind: 1, water: 1, drone: 1, choir: 1 };
 export class Audio {
   constructor() { this.c = null; this.b = {}; this.last = {}; this.v = []; this.mute = false; this.combo = 0; this.comboT = 0; this.inten = 0; this.next = 0; this.step = 0; this.md = 2; this.hyK = 0; this.m = 'title'; this.log = null; }
   unlock() { // 只能在點擊裡呼叫
-    if (this.c) { this.c.resume?.(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { const c = this.c = new AC({ latencyHint: 'interactive' });
+    if (this.c) { this.wake(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { const c = this.c = new AC({ latencyHint: 'interactive' });
       this.out = c.createGain(); this.out.gain.value = this.mute ? 0 : 0.85; const cp = c.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 5; cp.attack.value = 0.004; cp.release.value = 0.18; this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 18000; this.sfx = c.createGain(); this.mus = c.createGain(); this.mus.gain.value = 0.55; this.sfx.connect(this.lp); this.mus.connect(this.lp); this.lp.connect(cp); cp.connect(this.out); this.out.connect(c.destination);
       // 短殘響：用雜訊衰減做脈衝
       const n = Math.floor(c.sampleRate * 1.9), ir = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let y = 0; for (let i = 0; i < n; i++) { y += ((Math.random() * 2 - 1) - y) * (0.55 * Math.exp(-i / n * 2.2) + 0.05); d[i] = y * Math.pow(1 - i / n, 2.6); } } this.rv = c.createConvolver(); this.rv.buffer = ir; this.rg = c.createGain(); this.rg.gain.value = 0.5; this.rv.connect(this.rg); this.rg.connect(this.lp);
@@ -85,5 +85,7 @@ export class Audio {
     const mel = [0, , , 1, , , 2, , 3, , , , 1, , , ,][h]; if ((mel !== undefined && Math.random() < (play ? 0.42 : 0.55)) || (h === 0 && bar % 2 === 0)) { this.md += Math.floor(Math.random() * 5) - 2; this.md = Math.max(-2, Math.min(7, this.md)); P(this.md > 2 ? 'qinH' : 'qin', 0.42, semi(deg(this.md) - (this.md > 2 ? 12 : 0)), { rev: 0.6 }); } if (h === 0 && bar % 4 === 0 && Math.random() < 0.7) P('flute', play ? 0.16 : 0.26, semi(deg([0, 2, 3, 1][Math.floor(Math.random() * 4)]) - 0), { rev: 1 });
   }
   apply(s) { this.mute = !!s.mute; if (this.c) this.out.gain.setTargetAtTime(this.mute ? 0 : 0.85, this.c.currentTime, 0.05); }
-  suspend() { this.c?.suspend?.(); } resume() { if (this.c) this.c.resume?.(); }
+  suspend() { this.c?.suspend?.(); } resume() { this.wake(); }
+  // 電話、Siri、鎖定畫面打斷後，iOS 要在下一次點擊裡才肯恢復
+  wake() { const c = this.c; if (c && c.state !== 'running' && c.state !== 'closed') c.resume?.()?.catch?.(() => {}); }
 }

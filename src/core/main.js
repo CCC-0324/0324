@@ -24,6 +24,7 @@ const st = { mode: 'boot', acc: 0, last: 0, bot: null, saveT: 0, ts: 1, stop: 0,
 function axis() { return innerHeight >= innerWidth ? 1 : 0; }
 function size() { w.axis = axis(); R.resize(innerWidth, innerHeight); ui.layout?.(innerWidth, innerHeight); }
 
+const keep = () => { if (w.phase !== PH.DEAD) Save.snap(w, st.stage0); }; // 倒下的那一局不留存檔
 const game = {
   start(from) { // 新的一局或接續
     const low = st.mode === 'title' || st.mode === 'win'; if (low) R.rise();
@@ -31,8 +32,8 @@ const game = {
     w.axis = axis(); R.dir.tail = w.evHead; R.snap(w); R.setStage(w.stage); R.dir.dimT = 1; if (low) R.dir.dim = 0; else R.inkIn = 1; R.hero.fresh = true; R.field.first = true; R.sync(w); st.acc = 0; st.choosing = false; game.go('play'); w.emit(T.STAGE, w.stage, 0, 0, 0, 0, 0); if (w.phase === PH.DEAD) w.phase = PH.PLAY;
   },
   retry() { const s = st.stage0; if (s) { w.restore(s); w.axis = axis(); R.snap(w); R.sync(w); R.dir.tail = w.evHead; R.dir.dimT = 1; R.setStage(w.stage); R.inkIn = 1; game.go('play'); } else game.start(); },
-  go(m) { st.mode = m; if (m === 'play') st.ended = false; input.enabled = m === 'play'; if (m !== 'play') input.release(); ui.show(m, w, game); au.mode?.(m); st.last = 0; },
-  pause() { if (st.mode === 'play' && !w.choosing) game.go('pause'); }, resume() { game.go('play'); }, quit() { Save.snap(w, st.stage0); game.go('title'); },
+  go(m) { clearTimeout(st.over); st.over = 0; /* 上一局的結算不會追到下一局 */ st.mode = m; if (m === 'play') st.ended = false; input.enabled = m === 'play'; if (m !== 'play') input.release(); ui.show(m, w, game); au.mode?.(m); st.last = 0; },
+  pause() { if (st.mode === 'play' && !w.choosing && w.phase < PH.DEAD) game.go('pause'); }, resume() { game.go('play'); }, quit() { keep(); game.go('title'); },
   pick(i) { w.input.pick = i; w.step(); st.choosing = false; R.dir.run(w); input.enabled = true; ui.show('play', w, game); },
   // 視野：k 是相對倍率（兩指、滾輪），0 是換下一段；存進設定
   view(k, end) {
@@ -45,7 +46,7 @@ function logic() {
   if (st.bot) st.bot.act(w); else input.apply(w);
   const t0 = performance.now(); w.step(); st.lms = (st.lms || 0) * 0.95 + (performance.now() - t0) * 0.05; st.lmax = Math.max(st.lmax || 0, performance.now() - t0);
   R.sync(w); st.saveT += DT;
-  if (!opt.stress && !opt.shot && (st.saveT > 30 || w.saveReq)) { if (w.saveReq) { st.stage0 = w.snapshot(); R.q.between(); } w.saveReq = 0; st.saveT = 0; Save.snap(w, st.stage0); }
+  if (!opt.stress && !opt.shot && (st.saveT > 30 || w.saveReq)) { if (w.saveReq) { st.stage0 = w.snapshot(); R.q.between(); } w.saveReq = 0; st.saveT = 0; keep(); }
 }
 // 兩張圖之間至少隔多久：120 Hz 的螢幕也只畫 60 格；暫停約 20 格，選卡片、開頭、結算與省電約 30 格。門檻比整數格略小，容許時間抖動
 const pace = () => st.mode === 'pause' ? 44 : st.mode === 'title' || st.mode === 'win' || st.mode === 'play' && (w.choosing || R.q.goal > 20) ? 27 : 10.5;
@@ -76,10 +77,10 @@ function startStress() {
   setupStress(w); R.snap(w); R.sync(w); R.setStage(Math.max(0, +(Q.get('stage') || 0))); st.mode = 'stress'; ui.show('stress'); ui.el.dbg.classList.remove('hide'); const b = ui.el.copy = document.createElement('button'); b.className = 'copy hide'; b.textContent = '複製報告'; b.onclick = async () => { const s = report(); try { await navigator.clipboard.writeText(s); b.textContent = '已複製'; } catch { const ta = document.createElement('textarea'); ta.value = s; ta.className = 'ta'; ta.readOnly = true; ui.root.append(ta); ta.focus(); ta.select(); b.textContent = '請長按文字複製'; } }; ui.root.append(b);
 }
 // ---- 繪圖環境被收回 ----
-let lost = false; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; if (st.mode === 'play') Save.snap(w, st.stage0); clearTimeout(st.lostT); st.lostT = setTimeout(() => { if (lost) { try { sessionStorage.setItem('hy.resume', '1'); } catch { /* 忽略 */ } location.reload(); } }, 4000); }, false);
+let lost = false; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; if (st.mode === 'play') keep(); clearTimeout(st.lostT); st.lostT = setTimeout(() => { if (lost) { try { sessionStorage.setItem('hy.resume', '1'); } catch { /* 忽略 */ } location.reload(); } }, 4000); }, false);
 cv.addEventListener('webglcontextrestored', () => { clearTimeout(st.lostT); if (st.mode === 'play') game.pause(); R.restore(w).then(() => { lost = false; size(); st.last = 0; st.restored = (st.restored || 0) + 1; }).catch(() => location.reload()); }, false);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (st.mode === 'play') { Save.snap(w, st.stage0); if (!st.bot) game.pause(); } au.suspend?.(); } else { st.last = 0; au.resume?.(); } });
-addEventListener('pagehide', () => { if (st.mode === 'play' || st.mode === 'pause') Save.snap(w, st.stage0); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (st.mode === 'play') { keep(); if (!st.bot) game.pause(); } au.suspend?.(); } else { st.last = 0; au.resume?.(); } });
+addEventListener('pagehide', () => { if (st.mode === 'play' || st.mode === 'pause') keep(); });
 let rz; const onSize = () => { clearTimeout(rz); rz = setTimeout(size, 60); }; addEventListener('resize', onSize); addEventListener('orientationchange', onSize); visualViewport?.addEventListener('resize', onSize);
 R.q.onCap = () => ui.toast('手機正在省電模式，畫面被限制在每秒 30 格');
 

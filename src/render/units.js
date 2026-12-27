@@ -124,7 +124,7 @@ export class Units {
   face(w, i, fast) {
     let y = w.yaw[i]; y -= Math.round(y / 6.28319) * 6.28319; const a = Math.abs(y), q = y >= 0 ? 1 : -1, born = !this.rs[i];
     if (born) this.rs[i] = a < 2.7 ? q : w.x[i] >= w.sx ? 1 : -1; else if (a < 2.5) this.rs[i] = q; /* 換邊要轉過頭才算，免得正背對時左右抖 */
-    const m = i < MA ? (w.tier[i] > 2 ? 1.05 : 1.40) : 1.70, t = a <= m ? y : this.rs[i] * (m + ((q === this.rs[i] ? a : 3.14159) - m) * (fast ? 0.65 : 0.28)); let e = t - this.ry[i]; e -= Math.round(e / 6.28319) * 6.28319; return this.ry[i] = born ? t : this.ry[i] + e * 0.25;
+    const m = i < MA ? (w.tier[i] > 2 ? 0.62 + 0.62 * (i * 0.618 % 1) /* 每隻側到哪裡不一樣：三隻石獅排在一起才不像複製貼上 */ : 1.15 + 0.40 * (i * 0.618 % 1)) : 1.70, t = a <= m ? y : this.rs[i] * (m + ((q === this.rs[i] ? a : 3.14159) - m) * (fast ? 0.65 : 0.28)); let e = t - this.ry[i]; e -= Math.round(e / 6.28319) * 6.28319; return this.ry[i] = born ? t : this.ry[i] + e * 0.25;
   }
   // 衝鋒的撞擊：半徑內的敵人在畫面上被掀飛再落回原位
   ram(x, z, t, r) { const q = this.im ||= []; q.push([x, z, t, r]); if (q.length > 5) q.shift(); }
@@ -161,7 +161,7 @@ export class Units {
         else { d[o] = d[o + 4] = X; d[o + 1] = d[o + 5] = Z; d[o + 2] = w.pyaw[i] + spin2; d[o + 6] = w.yaw[i] + spin2; d[o + 3] = y0 + (T < HY_OUT ? w.py[i] : 0); d[o + 7] = y1 + (T < HY_OUT ? w.y[i] : 0); } continue;
       }
       let wn = 0; if (!ally) { for (let z = 0; z < MZ; z++) if (w.zAlive[z] && w.zType[z] !== 3 && w.zType[z] !== 4 && (w.zX[z] - w.x[i]) ** 2 + (w.zZ[z] - w.z[i]) ** 2 < w.zR[z] ** 2) { wn = 1; break; } wn = this.wf[i - MA] += (wn - this.wf[i - MA]) * 0.25; }
-      const o = this.put(b, i, w, seed, sc, col.r, col.g, col.b, glow, top, bot, lean, flash, w.clip[i], w.clipT[i], this.pc[i], this.pcT[i], w.clipT[i]); if (o === undefined) continue; const d = b.data; d[o + 22] += inert + (ally && st === S.FREE ? Math.min(0.17, Math.max(0, v - 0.6) * 0.045) : 0); if (spin) { d[o + 2] += spin; d[o + 6] += spin; }
+      const o = this.put(b, i, w, seed, ally && w.tier[i] === 3 ? sc * (0.93 + 0.14 * (i * 0.382 % 1)) : sc, col.r, col.g, col.b, glow, top, bot, lean, flash, w.clip[i], w.clipT[i], this.pc[i], this.pcT[i], w.clipT[i]); if (o === undefined) continue; const d = b.data; d[o + 22] += inert + (ally && st === S.FREE ? Math.min(0.17, Math.max(0, v - 0.6) * 0.045) : 0); if (spin) { d[o + 2] += spin; d[o + 6] += spin; }
       if (!ally && i < BOSS && w.nA > 12) { const q = Math.min(1, Math.max(0, (w.armyR + 1.8 - Math.hypot(w.x[i] - w.sx, w.z[i] - w.sz)) / 1.8)); wn = Math.max(wn, 0.5 * q); } /* 貼進隊伍裡的敵人收成墨影、只留眼睛和紅邊：混戰裡一眼分得出誰是誰 */
       if (!ally && this.wide && i !== BOSS) { const q = (w.time - w.born[i]) / 0.8; if (q < 1) lift -= 1.9 * (1 - q) * (1 - q); } /* 拉遠看得到出生點：從地上的墨霧裡站起來，不憑空出現 */ if (!ally) d[o + 18] = wn; if (kick) { d[o + 22] -= (ally ? 0.42 : k0 ? 0.52 : 0.80) * kick; /* 盾兵、退靈師身上有大板子，仰太多會變成一片紙 */ d[o + 16] *= 1 + 0.07 * kick; } if (!ally && rush && hitT < 0.32) { const g = q => q > 0 && q < 0.32 ? 0.85 * Math.sin(q / 0.32 * 3.14) : 0; lift = Math.max(lift, g(hitT)); d[o + 22] -= 0.7 * g(hitT); } /* 衝鋒撞到的敵人整隻離地 */ if (!ally && this.im?.length) { const v = this.toss(w, i); if (v > lift) { lift = v; d[o + 18] = Math.max(wn, Math.min(0.85, v * 0.6)); /* 掀在半空的收成一筆墨影，不和前緣糊成紫紅色塊 */ d[o + 22] = -0.18 * v; spin += v * (i & 1 ? 1.1 : -1.1); } }
       if (!ally && i !== BOSS) { // 重擊：被震地、衝擊波、金階打中的敵人整隻彈起來再落下。只在畫面上，規則裡的位置不變

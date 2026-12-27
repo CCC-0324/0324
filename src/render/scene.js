@@ -52,7 +52,7 @@ vec3 lit(vec3 alb,vec3 N,float ao,float wet,float rough){
   vec2 rp=p+R.xz*(.75/max(R.y,.25)); if(wet>.004) c+=light(rp)*wet*(.10+fr*1.6); float ls=pow(sat(dot(R,normalize(uLamp.xyz-vW))),26.); c+=uLampCol*uLamp.w*ls*(.10+.9*wet)*.9/(1.+.06*dot(uLamp.xyz-vW,uLamp.xyz-vW));
   return c; }`;
 const TEMPLE = GND + /* glsl */`
-void main(){ vec2 p=vW.xz,u=mapUv(p); vec2 e=vec2(1./1024.,1./2048.); vec2 m=texture(tMap,u).rg; float hx=texture(tMap,u+vec2(e.x,0.)).g-m.g, hz=texture(tMap,u+vec2(0.,e.y)).g-m.g; vec4 k=texture(tMask,u); vec3 d=texture(tDet,p*.21).rgb, d2=texture(tDet,p*.077+.3).rgb; float pv=smoothstep(.35,.65,k.r),sand=smoothstep(.25,.75,(1.-k.a)*2.)*(1.-pv);
+void main(){ vec2 p=vW.xz,u=mapUv(p); vec2 e=vec2(1./1024.,1./2048.); vec2 m=texture(tMap,u).rg; float hx=texture(tMap,u+vec2(e.x,0.)).g-m.g, hz=texture(tMap,u+vec2(0.,e.y)).g-m.g; vec4 k=texture(tMask,u); k.ga=texture(tMask,u+((noi(p*.055).rg-.5)*3.+(noi(p*.31+.4).rg-.5)*.9)*uMapS.xy).ga; /* 砂地邊揉彎，不是一條直線 */ vec3 d=texture(tDet,p*.21).rgb, d2=texture(tDet,p*.077+.3).rgb; float pv=smoothstep(.35,.65,k.r),sand=smoothstep(.25,.75,(1.-k.a)*2.)*(1.-pv);
   float dt=mix(mix(mix(d.g,d.b,smoothstep(.35,.7,d2.g+k.g*.5)*.8),d.r,pv),d.r*.5+.3,sand); float bx=dFdx(dt),bz=dFdy(dt);
   vec3 N=vec3(-hx*mix(6.5,8.5,sand),1.,-hz*mix(6.5,8.5,sand)); vec3 q1=dFdx(vW),q2=dFdy(vW); N.xz-=vec2(bx/max(1e-4,length(q1)),-bz/max(1e-4,length(q2)))*mix(.022,.010,max(pv,sand)); N=normalize(N);
   float gap=smoothstep(.30,.44,m.g+(d.r-.5)*.34+(d2.g-.5)*.10); pv*=mix(1.,gap,smoothstep(.35,.65,k.r)*.92); float a=m.r*(.62+.76*dt); vec3 stone=mix(vec3(.034,.046,.062),vec3(.200,.238,.286),a*a*1.25), soil=mix(vec3(.022,.027,.032),vec3(.080,.086,.088),a)*(.8+.5*d.g), leaf=vec3(.150,.105,.050);

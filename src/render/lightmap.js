@@ -25,7 +25,7 @@ export class LightMap {
     for (let i = 0; i < BOSS; i++) {
       if (!w.alive[i] || w.state[i] === S.GONE) continue; const x = L(w.px[i], w.x[i]), z = L(w.pz[i], w.z[i]);
       if (i < MA) { if (hide && w.state[i] === S.HY) continue; const t = w.tier[i], fl = 0.88 + 0.12 * Math.sin(w.time * 7 + i * 2.1); const rs = w.state[i] === S.RISE ? 2.4 : 1; this.add(x, z, w.r[i] * 2.3 + 1.35, w.charm[i] > 0 ? PAL.poison : TIERC[t - 1], [0.23 * this.d1, 0.34, 0.46, 0.30][t - 1] * fl * rs /* 金階腳下的暖光收一半：地上的暖光只能是燈 */ * (w.kind[i] === F.CROW ? 0.6 : 1), w.r[i] * (w.kind[i] === F.CROW ? 0.8 : 1.45)); }
-      else { const k = w.kind[i], s = w.state[i], hot = s === S.FUSE || s === S.CAST || s === S.ATK; this.add(x, z, hot ? 1.35 : 1.9, hot ? (k === ET.EXORCIST ? PAL.poison : PAL.blood) : MIST, (s === S.FUSE ? 1.1 : s === S.CAST ? 0.6 : s === S.ATK ? 0.3 : 0.32 * (1 - 0.72 * Math.min(1, Math.max(0, (Math.hypot(x - w.sx, z - w.sz) - 7.5) / 6)))), w.r[i] * 1.0); } // 平時腳下墊一層灰白，黑身體才分得出隻數；離燈越遠霧光越收，外圈沉進夜裡只剩紅臉，前線才跳得出來
+      else { const k = w.kind[i], s = w.state[i], hot = s === S.FUSE || s === S.CAST || s === S.ATK; this.add(x, z, hot ? 1.35 : 1.9, hot ? (k === ET.EXORCIST ? PAL.poison : PAL.blood) : MIST, (s === S.FUSE ? 1.1 : s === S.CAST ? 0.6 : s === S.ATK ? 0.3 : 0.32), w.r[i] * 1.0); } // 平時腳下墊一層灰白，黑身體才分得出隻數
     }
     for (let i = 0; i < MP; i++) if (w.pAlive[i]) this.add(L(w.ppX[i], w.pX[i]), L(w.ppZ[i], w.pZ[i]), 1.5, w.pTier[i] > 3 ? PAL.gold : PAL.cyan, w.pTier[i] > 3 ? 0.22 : 0.45);
     for (let c = 0; c < MC; c++) if (w.cAlive[c] && w.cState[c]) { const u = w.cConv[c]; this.add(w.cX[c], w.cZ[c], 1.4 + u * 1.3, PAL.cyan, 0.4 + u * 0.9); }

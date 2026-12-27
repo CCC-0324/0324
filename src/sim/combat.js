@@ -277,7 +277,9 @@ export function stepEnemies(w) {
     const ty = w.kind[i], d = ET[ty], st = w.state[i]; w.stT[i] += DT;
     if (w.slow[i] > 0) w.slow[i] -= DT; if (w.brk[i] > 0) w.brk[i] -= DT; w.cd[i] -= DT * (w.slow[i] > 0 ? 0.6 : 1);
     if (st === S.RISE) { if (w.stT[i] > 0.5) { w.state[i] = S.FREE; w.stT[i] = 0; } continue; }
-    if ((w.hyT > 0 || hush) && st !== S.STUN) { integrate(w, i, 0, 0, 0.12); w.setClip(i, C.HIT); continue; }
+    if ((w.hyT > 0 || hush) && st !== S.STUN) { // 百鬼夜行、Boss 倒下：先愣一下，再面向召喚師一步步往後退
+      const bx = w.x[i] - w.sx, bz = w.z[i] - w.sz, bd = Math.hypot(bx, bz) || 1, go = (hush ? w.stT[BOSS] : w.hyT) > 0.9 + w.spin[i] * 0.7 && bd < 17, v = go ? 0.8 + w.spin[i] * 0.7 : 0;
+      integrate(w, i, bx / bd * v, bz / bd * v, 0.12); w.yaw[i] = turn(w.yaw[i], Math.atan2(-bx, -bz), 0.12); w.setClip(i, go ? C.WALK : C.HIT); continue; }
     if (st === S.STUN) { if (w.stT[i] > (w.brk[i] > 0 ? 1.1 : 0.4)) { w.state[i] = S.FREE; w.stT[i] = 0; } integrate(w, i, 0, 0, 0.3); continue; }
     const sdx = w.sx - w.x[i], sdz = w.sz - w.z[i], sd = Math.hypot(sdx, sdz) || 1;
     if (sd > 42 && w.phase !== PH.CLEAR) { w.x[i] = w.px[i] = w.sx + sdx * 0.55; w.z[i] = w.pz[i] = w.sz + sdz * 0.55; continue; }

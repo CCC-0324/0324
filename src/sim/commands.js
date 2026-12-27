@@ -1,6 +1,7 @@
 // 衝鋒、獻祭、百鬼夜行
 import { DT, MA, NU, MZ, BOSS, S, C, T, PH, HY_T, HY_SW, CHARGE_T, CHARGE_CD, SAC_CD, SAC_N, SAC_MIN, SAC_STEP } from './const.js';
 import units from '../../data/units.json';
+import { tryMerge } from './souls.js';
 import { areaHurt, hurt, dmgOf } from './combat.js';
 
 const POW = units.tiers.power;
@@ -19,11 +20,12 @@ export function stepCommands(w) {
 }
 const tmp = new Int16Array(MA);
 function startSac(w) {
-  // 最低階 20 隻，依離召喚師距離由外往內排
+  // 最低階 20 隻，依離召喚師距離由外往內排；白階、金階不會被拿去燒
   let n = 0;
-  for (let t = 1; t <= 4 && n < SAC_N; t++) { let m = 0; for (let i = 0; i < MA; i++) if (w.alive[i] && w.tier[i] === t && w.state[i] !== S.MERGE && w.state[i] !== S.GONE) tmp[m++] = i; for (let k = 0; k < m && n < SAC_N; k++) w.sacQ[n++] = tmp[k]; }
+  for (let t = 1; t <= 2 && n < SAC_N; t++) { let m = 0; for (let i = 0; i < MA; i++) if (w.alive[i] && w.tier[i] === t && w.state[i] !== S.MERGE && w.state[i] !== S.GONE) tmp[m++] = i; for (let k = 0; k < m && n < SAC_N; k++) w.sacQ[n++] = tmp[k]; }
   const d = i => (w.x[i] - w.sx) ** 2 + (w.z[i] - w.sz) ** 2;
   for (let a = 1; a < n; a++) { const v = w.sacQ[a]; let b = a - 1; while (b >= 0 && d(w.sacQ[b]) < d(v)) { w.sacQ[b + 1] = w.sacQ[b]; b--; } w.sacQ[b + 1] = v; }
+  if (!n) return; w.sacD = Math.min(units.sac.line, w.sacD + n); // 滿員線跟著降：燒掉的位置不必全補回來，就能接著合成
   w.sacN = n; w.sacI = 0; w.sacT = -0.22; w.sacCd = SAC_CD; for (let k = 0; k < n; k++) { const i = w.sacQ[k]; w.state[i] = S.SAC; w.stT[i] = 0; w.replay(i, C.HIT); }
   w.emit(T.SAC, w.sx, w.sz, n, 0, 0, 0);
 }
@@ -31,14 +33,14 @@ function stepSac(w) {
   w.sacT += DT;
   while (w.sacI < w.sacN && w.sacT >= w.sacI * SAC_STEP) {
     const i = w.sacQ[w.sacI++], last = w.sacI === w.sacN; if (!w.alive[i]) continue;
-    const x = w.x[i], z = w.z[i], p = dmgOf(w, i); w.alive[i] = 0; w.gen[i]++; w.nA--;
+    const x = w.x[i], z = w.z[i], p = dmgOf(w, i); w.souls += units.sac.back * (w.tier[i] > 1 ? 3 : 1); /* 一半的魂回到燈裡，馬上能讓屍體站起來 */ w.alive[i] = 0; w.gen[i]++; w.nA--;
     w.emit(T.SACBOOM, x, z, last ? 1 : 0, w.kind[i], w.tier[i], w.sacI);
     // 傷害看整支軍團，低階也炸得痛
     let pw = 0; for (let k = 0; k < MA; k++) if (w.alive[k]) pw += POW[w.tier[k] - 1];
     const d = (p * 3.5 + pw * 0.10 * w.dmgAll) * w.sacUp;
     areaHurt(w, x, z, (last ? 5.5 : 2.3) * (0.8 + 0.2 * w.sacUp), last ? d * 1.8 : d, last ? 8 : 3, 3, -1);
   }
-  if (w.sacI >= w.sacN) { w.sacN = 0; w.emit(T.SACEND, w.sx, w.sz, 0, 0, 0, 0); }
+  if (w.sacI >= w.sacN) { w.sacN = 0; for (let k = 0; k < units.sac.forge; k++) if (!tryMerge(w)) break; /* 魂灌進留下來的靈體：炸完馬上三隻合成一隻 */ w.emit(T.SACEND, w.sx, w.sz, 0, 0, 0, 0); }
 }
 function startHy(w) {
   w.gauge = 0; w.hyT = DT; w.hySweep = 0; w.hyN++; w.emit(T.HY, w.sx, w.sz, w.axis, 0, 0, 0);

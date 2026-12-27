@@ -52,7 +52,7 @@ export function fuse(w, a, b, c, t, fam) {
   w.emit(T.MERGE, w.mX[s], w.mZ[s], t + 1, fam, s, 0); w.merges++;
   return true;
 }
-function tryMerge(w) {
+export function tryMerge(w) {
   if (w.alive[BOSS] && w.state[BOSS] === S.DIE) return false; // Boss 倒下時別搶戲
   for (let t = 1; t <= 3; t++) {
     if (tierCount(w, t + 1) >= Q[t]) continue;
@@ -102,16 +102,18 @@ export function stepSouls(w) {
     }
   }
   if (w.phase === PH.CLEAR || w.hyT > 0) return;
-  let guard = 0;
+  let guard = 0, fused = false;
   while (w.souls >= w.need() && guard++ < 3) {
-    if (w.nA + w.pending < MA) {
+    const n = w.nA + w.pending, line = MA - w.sacD; // 滿員線：平常 100，獻祭過就暫時降低，每合成一次升回一點
+    if (n < line || (n < MA && fused)) {
       let best = -1, bd = 1e9;
       for (let c = 0; c < MC; c++) if (w.cAlive[c] && w.cState[c] === 0 && w.cT[c] > 0.25) { const d = (w.cX[c] - w.sx) ** 2 + (w.cZ[c] - w.sz) ** 2; if (d < bd) { bd = d; best = c; } }
       if (best < 0) break;
       w.souls -= w.need(); w.cState[best] = 1; w.cConv[best] = 0; w.cFam[best] = pickFamily(w); w.pending++;
       w.emit(T.BEAM, w.cX[best], w.cZ[best], w.cFam[best], best, 0, 0);
     } else if (w.souls < w.need() * (merging(w) * 2 + 1)) break; // 等合成落地，空出位置再補兵；魂夠多就同時合成好幾組
-    else if (tryMerge(w)) break;
+    else if (tryMerge(w)) { w.sacD = Math.max(0, w.sacD - units.sac.pay); break; }
+    else if (n < MA) fused = true; // 沒有三隻同族可合成，就照常補兵
     else {
       if (!w.quotaT && w.time > 60 && quotasFull(w)) w.quotaT = w.time;
       if (quotasFull(w)) { w.gauge = Math.min(units.gauge, w.gauge + w.souls); w.souls = 0; }

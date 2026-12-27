@@ -4,9 +4,10 @@ import { G } from './glsl.js';
 // 俯視作弊：有高度的東西往畫面深處斜 TILT 倍，等於從約 42° 看角色，地面仍是 52°。放進投影矩陣，所有東西一致
 const TILT = 0.34, M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4();
 const PITCH = 52 * Math.PI / 180, FOV = 32, TAN = Math.tan(FOV * Math.PI / 360);
+export const VIEW_MIN = 0.75, VIEW_MAX = 1.8;
 export class Cam {
-  constructor() { this.c = new THREE.PerspectiveCamera(FOV, 1, 1, 300); this.x = 0; this.z = 0; this.lx = 0; this.lz = 0; this.span = 8.6; this.kick = 0; this.sh = 0; this.sx = this.sz = 0; this.asp = 1; this.box = { x0: 0, x1: 0, z0: 0, z1: 0 }; this.zoom = 1; this.t = 0; this.pull = 0; this.v = new THREE.Vector3(); this.ox = this.oz = 0; this.fk = 0; this.kx = this.kz = this.kvx = this.kvz = 0; this.zp = this.zv = 0; this.cl = 0; this.free = { p: new THREE.Vector3(1.5, 1.8, 7), l: new THREE.Vector3(0, 2.4, -4), fov: 46 }; this.fv = new THREE.Vector3(); }
-  snap(x, z, span) { this.ox = this.oz = this.kx = this.kz = this.kvx = this.kvz = this.zp = this.zv = 0; this.x = x; this.z = z; this.lx = this.lz = 0; this.span = span; }
+  constructor() { this.c = new THREE.PerspectiveCamera(FOV, 1, 1, 300); this.x = 0; this.z = 0; this.lx = 0; this.lz = 0; this.span = this.base = 8.6; this.view = this.vw = 1; /* 玩家自己調的視野倍率；只影響畫面，不影響規則 */ this.kick = 0; this.sh = 0; this.sx = this.sz = 0; this.asp = 1; this.box = { x0: 0, x1: 0, z0: 0, z1: 0 }; this.zoom = 1; this.t = 0; this.pull = 0; this.v = new THREE.Vector3(); this.ox = this.oz = 0; this.fk = 0; this.kx = this.kz = this.kvx = this.kvz = 0; this.zp = this.zv = 0; this.cl = 0; this.free = { p: new THREE.Vector3(1.5, 1.8, 7), l: new THREE.Vector3(0, 2.4, -4), fov: 46 }; this.fv = new THREE.Vector3(); }
+  snap(x, z, span) { this.ox = this.oz = this.kx = this.kz = this.kvx = this.kvz = this.zp = this.zv = 0; this.x = x; this.z = z; this.lx = this.lz = 0; this.base = span; this.vw = this.view; this.span = span * this.vw; }
   // 順著受力方向頂一下，單位是公尺；punch 是縮放，負值推近。兩者都是欠阻尼彈簧，約 0.3 秒回正
   push(dx, dz) { const v = 24; this.kvx += dx * v; this.kvz += dz * v; }
   punch(a) { this.zv += a * 17; }
@@ -21,7 +22,7 @@ export class Cam {
     const e = 1 - Math.exp(-dt * (lead > 0.01 ? 3.2 : 1.9)); this.ox += (tx - this.ox) * e; this.oz += (tz - this.oz) * e;
   }
   update(dt, x, z, vx, vz, span, w, h) {
-    this.t += dt; const k = 1 - Math.exp(-dt * 2.6), kp = 1 - Math.exp(-dt * 9); this.lx += (vx * 0.34 - this.lx) * k; this.lz += (vz * 0.34 - this.lz) * k; this.x += (x + this.ox - this.x) * kp; this.z += (z + this.oz - this.z) * kp; this.span += (span * (1 + this.pull) - this.span) * (1 - Math.exp(-dt * 3.2)); this.sh *= Math.exp(-dt * 7); this.spring(dt); if (this.fix) { this.x = this.fix.x; this.z = this.fix.z; this.lx = this.lz = 0; this.span = this.fix.span; }
+    this.t += dt; const k = 1 - Math.exp(-dt * 2.6), kp = 1 - Math.exp(-dt * 9); this.lx += (vx * 0.34 - this.lx) * k; this.lz += (vz * 0.34 - this.lz) * k; this.x += (x + this.ox - this.x) * kp; this.z += (z + this.oz - this.z) * kp; this.base += (span - this.base) * (1 - Math.exp(-dt * 3.2)); this.pl = (this.pl || 0) + (this.pull - (this.pl || 0)) * (1 - Math.exp(-dt * 3.2)); this.vw += ((this.hold ? Math.min(1, this.view) : this.view) - this.vw) * (1 - Math.exp(-dt * (this.hold ? 3.2 : 11))); { const v = this.vw - 1, q = this.pl; this.span = this.base * (v > 0 ? 1 + (q > 0 ? Math.hypot(v, q) : v + q) : (1 + v) * (1 + q)); } /* 已經拉遠時，頭目戰和衝鋒就不必再退那麼多 */ this.sh *= Math.exp(-dt * 7); this.spring(dt); if (this.fix) { this.x = this.fix.x; this.z = this.fix.z; this.lx = this.lz = 0; this.span = this.fix.span; }
     this.place(w, h);
   }
   place(w, h) {

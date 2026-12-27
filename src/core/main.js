@@ -4,6 +4,7 @@ import { DT, PH, T, MA, S } from '../sim/const.js';
 import { Bot } from '../sim/bot.js';
 import { Renderer } from '../render/renderer.js';
 import { G } from '../render/glsl.js';
+import { VIEW_MIN, VIEW_MAX } from '../render/camera.js';
 import { LEVELS } from '../render/quality.js';
 import { Input } from './input.js';
 import { Save } from './save.js';
@@ -13,7 +14,8 @@ import { setupStress } from './scenarios.js';
 import { runShot } from './shots.js';
 
 const Q = new URLSearchParams(location.search), HQ = location.hash.replace('#', '');
-const opt = { stress: Q.has('stress') || HQ === 'stress', shot: Q.get('shot'), seed: +(Q.get('seed') || 0), q: Q.has('q') ? +Q.get('q') : null, auto: Q.has('auto'), fast: +(Q.get('fast') || 1) };
+const opt = { stress: Q.has('stress') || HQ === 'stress', shot: Q.get('shot'), seed: +(Q.get('seed') || 0), q: Q.has('q') ? +Q.get('q') : null, auto: Q.has('auto'), fast: +(Q.get('fast') || 1), view: +(Q.get('view') || 1) };
+const VIEWS = [1, 1.35, 1.75]; // 視野鈕的三段：標準、遠、最遠
 const cv = document.getElementById('c'), ui = new UI(document.getElementById('ui')), au = new Audio();
 const R = new Renderer(cv, { q: opt.q ?? 2, lock: opt.q !== null || !!opt.shot, keep: !!opt.shot, debug: Q.has('debug') });
 const input = new Input(cv); input.bind(ui.el.stick, ui.el.stick.firstChild);
@@ -32,6 +34,11 @@ const game = {
   go(m) { st.mode = m; if (m === 'play') st.ended = false; input.enabled = m === 'play'; if (m !== 'play') input.release(); ui.show(m, w, game); au.mode?.(m); st.last = 0; },
   pause() { if (st.mode === 'play' && !w.choosing) game.go('pause'); }, resume() { game.go('play'); }, quit() { Save.snap(w, st.stage0); game.go('title'); },
   pick(i) { w.input.pick = i; w.step(); st.choosing = false; R.dir.run(w); input.enabled = true; ui.show('play', w, game); },
+  // 視野：k 是相對倍率（兩指、滾輪），0 是換下一段；存進設定
+  view(k, end) {
+    const c = R.cam, near = VIEWS.findIndex(v => v > c.view + 0.04); if (!end) c.view = k ? Math.max(VIEW_MIN, Math.min(VIEW_MAX, c.view * k)) : VIEWS[near < 0 ? 0 : near]; ui.view(c.view);
+    clearTimeout(st.vt); st.vt = setTimeout(() => { game.settings.view = +c.view.toFixed(3); Save.setSettings(game.settings); }, 400);
+  },
   unlock() { au.unlock(); }, best: () => Save.best(), saved: () => Save.load(), settings: Save.settings(), setSettings(s) { Object.assign(game.settings, s); Save.setSettings(game.settings); au.apply?.(game.settings); R.digits.on = game.settings.num !== false; },
 };
 function logic() {
@@ -74,6 +81,7 @@ addEventListener('pagehide', () => { if (st.mode === 'play' || st.mode === 'paus
 let rz; const onSize = () => { clearTimeout(rz); rz = setTimeout(size, 60); }; addEventListener('resize', onSize); addEventListener('orientationchange', onSize); visualViewport?.addEventListener('resize', onSize);
 R.q.onCap = () => ui.toast('手機正在省電模式，畫面被限制在每秒 30 格');
 
+input.onView = (k, end) => game.view(k, end); R.cam.view = R.cam.vw = opt.shot ? opt.view : Math.max(VIEW_MIN, Math.min(VIEW_MAX, game.settings.view || opt.view));
 game.au = au; game.setStage0 = s => { st.stage0 = s; }; ui.bindGame(game, input);
 window.__hy = { w, R, st, input, game, ui, G, au, LEVELS, get lost() { return lost; }, Save };
 (async () => {

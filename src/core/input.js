@@ -8,7 +8,7 @@ export class Input {
     addEventListener('blur', () => { this.keys.clear(); this.pt.clear(); this.pinch = null; this.release(); });
     addEventListener('keydown', e => { if (e.repeat) return; const k = e.key.toLowerCase(); if (!this.enabled) return; if (k === 'j') this.charge = true; else if (k === 'k') this.sac = true; else if (k === 'l') this.hy = true; else if (k === '-' || k === '_') this.onView?.(1.15); else if (k === '=' || k === '+') this.onView?.(1 / 1.15); else if (k === 'v') this.onView?.(0); else this.keys.add(k); this.kb(); }); addEventListener('keyup', e => { this.keys.delete(e.key.toLowerCase()); this.kb(); });
     // iOS：擋雙擊縮放、長按選字、捏合
-    for (const k of ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu', 'selectstart']) document.addEventListener(k, e => e.preventDefault(), opt); document.addEventListener('touchmove', e => { if (e.touches.length > 1 || !e.target.closest?.('.scroll')) e.preventDefault(); }, opt);
+    for (const k of ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu', 'selectstart']) document.addEventListener(k, e => e.preventDefault(), opt); document.addEventListener('touchmove', e => { if (e.touches.length > 1 || !e.target.closest?.('.scroll')) e.cancelable && e.preventDefault(); }, opt);
   }
   bind(stick, knob) { this.stick = stick; this.knob = knob; }
   kb() { if (this.jid !== null) return; const k = this.keys, x = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0), z = (k.has('s') || k.has('arrowdown') ? 1 : 0) - (k.has('w') || k.has('arrowup') ? 1 : 0), m = Math.hypot(x, z) || 1; this.x = x / m; this.z = z / m; if (x || z) this.touched = true; }

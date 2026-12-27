@@ -3,7 +3,7 @@
 《百鬼夜行》：Three.js＋WebGL2 的召喚師軍團刷怪遊戲，單一 HTML 檔（10.24 MB），離線能開。
 
 - 檔案：`dist/index.html`；線上版：<https://claude.ai/artifact/TosbGbvrpL2jX55k9zDxds>
-- 工時 24.0 小時，美術 125 輪；完整驗證 106 項全過（工時結束前跑的；結束後的最後一次正在跑）
+- 工時 24.0 小時，美術 125 輪；工時結束後的最後一次完整驗證 ALL PASS（共 106 項，515s）
 
 ## 完成
 

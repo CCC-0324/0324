@@ -19,10 +19,11 @@ export class LightMap {
   begin(cx, cz, sx, sz) { const tx = sx / 256, tz = sz / 256; G.uLm.value.set(Math.round(cx / tx) * tx, Math.round(cz / tz) * tz, 1 / sx, 1 / sz); this.n = 0; }
   units(w, a, hide) {
     const L = (p, c) => p + (c - p) * a;
-    this.add(w.sx, w.sz, w.armyR * 1.7 + 4.2, PAL.cyan, 0.080 + 0.07 * Math.min(1, w.nA / 90)); // 整支軍團的底光
+    let n1 = 0; for (let i = 0; i < MA; i++) if (w.alive[i] && w.tier[i] === 1) n1++; this.d1 = 1 - 0.62 * Math.min(1, Math.max(0, n1 - 20) / 60); // 一階越多，腳下的青光越收：一百盞小燈疊起來地板會和牠們一樣青、一樣亮，就數不出來了
+    this.add(w.sx, w.sz, w.armyR * 1.7 + 4.2, PAL.cyan, (0.080 + 0.07 * Math.min(1, w.nA / 90)) * (0.4 + 0.6 * this.d1)); // 整支軍團的底光
     for (let i = 0; i < BOSS; i++) {
       if (!w.alive[i] || w.state[i] === S.GONE) continue; const x = L(w.px[i], w.x[i]), z = L(w.pz[i], w.z[i]);
-      if (i < MA) { if (hide && w.state[i] === S.HY) continue; const t = w.tier[i], fl = 0.88 + 0.12 * Math.sin(w.time * 7 + i * 2.1); const rs = w.state[i] === S.RISE ? 2.4 : 1; this.add(x, z, w.r[i] * 2.3 + 1.35, w.charm[i] > 0 ? PAL.poison : TIERC[t - 1], [0.23, 0.34, 0.46, 0.62][t - 1] * fl * rs * (w.kind[i] === F.CROW ? 0.6 : 1), w.r[i] * (w.kind[i] === F.CROW ? 0.8 : 1.45)); }
+      if (i < MA) { if (hide && w.state[i] === S.HY) continue; const t = w.tier[i], fl = 0.88 + 0.12 * Math.sin(w.time * 7 + i * 2.1); const rs = w.state[i] === S.RISE ? 2.4 : 1; this.add(x, z, w.r[i] * 2.3 + 1.35, w.charm[i] > 0 ? PAL.poison : TIERC[t - 1], [0.23 * this.d1, 0.34, 0.46, 0.62][t - 1] * fl * rs * (w.kind[i] === F.CROW ? 0.6 : 1), w.r[i] * (w.kind[i] === F.CROW ? 0.8 : 1.45)); }
       else { const k = w.kind[i], s = w.state[i], hot = s === S.FUSE || s === S.CAST || s === S.ATK; this.add(x, z, hot ? 1.35 : 1.9, hot ? (k === ET.EXORCIST ? PAL.poison : PAL.blood) : MIST, (s === S.FUSE ? 1.1 : s === S.CAST ? 0.6 : s === S.ATK ? 0.3 : 0.30), w.r[i] * 1.0); } // 平時腳下墊一層灰白，黑身體才分得出隻數
     }
     for (let i = 0; i < MP; i++) if (w.pAlive[i]) this.add(L(w.ppX[i], w.pX[i]), L(w.ppZ[i], w.pZ[i]), 1.5, w.pTier[i] > 3 ? PAL.gold : PAL.cyan, w.pTier[i] > 3 ? 0.22 : 0.45);

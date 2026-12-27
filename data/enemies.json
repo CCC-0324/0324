@@ -1,5 +1,5 @@
 {
-  "growth": 1.465,
+  "growth": 1.455,
   "dmgGrowth": 1.05,
   "types": [
     { "id": "grunt", "name": "雜兵", "hp": 2, "atk": 0.15, "cd": 1.2, "range": 0.45, "speed": 2.7, "r": 0.34 },

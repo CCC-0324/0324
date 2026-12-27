@@ -33,6 +33,8 @@
 轉化用「燃燒線」：把頂點夾在某個高度，不用 `discard`。
 
 ### 鏡頭（`camera.js`）
+- 玩家視野：`Cam.view` 是目標倍率、`vw` 是平滑後的值，`span = base × vw`。只影響畫面；模擬用的是 `w.span`。輸入在 `input.js`（兩指、滾輪、按鍵）→ `game.view()` → 存進設定。
+- 滿員線：`w.sacD` 是獻祭後暫時降低的額度，`souls.js` 用 `100 - sacD` 判斷要補兵還是合成；參數在 `data/units.json` 的 `sac`。
 - 俯角 52°、FOV 32°，投影矩陣另加 0.34 的傾斜（`shear`）：角色看起來約 42°，地面不變。`uCam` 已含傾斜，算遮擋時不要再扣一次。
 - `aim()` Boss 戰焦點偏移；`push()`／`punch()` 是彈簧式的位移與縮放；`shake()` 只留給持續震動；`cl` 是換場與倒下時的推近比例。
 - 停格 `Director.stop` 只用在 Boss 倒下與百鬼夜行（規格規定），其他打擊感用 `push`、`punch`、慢動作。
